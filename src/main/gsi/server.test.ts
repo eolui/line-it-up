@@ -1,0 +1,72 @@
+import { createServer, type Server } from 'http'
+import type { AddressInfo } from 'net'
+import { afterEach, describe, expect, it } from 'vitest'
+import type { GsiUpdate } from './parse'
+import { startGsiServer, type GsiServer } from './server'
+
+const TOKEN = 'tok'
+const ME = '1'
+const servers: GsiServer[] = []
+const blockers: Server[] = []
+
+afterEach(async () => {
+  await Promise.all(servers.splice(0).map((s) => s.close()))
+  await Promise.all(blockers.splice(0).map((b) => new Promise((r) => b.close(() => r(null)))))
+})
+
+async function start(port = 0, fallbackToRandomPort = false) {
+  const updates: GsiUpdate[] = []
+  const server = await startGsiServer({
+    port,
+    token: TOKEN,
+    fallbackToRandomPort,
+    onUpdate: (u) => updates.push(u)
+  })
+  servers.push(server)
+  return { server, updates }
+}
+
+function post(port: number, body: string, path = '/gsi') {
+  return fetch(`http://127.0.0.1:${port}${path}`, {
+    method: 'POST',
+    body,
+    headers: { 'content-type': 'application/json' }
+  })
+}
+
+const valid = JSON.stringify({
+  provider: { steamid: ME },
+  map: { name: 'de_mirage' },
+  player: { steamid: ME, team: 'CT' },
+  auth: { token: TOKEN }
+})
+
+describe('startGsiServer', () => {
+  it('accepts a valid payload', async () => {
+    const { server, updates } = await start()
+    const res = await post(server.port, valid)
+    expect(res.status).toBe(200)
+    expect(updates).toEqual([{ map: 'de_mirage', side: 'CT' }])
+  })
+
+  it('rejects a bad token, bad JSON and other routes', async () => {
+    const { server, updates } = await start()
+    expect((await post(server.port, JSON.stringify({ auth: { token: 'x' } }))).status).toBe(401)
+    expect((await post(server.port, '{not json')).status).toBe(400)
+    expect((await post(server.port, valid, '/other')).status).toBe(404)
+    expect((await fetch(`http://127.0.0.1:${server.port}/gsi`)).status).toBe(404)
+    expect(updates).toEqual([])
+  })
+
+  it('falls back to a free port when the port is taken', async () => {
+    const blocker = createServer()
+    blockers.push(blocker)
+    await new Promise<void>((r) => blocker.listen(0, '127.0.0.1', () => r()))
+    const taken = (blocker.address() as AddressInfo).port
+    await expect(
+      startGsiServer({ port: taken, token: TOKEN, onUpdate: () => {} })
+    ).rejects.toThrow()
+    const { server } = await start(taken, true)
+    expect(server.port).not.toBe(taken)
+  })
+})
