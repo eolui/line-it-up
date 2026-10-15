@@ -18,6 +18,12 @@ describe('GameTracker', () => {
     expect(t.update({ map: 'de_mirage', side: 'CT' }, 3000)).toBe(true)
   })
 
+  it('returns false for an identical update', () => {
+    const t = new GameTracker()
+    t.update({ map: 'de_mirage', side: 'T' }, 1000)
+    expect(t.update({ map: 'de_mirage', side: 'T' }, 2000)).toBe(false)
+  })
+
   it('goes stale after two minutes without payloads', () => {
     const t = new GameTracker()
     t.update({ map: 'de_mirage', side: 'T' }, 1000)

@@ -40,6 +40,13 @@ describe('gsi config status and install', () => {
     await expect(installGsiConfig(root, 1, 't')).rejects.toThrow('CS2 cfg folder not found')
   })
 
+  it('ignores line-ending and trailing whitespace differences', async () => {
+    const cs2 = await fakeCs2()
+    const lf = gsiConfigText(31982, 'tok').replace(/\r\n/g, '\n').trimEnd()
+    await writeFile(gsiConfigPath(cs2), lf)
+    expect(await gsiConfigStatus(cs2, 31982, 'tok')).toBe('installed')
+  })
+
   it('treats an edited file as outdated', async () => {
     const cs2 = await fakeCs2()
     await writeFile(gsiConfigPath(cs2), 'garbage')

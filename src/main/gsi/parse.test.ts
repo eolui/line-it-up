@@ -43,4 +43,14 @@ describe('parseGsiPayload', () => {
     const p = payload({ map: { name: 'workshop/123/de_x' } })
     expect(parseGsiPayload(p, TOKEN)).toEqual({ map: null, side: 'T' })
   })
+
+  it('gives no side when the provider has no steamid', () => {
+    const p = payload({ provider: { name: 'Counter-Strike 2' } })
+    expect(parseGsiPayload(p, TOKEN)).toEqual({ map: 'de_mirage', side: null })
+  })
+
+  it('gives no side for a spectator team', () => {
+    const p = payload({ player: { steamid: ME, team: 'Spectator' } })
+    expect(parseGsiPayload(p, TOKEN)).toEqual({ map: 'de_mirage', side: null })
+  })
 })

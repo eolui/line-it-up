@@ -6,6 +6,7 @@ import { isErrno, writeFileAtomic } from '../fs-utils'
 
 export const GSI_CONFIG_FILENAME = 'gamestate_integration_cs2lineups.cfg'
 
+/** The token must be hex: it is interpolated into the file without escaping. */
 export function gsiConfigText(port: number, token: string): string {
   return [
     '"CS2 Lineups"',
@@ -34,6 +35,8 @@ export function gsiConfigPath(cs2Path: string): string {
   return join(cs2Path, 'game', 'csgo', 'cfg', GSI_CONFIG_FILENAME)
 }
 
+const normalize = (t: string): string => t.replace(/\r\n/g, '\n').trimEnd()
+
 export async function gsiConfigStatus(
   cs2Path: string | null,
   port: number,
@@ -42,7 +45,7 @@ export async function gsiConfigStatus(
   if (!cs2Path) return 'no-cs2'
   try {
     const text = await readFile(gsiConfigPath(cs2Path), 'utf8')
-    return text === gsiConfigText(port, token) ? 'installed' : 'outdated'
+    return normalize(text) === normalize(gsiConfigText(port, token)) ? 'installed' : 'outdated'
   } catch (err) {
     if (isErrno(err, 'ENOENT')) return 'not-installed'
     throw err

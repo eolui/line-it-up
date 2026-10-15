@@ -1,13 +1,37 @@
 import { randomBytes } from 'crypto'
-import { rename, rm, stat, writeFile } from 'fs/promises'
+import { rename as fsRename, rm, stat, writeFile } from 'fs/promises'
+
+const RETRYABLE_RENAME_CODES = ['EPERM', 'EBUSY', 'EACCES']
+const RENAME_ATTEMPTS = 5
+
+type RenameFn = (from: string, to: string) => Promise<void>
+
+/** Renames, retrying briefly when Windows has the destination locked (antivirus, indexer). */
+export async function renameWithRetry(
+  from: string,
+  to: string,
+  rename: RenameFn = fsRename,
+  baseDelayMs = 20
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await rename(from, to)
+      return
+    } catch (err) {
+      const retryable = RETRYABLE_RENAME_CODES.some((code) => isErrno(err, code))
+      if (!retryable || attempt >= RENAME_ATTEMPTS) throw err
+      await new Promise((resolve) => setTimeout(resolve, baseDelayMs * 2 ** (attempt - 1)))
+    }
+  }
+}
 
 export async function writeFileAtomic(file: string, data: string | Buffer): Promise<void> {
   const tmp = `${file}.${randomBytes(4).toString('hex')}.tmp`
-  await writeFile(tmp, data)
   try {
-    await rename(tmp, file)
+    await writeFile(tmp, data)
+    await renameWithRetry(tmp, file)
   } catch (err) {
-    await rm(tmp, { force: true })
+    await rm(tmp, { force: true }).catch(() => {})
     throw err
   }
 }
