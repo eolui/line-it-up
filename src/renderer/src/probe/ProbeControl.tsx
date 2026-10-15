@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { DisplayInfo } from '@shared/displays'
 import { CORNERS, type Corner } from '@shared/panel-bounds'
-import type { ProbeMode, ProbeState } from '@shared/probe'
+import { PROBE_KEYS, type ProbeMode, type ProbeState } from '@shared/probe'
 
 export function ProbeControl(): React.JSX.Element {
   const [state, setState] = useState<ProbeState | null>(null)
@@ -31,13 +31,26 @@ export function ProbeControl(): React.JSX.Element {
         not touch the game.
       </p>
 
+      {state && state.errors.length > 0 && (
+        <section className="problems">
+          <h2>Problems</h2>
+          <ul>
+            {state.errors.map((e, i) => (
+              <li key={i}>{e}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section>
         <h2>1. Hotkeys</h2>
         {state && (
           <ul>
-            <li>F6 (show/hide panel): {ok(state.registered.F6)}</li>
-            <li>F7 (counter): {ok(state.registered.F7)}</li>
-            <li>Num 1 (counter, needs Num Lock on): {ok(state.registered.num1)}</li>
+            {PROBE_KEYS.map((k) => (
+              <li key={k.key}>
+                {k.label}: {ok(state.registered[k.key])}
+              </li>
+            ))}
           </ul>
         )}
       </section>
@@ -65,7 +78,8 @@ export function ProbeControl(): React.JSX.Element {
             <option value="">Primary display</option>
             {displays.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.label} ({d.width}x{d.height}){d.primary ? ' - primary' : ''}
+                {d.label} ({d.width}x{d.height}, {Math.round(d.scaleFactor * 100)}%)
+                {d.primary ? ' - primary' : ''}
               </option>
             ))}
           </select>
@@ -89,26 +103,57 @@ export function ProbeControl(): React.JSX.Element {
       <section>
         <h2>3. Test checklist</h2>
         <ol>
-          <li>Pick Overlay, your game monitor, top-right. Click Apply.</li>
-          <li>Start CS2 with display mode Fullscreen. Start a practice match with bots.</li>
-          <li>Press F6. Does the panel appear over the game? Is the clock ticking?</li>
-          <li>Keep playing: can you still move and aim? Did CS2 ever minimize?</li>
-          <li>Press F7 and Num 1 a few times. Do the counters go up on the panel?</li>
-          <li>Press F6 again to hide it.</li>
-          <li>Repeat steps 3 to 6 with CS2 set to Fullscreen Windowed.</li>
-          <li>Second monitor (if you have one): pick Second monitor and that display, Apply, play.</li>
+          <li>
+            Desktop check first (no CS2): click &quot;Show panel now&quot;. The panel should appear
+            with a ticking clock and see-through rounded corners. Click the desktop, then press F6
+            twice, F7, and Num 1 (Num Lock on; skip numpad steps if your keyboard has none).
+            Counters should go up.
+          </li>
+          <li>Pick Overlay, your game monitor, a corner. Apply.</li>
+          <li>Start CS2 in Fullscreen and a practice match with bots.</li>
+          <li>Press F6: does the panel appear over the game, with the clock ticking?</li>
+          <li>
+            While it shows: does a mouse cursor appear? Do WASD and aiming still work? Does CS2
+            minimize or flicker?
+          </li>
+          <li>Press F7 and Num 1: do the counters go up?</li>
+          <li>Hold crouch (Ctrl) and press F6; hold walk (Shift) and press F6. Which counters go up?</li>
+          <li>With the panel visible, alt-tab out and back into CS2: is the panel still on top?</li>
+          <li>Repeat 4-8 with CS2 set to Fullscreen Windowed.</li>
+          <li>
+            Second monitor (if you have one): pick Second monitor and that display, Apply, play a
+            round.
+          </li>
           <li>Note any FPS drop or stutter while the panel is visible.</li>
         </ol>
       </section>
 
       <section>
-        <h2>Results so far</h2>
+        <h2>Report back</h2>
+        <ul>
+          <li>CS2 display mode(s) tested</li>
+          <li>CS2 resolution and aspect ratio</li>
+          <li>
+            Whether &quot;Disable fullscreen optimizations&quot; is ticked on cs2.exe (Properties,
+            Compatibility)
+          </li>
+          <li>Any CS2 launch options (for example -vulkan)</li>
+          <li>Windows version</li>
+          <li>Other overlays running (Discord, NVIDIA, Steam)</li>
+          <li>Number of monitors and their scaling</li>
+          <li>The counters shown below</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Counters</h2>
         {state && (
           <ul>
-            <li>F6 presses: {state.counts.f6}</li>
-            <li>F7 presses: {state.counts.f7}</li>
-            <li>Num 1 presses: {state.counts.num1}</li>
-            <li>Panel ever took focus: {state.focusEverStolen ? 'YES (bad)' : 'no (good)'}</li>
+            {PROBE_KEYS.map((k) => (
+              <li key={k.key}>
+                {k.label}: {state.counts[k.key]}
+              </li>
+            ))}
           </ul>
         )}
       </section>

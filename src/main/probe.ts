@@ -1,33 +1,45 @@
 import { app, BrowserWindow, globalShortcut, ipcMain } from 'electron'
-import type { ProbeConfig, ProbeState } from '@shared/probe'
+import { PROBE_KEYS, type ProbeConfig, type ProbeKey, type ProbeState } from '@shared/probe'
 import { listDisplays } from './displays'
 import { loadPage, PRELOAD_PATH } from './windows/load-page'
-import { createOverlayWindow, placeOverlay, showOverlay } from './windows/overlay-window'
+import {
+  createOverlayWindow,
+  showOverlay,
+  watchDisplayChanges,
+  type PanelPlacement
+} from './windows/overlay-window'
 
 const PANEL_WIDTH = 520
+const TOGGLE_DEBOUNCE_MS = 150
+const TOGGLE_KEYS: ProbeKey[] = ['f6', 'ctrlF6', 'shiftF6']
 
-function safeRegister(accelerator: string, cb: () => void): boolean {
-  try {
-    return globalShortcut.register(accelerator, cb)
-  } catch {
-    return false
-  }
+export interface ProbeHandle {
+  focusControl(): void
 }
 
-export function startProbe(): void {
+export function startProbe(): ProbeHandle {
+  const zero = (): Record<ProbeKey, number> =>
+    Object.fromEntries(PROBE_KEYS.map((k) => [k.key, 0])) as Record<ProbeKey, number>
+  const none = (): Record<ProbeKey, boolean> =>
+    Object.fromEntries(PROBE_KEYS.map((k) => [k.key, false])) as Record<ProbeKey, boolean>
+
   const state: ProbeState = {
     mode: 'overlay',
     displayId: null,
     corner: 'top-right',
     visible: false,
-    counts: { f6: 0, f7: 0, num1: 0 },
-    registered: { F6: false, F7: false, num1: false },
-    overlayFocused: false,
-    focusEverStolen: false
+    counts: zero(),
+    registered: none(),
+    errors: []
   }
 
+  const placement = (): PanelPlacement => ({
+    displayId: state.displayId,
+    corner: state.corner,
+    width: PANEL_WIDTH
+  })
+
   const overlay = createOverlayWindow('probe', { view: 'overlay' })
-  placeOverlay(overlay, { displayId: state.displayId, corner: state.corner, width: PANEL_WIDTH })
 
   const control = new BrowserWindow({
     width: 780,
@@ -47,34 +59,56 @@ export function startProbe(): void {
     }
   }
 
-  const setVisible = (visible: boolean): void => {
-    state.visible = visible
-    if (visible) showOverlay(overlay)
-    else overlay.hide()
+  const addError = (message: string): void => {
+    state.errors.push(message)
     broadcast()
   }
 
-  state.registered.F6 = safeRegister('F6', () => {
-    state.counts.f6++
-    setVisible(!state.visible)
-  })
-  state.registered.F7 = safeRegister('F7', () => {
-    state.counts.f7++
-    broadcast()
-  })
-  state.registered.num1 = safeRegister('num1', () => {
-    state.counts.num1++
-    broadcast()
-  })
+  for (const [name, w] of [
+    ['panel', overlay],
+    ['control window', control]
+  ] as const) {
+    w.webContents.on('did-fail-load', (_e, code, desc, url) =>
+      addError(`The ${name} failed to load (${code} ${desc}) ${url}`)
+    )
+    w.webContents.on('render-process-gone', (_e, details) =>
+      addError(`The ${name} renderer stopped (${details.reason})`)
+    )
+  }
 
-  setInterval(() => {
-    const focused = !overlay.isDestroyed() && overlay.isFocused()
-    if (focused !== state.overlayFocused) {
-      state.overlayFocused = focused
-      if (focused) state.focusEverStolen = true
-      broadcast()
+  const syncVisible = (): void => {
+    state.visible = !overlay.isDestroyed() && overlay.isVisible()
+  }
+
+  const setVisible = (visible: boolean): void => {
+    if (visible) showOverlay(overlay, placement())
+    else overlay.hide()
+    syncVisible()
+    broadcast()
+  }
+
+  let lastToggle = 0
+  const toggle = (): void => {
+    const now = Date.now()
+    if (now - lastToggle < TOGGLE_DEBOUNCE_MS) return
+    lastToggle = now
+    setVisible(!overlay.isVisible())
+  }
+
+  for (const { key, accelerator } of PROBE_KEYS) {
+    try {
+      state.registered[key] = globalShortcut.register(accelerator, () => {
+        state.counts[key]++
+        if (TOGGLE_KEYS.includes(key)) toggle()
+        else broadcast()
+      })
+    } catch (err) {
+      state.registered[key] = false
+      addError(`Registering ${accelerator} threw: ${err instanceof Error ? err.message : String(err)}`)
     }
-  }, 500)
+  }
+
+  watchDisplayChanges(overlay, placement)
 
   ipcMain.handle('probe:get-state', () => state)
   ipcMain.handle('probe:displays', () => listDisplays())
@@ -82,11 +116,19 @@ export function startProbe(): void {
     state.mode = config.mode
     state.displayId = config.displayId
     state.corner = config.corner
-    placeOverlay(overlay, { displayId: state.displayId, corner: state.corner, width: PANEL_WIDTH })
-    setVisible(config.mode === 'second-monitor' ? true : state.visible)
+    setVisible(config.mode === 'second-monitor' ? true : overlay.isVisible())
   })
   ipcMain.handle('probe:show', () => setVisible(true))
   ipcMain.on('probe:quit', () => app.quit())
 
   app.on('will-quit', () => globalShortcut.unregisterAll())
+
+  return {
+    focusControl: () => {
+      if (control.isDestroyed()) return
+      if (control.isMinimized()) control.restore()
+      control.show()
+      control.focus()
+    }
+  }
 }

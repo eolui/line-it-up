@@ -6,8 +6,9 @@ export function listDisplays(): DisplayInfo[] {
   return screen.getAllDisplays().map((d, i) => ({
     id: d.id,
     label: d.label || `Display ${i + 1}`,
-    width: d.size.width,
-    height: d.size.height,
+    width: Math.round(d.size.width * d.scaleFactor),
+    height: Math.round(d.size.height * d.scaleFactor),
+    scaleFactor: d.scaleFactor,
     primary: d.id === primaryId
   }))
 }

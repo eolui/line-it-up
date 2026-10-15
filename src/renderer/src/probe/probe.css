@@ -45,15 +45,18 @@ body.control {
 .probe-panel dd {
   margin: 0;
 }
-.probe-panel .good {
-  color: #7fd18b;
-}
-.probe-panel .bad {
-  color: #ff7a7a;
-}
 .probe-panel .hint {
   color: #8d98a3;
   font-size: 13px;
+}
+.probe-panel .diag {
+  margin: 4px 0 0;
+  color: #6b7580;
+  font-size: 11px;
+}
+.control-page .problems {
+  border-color: #d98080;
+  background: #fff4f4;
 }
 .control-page {
   max-width: 720px;

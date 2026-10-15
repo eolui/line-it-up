@@ -38,8 +38,19 @@ export function placeOverlay(win: BrowserWindow, placement: PanelPlacement): voi
   win.setBounds(panelBounds(target.workArea, placement.corner, placement.width))
 }
 
-export function showOverlay(win: BrowserWindow): void {
+export function showOverlay(win: BrowserWindow, placement: PanelPlacement): void {
+  placeOverlay(win, placement)
   win.showInactive()
+  // Place again after showing so a mixed-DPI setup settles on the right size.
+  placeOverlay(win, placement)
   win.setAlwaysOnTop(true, 'screen-saver')
-  win.moveTop()
+}
+
+export function watchDisplayChanges(win: BrowserWindow, getPlacement: () => PanelPlacement): void {
+  const replace = (): void => {
+    if (!win.isDestroyed() && win.isVisible()) placeOverlay(win, getPlacement())
+  }
+  screen.on('display-metrics-changed', replace)
+  screen.on('display-added', replace)
+  screen.on('display-removed', replace)
 }
