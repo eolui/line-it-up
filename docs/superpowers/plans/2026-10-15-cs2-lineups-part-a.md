@@ -5438,14 +5438,14 @@ Expected: all tests pass; typecheck passes; `out/renderer/overlay.html` and `out
 - [ ] **Step 13: Visual check with the capture hook (macOS)**
 
 ```bash
-CS2L_CAPTURE_DIR=/tmp/cs2l-cap1 npx electron-vite preview &   # first run creates settings.json, then quits
+env -u ELECTRON_RUN_AS_NODE CS2L_CAPTURE_DIR=<scratchpad>/captures/cap1 npx electron-vite preview &   # first run creates settings.json, then quits
 wait
 npm run sample-library -- --use
-CS2L_CAPTURE_DIR=/tmp/cs2l-cap2 CS2L_CAPTURE_GAME=de_mirage:T npx electron-vite preview; true
-CS2L_CAPTURE_DIR=/tmp/cs2l-cap3 CS2L_CAPTURE_GAME=de_mirage:T CS2L_CAPTURE_ACTIONS=pin5 npx electron-vite preview; true
-CS2L_CAPTURE_DIR=/tmp/cs2l-cap4 CS2L_CAPTURE_GAME=de_mirage:T CS2L_CAPTURE_ACTIONS=nextPage npx electron-vite preview; true
+env -u ELECTRON_RUN_AS_NODE CS2L_CAPTURE_DIR=<scratchpad>/captures/cap2 CS2L_CAPTURE_GAME=de_mirage:T npx electron-vite preview; true
+env -u ELECTRON_RUN_AS_NODE CS2L_CAPTURE_DIR=<scratchpad>/captures/cap3 CS2L_CAPTURE_GAME=de_mirage:T CS2L_CAPTURE_ACTIONS=pin5 npx electron-vite preview; true
+env -u ELECTRON_RUN_AS_NODE CS2L_CAPTURE_DIR=<scratchpad>/captures/cap4 CS2L_CAPTURE_GAME=de_mirage:T CS2L_CAPTURE_ACTIONS=nextPage npx electron-vite preview; true
 ```
-Expected: `/tmp/cs2l-cap2/overlay.png` shows the Mirage radar with pins 1-9 and "page 1 of 2"; `/tmp/cs2l-cap3/overlay.png` shows a lineup view ("Window" spot, "1 of 2" if pin 5 is Window; otherwise any lineup view) with two images and chips; `/tmp/cs2l-cap4/overlay.png` shows pins 1-2 on page 2. `editor.png` shows the status placeholder. Report the PNG paths so the controller can look at them. If `electron-vite preview` does not exit on its own after the app quits, stop it with Ctrl+C / kill. If capture produces blank images because the window is transparent and unshown, note it and move on (do not change product code to work around it).
+Expected: `<scratchpad>/captures/cap2/overlay.png` shows the Mirage radar with pins 1-9 and "page 1 of 2"; `<scratchpad>/captures/cap3/overlay.png` shows a lineup view ("Window" spot, "1 of 2" if pin 5 is Window; otherwise any lineup view) with two images and chips; `<scratchpad>/captures/cap4/overlay.png` shows pins 1-2 on page 2. `editor.png` shows the status placeholder. Report the PNG paths so the controller can look at them. If `electron-vite preview` does not exit on its own after the app quits, stop it with Ctrl+C / kill. If capture produces blank images because the window is transparent and unshown, note it and move on (do not change product code to work around it).
 
 - [ ] **Step 14: Commit**
 

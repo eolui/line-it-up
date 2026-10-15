@@ -1627,9 +1627,9 @@ td.actions > * {
 
 Run: `npm test && npm run build`, then:
 ```bash
-CS2L_CAPTURE_DIR=/tmp/cs2l-b15 CS2L_CAPTURE_EDITOR_PAGE=lineups npx electron-vite preview; true
+env -u ELECTRON_RUN_AS_NODE CS2L_CAPTURE_DIR=<scratchpad>/captures/b15 CS2L_CAPTURE_EDITOR_PAGE=lineups npx electron-vite preview; true
 ```
-Expected: `/tmp/cs2l-b15/editor.png` shows the sidebar (Lineups, Setup with an attention dot if setup is incomplete, Settings, status pill) and the Lineups page for the sample library (Mirage selected, tabs, filter toolbar, table with thumbnails). Report the PNG path. If the settings file does not point at the sample library, run `npm run sample-library -- --use` first.
+Expected: `<scratchpad>/captures/b15/editor.png` shows the sidebar (Lineups, Setup with an attention dot if setup is incomplete, Settings, status pill) and the Lineups page for the sample library (Mirage selected, tabs, filter toolbar, table with thumbnails). Report the PNG path. If the settings file does not point at the sample library, run `npm run sample-library -- --use` first.
 
 - [ ] **Step 7: Commit**
 
@@ -2159,7 +2159,7 @@ export function LineupForm({ map, data, lineup, defaults, onDone }: Props): Reac
 
 Run: `npm test && npm run build`. Then a manual-free smoke check is not possible for the form without clicking; confirm the Lineups capture still renders:
 ```bash
-CS2L_CAPTURE_DIR=/tmp/cs2l-b16 CS2L_CAPTURE_EDITOR_PAGE=lineups npx electron-vite preview; true
+env -u ELECTRON_RUN_AS_NODE CS2L_CAPTURE_DIR=<scratchpad>/captures/b16 CS2L_CAPTURE_EDITOR_PAGE=lineups npx electron-vite preview; true
 ```
 
 - [ ] **Step 6: Commit**
@@ -2879,8 +2879,8 @@ table.hotkeys td {
 
 Run: `npm test && npm run build`, then:
 ```bash
-CS2L_CAPTURE_DIR=/tmp/cs2l-b18s CS2L_CAPTURE_EDITOR_PAGE=setup npx electron-vite preview; true
-CS2L_CAPTURE_DIR=/tmp/cs2l-b18t CS2L_CAPTURE_EDITOR_PAGE=settings npx electron-vite preview; true
+env -u ELECTRON_RUN_AS_NODE CS2L_CAPTURE_DIR=<scratchpad>/captures/b18s CS2L_CAPTURE_EDITOR_PAGE=setup npx electron-vite preview; true
+env -u ELECTRON_RUN_AS_NODE CS2L_CAPTURE_DIR=<scratchpad>/captures/b18t CS2L_CAPTURE_EDITOR_PAGE=settings npx electron-vite preview; true
 ```
 Expected: `editor.png` in each folder shows the Setup page and the Settings page. Report the paths.
 
@@ -2976,7 +2976,7 @@ Expected: all tests pass; build succeeds.
 
 Run the overlay capture once more to confirm nothing regressed:
 ```bash
-CS2L_CAPTURE_DIR=/tmp/cs2l-final CS2L_CAPTURE_GAME=de_mirage:T CS2L_CAPTURE_EDITOR_PAGE=lineups npx electron-vite preview; true
+env -u ELECTRON_RUN_AS_NODE CS2L_CAPTURE_DIR=<scratchpad>/captures/final CS2L_CAPTURE_GAME=de_mirage:T CS2L_CAPTURE_EDITOR_PAGE=lineups npx electron-vite preview; true
 ```
 
 - [ ] **Step 4: Release build**
