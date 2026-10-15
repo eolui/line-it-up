@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'http'
 import type { AddressInfo } from 'net'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GsiUpdate } from './parse'
 import { startGsiServer, type GsiServer } from './server'
 
@@ -68,5 +68,28 @@ describe('startGsiServer', () => {
     ).rejects.toThrow()
     const { server } = await start(taken, true)
     expect(server.port).not.toBe(taken)
+  })
+
+  it('answers 413 for an oversized body', async () => {
+    const { server, updates } = await start()
+    const res = await post(server.port, 'x'.repeat(1_000_001))
+    expect(res.status).toBe(413)
+    expect(updates).toEqual([])
+  })
+
+  it('survives a throwing onUpdate handler', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const server = await startGsiServer({
+      port: 0,
+      token: TOKEN,
+      onUpdate: () => {
+        throw new Error('boom')
+      }
+    })
+    servers.push(server)
+    expect((await post(server.port, valid)).status).toBe(200)
+    expect((await post(server.port, valid)).status).toBe(200)
+    expect(errSpy).toHaveBeenCalled()
+    errSpy.mockRestore()
   })
 })

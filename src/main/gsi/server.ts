@@ -39,18 +39,33 @@ export async function startGsiServer(opts: GsiServerOptions): Promise<GsiServer>
       res.writeHead(404).end()
       return
     }
+    req.on('error', () => {})
+    const declared = Number(req.headers['content-length'])
+    const reject413 = (): void => {
+      res.writeHead(413, { Connection: 'close' }).end()
+    }
+    if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+      reject413()
+      req.resume()
+      return
+    }
     const chunks: Buffer[] = []
     let size = 0
+    let tooLarge = false
     req.on('data', (chunk: Buffer) => {
+      if (tooLarge) return
       size += chunk.length
       if (size > MAX_BODY_BYTES) {
-        res.writeHead(413).end()
-        req.destroy()
+        tooLarge = true
+        chunks.length = 0
+        res.writeHead(413, { Connection: 'close' })
+        res.end(() => req.destroy())
         return
       }
       chunks.push(chunk)
     })
     req.on('end', () => {
+      if (tooLarge) return
       let body: unknown
       try {
         body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
@@ -65,7 +80,11 @@ export async function startGsiServer(opts: GsiServerOptions): Promise<GsiServer>
         return
       }
       res.writeHead(200).end()
-      opts.onUpdate(update)
+      try {
+        opts.onUpdate(update)
+      } catch (err) {
+        console.error('[gsi] onUpdate failed', err)
+      }
     })
   })
 
@@ -77,6 +96,8 @@ export async function startGsiServer(opts: GsiServerOptions): Promise<GsiServer>
       throw err
     port = await listen(server, 0)
   }
+
+  server.on('error', (err) => console.error('[gsi] server error', err))
 
   return {
     port,
