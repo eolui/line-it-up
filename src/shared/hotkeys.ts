@@ -63,8 +63,17 @@ export const HOTKEY_LABELS: Record<HotkeyAction, string> = {
 }
 
 export function hotkeyToEvent(action: HotkeyAction): OverlayEvent {
-  if (action.startsWith('pin')) return { kind: 'openPin', n: Number(action.slice(3)) }
   switch (action) {
+    case 'pin1':
+    case 'pin2':
+    case 'pin3':
+    case 'pin4':
+    case 'pin5':
+    case 'pin6':
+    case 'pin7':
+    case 'pin8':
+    case 'pin9':
+      return { kind: 'openPin', n: Number(action.slice(3)) }
     case 'toggle':
       return { kind: 'toggle' }
     case 'cycleType':
@@ -75,8 +84,12 @@ export function hotkeyToEvent(action: HotkeyAction): OverlayEvent {
       return { kind: 'nextLineup' }
     case 'prevLineup':
       return { kind: 'prevLineup' }
-    default:
+    case 'back':
       return { kind: 'back' }
+    default: {
+      const unhandled: never = action
+      throw new Error(`Unhandled hotkey action: ${String(unhandled)}`)
+    }
   }
 }
 
@@ -97,42 +110,52 @@ const NAMED_CODES: Record<string, string> = {
   ArrowUp: 'Up',
   ArrowDown: 'Down',
   ArrowLeft: 'Left',
-  ArrowRight: 'Right',
-  Minus: '-',
-  Equal: '=',
-  BracketLeft: '[',
-  BracketRight: ']',
-  Backslash: '\\',
-  Semicolon: ';',
-  Quote: "'",
-  Comma: ',',
-  Period: '.',
-  Slash: '/',
-  Backquote: '`'
+  ArrowRight: 'Right'
 }
 
 export interface KeyLike {
   code: string
+  key: string
   ctrlKey: boolean
   altKey: boolean
   shiftKey: boolean
   metaKey: boolean
 }
 
-function keyName(code: string): string | null {
+const PUNCTUATION_CODES = new Set([
+  'Minus',
+  'Equal',
+  'BracketLeft',
+  'BracketRight',
+  'Backslash',
+  'Semicolon',
+  'Quote',
+  'Comma',
+  'Period',
+  'Slash',
+  'Backquote'
+])
+const PUNCTUATION_KEYS = new Set(['-', '=', '[', ']', '\\', ';', "'", ',', '.', '/', '`'])
+
+// Electron global shortcuts bind letters and punctuation by the character on the user's current
+// layout, while KeyboardEvent.code is the US-QWERTY physical position. So letters and punctuation
+// use e.key; keys with no layout-dependent character (numpad, F-keys, digits, arrows, Space, ...)
+// use e.code.
+function keyName(e: KeyLike): string | null {
+  const code = e.code
+  if (/^Key[A-Z]$/.test(code)) return /^[a-zA-Z]$/.test(e.key) ? e.key.toUpperCase() : null
+  if (PUNCTUATION_CODES.has(code)) return PUNCTUATION_KEYS.has(e.key) ? e.key : null
   let m = /^Numpad([0-9])$/.exec(code)
   if (m) return `num${m[1]}`
   m = /^F([1-9]|1[0-9]|2[0-4])$/.exec(code)
   if (m) return code
-  m = /^Key([A-Z])$/.exec(code)
-  if (m) return m[1]
   m = /^Digit([0-9])$/.exec(code)
   if (m) return m[1]
   return NAMED_CODES[code] ?? null
 }
 
 export function keyEventToAccelerator(e: KeyLike): string | null {
-  const name = keyName(e.code)
+  const name = keyName(e)
   if (!name) return null
   const mods = [
     e.ctrlKey ? 'Control' : null,

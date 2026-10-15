@@ -7,11 +7,22 @@ import {
   keyEventToAccelerator
 } from './hotkeys'
 
+const DEFAULT_KEYS: Record<string, string> = {
+  KeyG: 'g',
+  KeyL: 'l',
+  Digit4: '4',
+  BracketLeft: '[',
+  Space: ' '
+}
+
 const key = (
   code: string,
-  mods: Partial<Record<'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey', boolean>> = {}
+  mods: Partial<Record<'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey', boolean>> & {
+    key?: string
+  } = {}
 ) => ({
   code,
+  key: DEFAULT_KEYS[code] ?? code,
   ctrlKey: false,
   altKey: false,
   shiftKey: false,
@@ -55,6 +66,19 @@ describe('keyEventToAccelerator', () => {
     expect(keyEventToAccelerator(key('ArrowUp'))).toBe('Up')
     expect(keyEventToAccelerator(key('BracketLeft'))).toBe('[')
   })
+  it('binds letters and punctuation by character, not key position', () => {
+    expect(keyEventToAccelerator(key('KeyQ', { key: 'a' }))).toBe('A')
+    expect(keyEventToAccelerator(key('KeyQ', { key: 'я' }))).toBeNull()
+    expect(keyEventToAccelerator(key('BracketLeft', { key: 'ü' }))).toBeNull()
+    expect(keyEventToAccelerator(key('Slash', { key: ';' }))).toBe(';')
+  })
+  it('maps numpad 0 and F24', () => {
+    expect(keyEventToAccelerator(key('Numpad0'))).toBe('num0')
+    expect(keyEventToAccelerator(key('F24'))).toBe('F24')
+  })
+  it('prefixes Super for the meta key', () => {
+    expect(keyEventToAccelerator(key('KeyG', { metaKey: true }))).toBe('Super+G')
+  })
   it('prefixes modifiers in a fixed order', () => {
     expect(
       keyEventToAccelerator(key('KeyL', { shiftKey: true, ctrlKey: true, altKey: true }))
@@ -75,5 +99,12 @@ describe('acceleratorLabel', () => {
     expect(acceleratorLabel('numdec')).toBe('Num .')
     expect(acceleratorLabel('Control+num2')).toBe('Ctrl+Num 2')
     expect(acceleratorLabel('F6')).toBe('F6')
+  })
+  it('labels every default hotkey', () => {
+    for (const a of HOTKEY_ACTIONS)
+      expect(acceleratorLabel(DEFAULT_HOTKEYS[a]).length).toBeGreaterThan(0)
+  })
+  it('labels all modifiers', () => {
+    expect(acceleratorLabel('Control+Alt+Shift+Super+num1')).toBe('Ctrl+Alt+Shift+Win+Num 1')
   })
 })
