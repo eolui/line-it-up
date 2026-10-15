@@ -1,15 +1,10 @@
 import type { OverlayEvent } from './overlay-state'
 
-export type PinAction = 'pin1' | 'pin2' | 'pin3' | 'pin4' | 'pin5' | 'pin6' | 'pin7' | 'pin8' | 'pin9'
+export type PinAction =
+  'pin1' | 'pin2' | 'pin3' | 'pin4' | 'pin5' | 'pin6' | 'pin7' | 'pin8' | 'pin9'
 
 export type HotkeyAction =
-  | 'toggle'
-  | 'cycleType'
-  | PinAction
-  | 'nextPage'
-  | 'nextLineup'
-  | 'prevLineup'
-  | 'back'
+  'toggle' | 'cycleType' | PinAction | 'nextPage' | 'nextLineup' | 'prevLineup' | 'back'
 
 export const HOTKEY_ACTIONS: readonly HotkeyAction[] = [
   'toggle',

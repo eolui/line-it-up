@@ -56,9 +56,9 @@ describe('keyEventToAccelerator', () => {
     expect(keyEventToAccelerator(key('BracketLeft'))).toBe('[')
   })
   it('prefixes modifiers in a fixed order', () => {
-    expect(keyEventToAccelerator(key('KeyL', { shiftKey: true, ctrlKey: true, altKey: true }))).toBe(
-      'Control+Alt+Shift+L'
-    )
+    expect(
+      keyEventToAccelerator(key('KeyL', { shiftKey: true, ctrlKey: true, altKey: true }))
+    ).toBe('Control+Alt+Shift+L')
   })
   it('returns null for modifier-only presses, Escape and unknown keys', () => {
     expect(keyEventToAccelerator(key('ShiftLeft'))).toBeNull()
