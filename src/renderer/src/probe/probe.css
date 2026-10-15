@@ -1,0 +1,85 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+}
+body.overlay {
+  background: transparent;
+  overflow: hidden;
+}
+body.control {
+  background: #f4f5f7;
+  color: #1c2127;
+}
+.probe-panel {
+  margin: 0;
+  height: 100vh;
+  padding: 18px 20px;
+  border-radius: 10px;
+  border: 1px solid #3b434b;
+  background: rgba(15, 17, 20, 0.88);
+  color: #e3e8ec;
+}
+.probe-panel h1 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+.probe-panel .clock {
+  font-size: 44px;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 10px;
+}
+.probe-panel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 15px;
+}
+.probe-panel dt {
+  color: #8d98a3;
+}
+.probe-panel dd {
+  margin: 0;
+}
+.probe-panel .good {
+  color: #7fd18b;
+}
+.probe-panel .bad {
+  color: #ff7a7a;
+}
+.probe-panel .hint {
+  color: #8d98a3;
+  font-size: 13px;
+}
+.control-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px;
+}
+.control-page section {
+  background: #fff;
+  border: 1px solid #d9dee3;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+.control-page h2 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+.control-page label {
+  display: block;
+  margin: 6px 0;
+}
+.control-page .buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.control-page button {
+  padding: 6px 14px;
+}
