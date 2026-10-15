@@ -1,0 +1,26 @@
+const KNOWN_MAPS: Record<string, string> = {
+  de_ancient: 'Ancient',
+  de_anubis: 'Anubis',
+  de_dust2: 'Dust II',
+  de_inferno: 'Inferno',
+  de_mirage: 'Mirage',
+  de_nuke: 'Nuke',
+  de_overpass: 'Overpass',
+  de_train: 'Train',
+  de_vertigo: 'Vertigo'
+}
+
+export const KNOWN_MAP_IDS: readonly string[] = Object.keys(KNOWN_MAPS)
+
+const MAP_ID_PATTERN = /^[a-z0-9_]+$/
+
+export function isValidMapId(map: string): boolean {
+  return MAP_ID_PATTERN.test(map)
+}
+
+export function mapDisplayName(map: string): string {
+  const known = KNOWN_MAPS[map]
+  if (known) return known
+  const stripped = map.replace(/^(de|cs)_/, '')
+  return stripped.charAt(0).toUpperCase() + stripped.slice(1)
+}
