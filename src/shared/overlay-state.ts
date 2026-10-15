@@ -136,7 +136,8 @@ export function reduceOverlay(
       return s.view === 'lineup' ? { ...s, view: 'radar', spotId: null, lineupIndex: 0 } : s
     default: {
       const unhandled: never = event
-      return unhandled
+      void unhandled
+      return state
     }
   }
 }

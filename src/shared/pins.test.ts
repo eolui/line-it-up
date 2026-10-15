@@ -36,6 +36,20 @@ describe('pinSpots', () => {
   })
 })
 
+describe('pinSpots tiebreak', () => {
+  it('sorts spots with the same name and position by id', () => {
+    const spots: Spot[] = [
+      { id: 'z', name: 'Same', x: 0.3, y: 0.3 },
+      { id: 'a', name: 'Same', x: 0.3, y: 0.3 }
+    ]
+    const map = mirage({
+      spots,
+      lineups: spots.map((s) => makeLineup({ id: s.id, spotId: s.id }))
+    })
+    expect(pinSpots(map, 'T', 'smoke').map((s) => s.id)).toEqual(['a', 'z'])
+  })
+})
+
 describe('paging', () => {
   it('has at least one page', () => {
     expect(pageCount(0)).toBe(1)

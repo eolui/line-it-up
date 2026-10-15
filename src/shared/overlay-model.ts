@@ -65,7 +65,7 @@ export interface OverlayDisplayPrefs {
 function pinsHint(h: HotkeyBindings): string {
   const a = acceleratorLabel(h.pin1)
   const b = acceleratorLabel(h.pin9)
-  if (a.startsWith('Num ') && b.startsWith('Num ')) return `Num ${a.slice(4)}-${b.slice(4)}`
+  if (/^Num \d$/.test(a) && /^Num \d$/.test(b)) return `Num ${a.slice(4)}-${b.slice(4)}`
   return `${a}-${b}`
 }
 

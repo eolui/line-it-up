@@ -6,7 +6,7 @@ import {
   type OverlayState
 } from './overlay-state'
 import { makeLineup, mirage, snapshotOf } from './test-fixtures'
-import type { Spot } from './types'
+import type { MapData, Spot } from './types'
 
 const snap = snapshotOf(mirage())
 
@@ -16,12 +16,13 @@ const elevenSpots: Spot[] = Array.from({ length: 11 }, (_, i) => ({
   x: i / 11,
   y: 0.1
 }))
-const elevenPins = snapshotOf(
-  mirage({
+function elevenMap(): Partial<MapData> {
+  return {
     spots: elevenSpots,
     lineups: elevenSpots.map((sp) => makeLineup({ id: sp.id, spotId: sp.id }))
-  })
-)
+  }
+}
+const elevenPins = snapshotOf(mirage(elevenMap()))
 
 function visibleOnMirage(overrides: Partial<OverlayState> = {}): OverlayState {
   return { ...initialOverlayState({ visible: true, map: 'de_mirage', side: 'T' }), ...overrides }
@@ -112,13 +113,11 @@ describe('reduceOverlay', () => {
       const s = visibleOnMirage({ map })
       for (const event of [
         { kind: 'openPin', n: 1 },
-        { kind: 'cycleType' },
         { kind: 'nextPage' },
         { kind: 'nextLineup' },
         { kind: 'prevLineup' },
         { kind: 'back' }
       ] as const) {
-        if (event.kind === 'cycleType') continue
         expect(reduceOverlay(s, event, snap)).toBe(s)
       }
     }
@@ -149,7 +148,7 @@ describe('reduceOverlay', () => {
     })
 
     it('does not open pins or page when the map has no radar', () => {
-      const noRadar = snapshotOf(mirage({ radarVersion: null }))
+      const noRadar = snapshotOf(mirage({ ...elevenMap(), radarVersion: null }))
       const s = visibleOnMirage()
       expect(reduceOverlay(s, { kind: 'openPin', n: 1 }, noRadar)).toBe(s)
       expect(reduceOverlay(s, { kind: 'nextPage' }, noRadar)).toBe(s)
@@ -221,19 +220,26 @@ describe('reduceOverlay', () => {
     expect(next).toMatchObject({ map: 'de_nuke', view: 'radar', visible: false })
   })
 
-  it('ignores navigation while hidden', () => {
-    const s = visibleOnMirage({ visible: false })
-    for (const event of [
+  it('ignores navigation while hidden, without reconciling', () => {
+    const events = [
       { kind: 'openPin', n: 1 },
       { kind: 'cycleType' },
       { kind: 'nextPage' },
       { kind: 'nextLineup' },
       { kind: 'prevLineup' },
       { kind: 'back' }
-    ] as const) {
-      expect(reduceOverlay(s, event, snap)).toBe(s)
-      const inLineup = visibleOnMirage({ visible: false, view: 'lineup', spotId: 'window' })
-      expect(reduceOverlay(inLineup, event, snap)).toBe(inLineup)
+    ] as const
+    const hiddenStates = [
+      visibleOnMirage({ visible: false }),
+      visibleOnMirage({ visible: false, view: 'lineup', spotId: 'window' }),
+      visibleOnMirage({ visible: false, page: 1 }),
+      visibleOnMirage({ visible: false, view: 'lineup', spotId: 'gone' })
+    ]
+    for (const s of hiddenStates) {
+      for (const event of events) {
+        expect(reduceOverlay(s, event, snap)).toBe(s)
+        expect(reduceOverlay(s, event, elevenPins)).toBe(s)
+      }
     }
   })
 })

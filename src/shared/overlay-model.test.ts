@@ -110,6 +110,11 @@ describe('buildOverlayModel', () => {
     expect(buildOverlayModel(onMirage(), snap, 'live', rebound).hints.pins).toBe('F1-F9')
   })
 
+  it('falls back to full labels when a pin key is not a Num digit', () => {
+    const odd = { opacity: 0.9, hotkeys: { ...DEFAULT_HOTKEYS, pin9: 'numadd' } }
+    expect(buildOverlayModel(onMirage(), snap, 'live', odd).hints.pins).toBe('Num 1-Num +')
+  })
+
   it('shows the second page of many pins, numbered from 1', () => {
     const spots: Spot[] = Array.from({ length: 11 }, (_, i) => ({
       id: `s${i}`,
