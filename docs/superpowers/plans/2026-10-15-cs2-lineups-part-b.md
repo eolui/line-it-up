@@ -369,30 +369,13 @@ git commit -m "Add pure helpers for the editor"
 ### Task 14: Editor IPC, controller additions, preload
 
 **Files:**
-- Modify: `src/shared/ipc.ts`, `src/shared/status.ts`, `src/main/library/library.ts`, `src/main/library/library.test.ts`, `src/main/controller.ts`, `src/main/windows/editor-window.ts`, `src/main/dev-capture.ts`, `src/main/index.ts` (only if needed to register IPC), `src/preload/index.ts`, `src/preload/index.d.ts`
+- Modify: `src/shared/ipc.ts`, `src/shared/status.ts`, `src/main/controller.ts`, `src/main/windows/editor-window.ts`, `src/main/dev-capture.ts`, `src/main/index.ts` (only if needed to register IPC), `src/preload/index.ts`, `src/preload/index.d.ts`
 - Create: `src/main/editor-ipc.ts`
 - Modify: `src/renderer/src/editor/EditorApp.tsx` only if the placeholder no longer typechecks.
 
-- [ ] **Step 1: `removeSpot` (TDD)**
+- [ ] **Step 1: Library API check (no code)**
 
-Append to the `describe('spots', ...)` block in `src/main/library/library.test.ts`:
-```ts
-  it('removes a spot without lineups', async () => {
-    await mirageWithWindow()
-    const extra = await addSpot(root, 'de_mirage', { name: 'Jungle', x: 0.2, y: 0.2 })
-    await removeSpot(root, 'de_mirage', extra.id)
-    expect((await loadLibrary(root)).maps.de_mirage.spots.map((s) => s.id)).toEqual(['window'])
-  })
-```
-Add `removeSpot` to the import list at the top of the test file. Run `npx vitest run src/main/library/library.test.ts` and confirm it fails, then add to `src/main/library/library.ts`:
-```ts
-export async function removeSpot(root: string, map: string, spotId: string): Promise<void> {
-  assertMap(map)
-  const current = await readSpots(root, map, [])
-  await saveSpots(root, map, current.filter((s) => s.id !== spotId))
-}
-```
-Run the test again: PASS.
+The library (`src/main/library/library.ts`) already provides everything the editor needs, all serialized by a per-root write lock: `loadLibrary`, `saveLineupWithSpot(root, map, fields, spot, images, id?)` (adds a new spot if needed, saves the lineup, and restores `spots.json` exactly if the lineup save fails), `deleteLineup`, `saveSpots` (refuses to drop spots still in use and refuses to overwrite an invalid `spots.json`), `removeSpot`, `saveRadar`. Its `SpotChoice` type is structurally identical to the one in `src/shared/ipc.ts`. Do not add library functions in this task.
 
 - [ ] **Step 2: Extend shared types**
 
@@ -580,7 +563,7 @@ import type { Side, Spot } from '@shared/types'
 import type { AppController } from './controller'
 import { listDisplays } from './displays'
 import { thumbnailDataUrl, toJpegBuffer, toPngBuffer } from './images'
-import { addSpot, deleteLineup, removeSpot, saveLineup, saveRadar, saveSpots } from './library/library'
+import { deleteLineup, saveLineupWithSpot, saveRadar, saveSpots } from './library/library'
 import { listRecentImages } from './screenshots'
 import { normalizeSettings } from './settings'
 
@@ -604,25 +587,13 @@ export function registerEditorIpc(c: AppController): void {
   })
 
   ipcMain.handle(IPC.lineupSave, async (_e, req: SaveLineupRequest) => {
-    // Convert images first so a bad image never leaves a new spot behind.
+    // Convert images before touching the library so a bad image changes nothing.
     const images = {
       position: req.positionPath ? toJpegBuffer(req.positionPath) : undefined,
       aim: req.aimPath ? toJpegBuffer(req.aimPath) : undefined
     }
-    let created: Spot | null = null
-    if (req.spot.kind === 'new') {
-      created = await addSpot(root(), req.map, {
-        name: req.spot.name,
-        x: req.spot.x,
-        y: req.spot.y
-      })
-    }
-    const spotId = created ? created.id : (req.spot as { id: string }).id
     try {
-      return await saveLineup(root(), req.map, { ...req.lineup, spotId }, images, req.id)
-    } catch (err) {
-      if (created) await removeSpot(root(), req.map, created.id).catch(() => {})
-      throw err
+      return await saveLineupWithSpot(root(), req.map, req.lineup, req.spot, images, req.id)
     } finally {
       await c.reloadLibrary()
     }
