@@ -1,0 +1,170 @@
+import type { OverlayEvent } from './overlay-state'
+
+export type PinAction = 'pin1' | 'pin2' | 'pin3' | 'pin4' | 'pin5' | 'pin6' | 'pin7' | 'pin8' | 'pin9'
+
+export type HotkeyAction =
+  | 'toggle'
+  | 'cycleType'
+  | PinAction
+  | 'nextPage'
+  | 'nextLineup'
+  | 'prevLineup'
+  | 'back'
+
+export const HOTKEY_ACTIONS: readonly HotkeyAction[] = [
+  'toggle',
+  'cycleType',
+  'pin1',
+  'pin2',
+  'pin3',
+  'pin4',
+  'pin5',
+  'pin6',
+  'pin7',
+  'pin8',
+  'pin9',
+  'nextPage',
+  'nextLineup',
+  'prevLineup',
+  'back'
+]
+
+export type HotkeyBindings = Record<HotkeyAction, string>
+
+export const DEFAULT_HOTKEYS: HotkeyBindings = {
+  toggle: 'F6',
+  cycleType: 'F7',
+  pin1: 'num1',
+  pin2: 'num2',
+  pin3: 'num3',
+  pin4: 'num4',
+  pin5: 'num5',
+  pin6: 'num6',
+  pin7: 'num7',
+  pin8: 'num8',
+  pin9: 'num9',
+  nextPage: 'num0',
+  nextLineup: 'numadd',
+  prevLineup: 'numsub',
+  back: 'numdec'
+}
+
+export const HOTKEY_LABELS: Record<HotkeyAction, string> = {
+  toggle: 'Show / hide panel',
+  cycleType: 'Cycle utility type',
+  pin1: 'Open pin 1',
+  pin2: 'Open pin 2',
+  pin3: 'Open pin 3',
+  pin4: 'Open pin 4',
+  pin5: 'Open pin 5',
+  pin6: 'Open pin 6',
+  pin7: 'Open pin 7',
+  pin8: 'Open pin 8',
+  pin9: 'Open pin 9',
+  nextPage: 'Next page of pins',
+  nextLineup: 'Next lineup at spot',
+  prevLineup: 'Previous lineup at spot',
+  back: 'Back to radar'
+}
+
+export function hotkeyToEvent(action: HotkeyAction): OverlayEvent {
+  if (action.startsWith('pin')) return { kind: 'openPin', n: Number(action.slice(3)) }
+  switch (action) {
+    case 'toggle':
+      return { kind: 'toggle' }
+    case 'cycleType':
+      return { kind: 'cycleType' }
+    case 'nextPage':
+      return { kind: 'nextPage' }
+    case 'nextLineup':
+      return { kind: 'nextLineup' }
+    case 'prevLineup':
+      return { kind: 'prevLineup' }
+    default:
+      return { kind: 'back' }
+  }
+}
+
+const NAMED_CODES: Record<string, string> = {
+  NumpadAdd: 'numadd',
+  NumpadSubtract: 'numsub',
+  NumpadMultiply: 'nummult',
+  NumpadDivide: 'numdiv',
+  NumpadDecimal: 'numdec',
+  Space: 'Space',
+  Backspace: 'Backspace',
+  Delete: 'Delete',
+  Insert: 'Insert',
+  Home: 'Home',
+  End: 'End',
+  PageUp: 'PageUp',
+  PageDown: 'PageDown',
+  ArrowUp: 'Up',
+  ArrowDown: 'Down',
+  ArrowLeft: 'Left',
+  ArrowRight: 'Right',
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  Backquote: '`'
+}
+
+export interface KeyLike {
+  code: string
+  ctrlKey: boolean
+  altKey: boolean
+  shiftKey: boolean
+  metaKey: boolean
+}
+
+function keyName(code: string): string | null {
+  let m = /^Numpad([0-9])$/.exec(code)
+  if (m) return `num${m[1]}`
+  m = /^F([1-9]|1[0-9]|2[0-4])$/.exec(code)
+  if (m) return code
+  m = /^Key([A-Z])$/.exec(code)
+  if (m) return m[1]
+  m = /^Digit([0-9])$/.exec(code)
+  if (m) return m[1]
+  return NAMED_CODES[code] ?? null
+}
+
+export function keyEventToAccelerator(e: KeyLike): string | null {
+  const name = keyName(e.code)
+  if (!name) return null
+  const mods = [
+    e.ctrlKey ? 'Control' : null,
+    e.altKey ? 'Alt' : null,
+    e.shiftKey ? 'Shift' : null,
+    e.metaKey ? 'Super' : null
+  ].filter((m): m is string => m !== null)
+  return [...mods, name].join('+')
+}
+
+const LABEL_PARTS: Record<string, string> = {
+  numadd: 'Num +',
+  numsub: 'Num -',
+  nummult: 'Num *',
+  numdiv: 'Num /',
+  numdec: 'Num .',
+  Control: 'Ctrl',
+  Super: 'Win'
+}
+
+export function acceleratorLabel(accelerator: string): string {
+  return accelerator
+    .split('+')
+    .map((part) => {
+      const num = /^num([0-9])$/.exec(part)
+      if (num) return `Num ${num[1]}`
+      return LABEL_PARTS[part] ?? part
+    })
+    .join('+')
+}
