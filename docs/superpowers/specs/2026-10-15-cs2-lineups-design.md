@@ -39,7 +39,8 @@ Each module has one job and is testable on its own.
 ### Windows
 
 - **Overlay window**: `frame: false`, `transparent: true`, `focusable: false`, `skipTaskbar: true`, always on top at level `'screen-saver'`, and `setIgnoreMouseEvents(true)`. It is always shown with `showInactive()`. It renders `overlay-state`.
-- **Editor window**: a normal window for adding and editing lineups, landing spots, radars, and settings. It is used outside matches.
+- **Editor window**: a normal window for adding and editing lineups, landing spots, radars, and settings. It is used outside matches. Closing it hides it; the app keeps running.
+- **Tray icon**: "Open editor" and "Quit". Quitting from the tray is the only way to stop the overlay and hotkeys. The app is single-instance: launching it again opens the editor.
 
 Renderers load library images through a custom protocol scoped to the library folder (for example `lineup://de_mirage/lineups/<folder>/aim.jpg`). They never use raw `file://` paths.
 
@@ -151,6 +152,7 @@ Rules:
 - In second-monitor mode the panel starts visible. Hiding it with `F6` releases the navigation keys.
 - Global shortcuts may still reach CS2 as well. The settings screen warns the user to choose keys that are not bound in CS2 (for example numpad buy binds).
 - A key that fails to register (it is owned by another app) shows in red in settings with "in use by another app". The other keys keep working.
+- Numpad keys only fire with Num Lock on. The setup screen says so.
 
 ### Panel placement
 
@@ -217,7 +219,7 @@ The editor can also edit and delete lineups, rename, move, and delete spots (del
 1. `gsi-server` + `overlay-state` + radar and lineup views, using a hand-made sample library.
 2. Editor: add and edit lineups, spots, the screenshot picker, radar import.
 3. Setup and settings: locator, GSI config install, hotkey rebinding, panel mode and placement.
-4. Packaging: electron-builder portable `.exe`, built on the Windows PC with `npm run dist`. It is unsigned, so SmartScreen warns on first launch.
+4. Packaging: electron-builder portable `.exe`, cross-built on the Mac with `npm run dist:win` (verified to work without Wine). It is unsigned, so SmartScreen warns on first launch.
 
 ## Out of scope for v1
 
