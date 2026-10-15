@@ -1,0 +1,26 @@
+appId: com.cs2lineups.app
+productName: CS2 Lineups
+directories:
+  buildResources: build
+files:
+  - '!**/.vscode/*'
+  - '!src/**'
+  - '!scripts/**'
+  - '!docs/**'
+  - '!.superpowers/**'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!vitest.config.{js,ts,mjs,cjs}'
+  - '!{.eslintcache,.prettierignore,.prettierrc.yaml,.editorconfig,README.md}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+asarUnpack:
+  - resources/**
+win:
+  executableName: cs2-lineups
+  signExecutable: false
+  target:
+    - target: portable
+      arch:
+        - x64
+portable:
+  artifactName: ${productName} ${version}.${ext}
+npmRebuild: false
