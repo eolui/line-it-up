@@ -37,7 +37,9 @@ export function parseLineup(data: unknown): Result<Lineup> {
     return fail(`movement must be one of ${MOVEMENTS.join(', ')}`)
   if (typeof data.jump !== 'boolean') return fail('jump must be true or false')
   if (!oneOf<Click>(data.click, CLICKS)) return fail(`click must be one of ${CLICKS.join(', ')}`)
-  if (typeof data.note !== 'string') return fail('note must be a string')
+  // A missing note key is treated as an empty note; a present non-string note is an error.
+  const note = data.note === undefined ? '' : data.note
+  if (typeof note !== 'string') return fail('note must be a string')
   return {
     ok: true,
     value: {
@@ -50,7 +52,7 @@ export function parseLineup(data: unknown): Result<Lineup> {
       movement: data.movement,
       jump: data.jump,
       click: data.click,
-      note: data.note
+      note
     }
   }
 }

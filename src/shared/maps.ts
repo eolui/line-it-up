@@ -14,8 +14,14 @@ export const KNOWN_MAP_IDS: readonly string[] = Object.keys(KNOWN_MAPS)
 
 const MAP_ID_PATTERN = /^[a-z0-9_]+$/
 
+const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/
+
 export function isValidMapId(map: string): boolean {
-  return MAP_ID_PATTERN.test(map) && !Object.prototype.hasOwnProperty.call(Object.prototype, map)
+  return (
+    MAP_ID_PATTERN.test(map) &&
+    !Object.prototype.hasOwnProperty.call(Object.prototype, map) &&
+    !WINDOWS_RESERVED.test(map)
+  )
 }
 
 export function mapDisplayName(map: string): string {

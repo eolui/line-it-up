@@ -26,4 +26,10 @@ describe('isValidMapId', () => {
     expect(isValidMapId('constructor')).toBe(false)
     expect(isValidMapId('__proto__')).toBe(false)
   })
+  it('rejects Windows reserved device names', () => {
+    for (const name of ['con', 'prn', 'aux', 'nul', 'com1', 'com9', 'lpt1', 'lpt9']) {
+      expect(isValidMapId(name)).toBe(false)
+    }
+    expect(isValidMapId('com10')).toBe(true)
+  })
 })

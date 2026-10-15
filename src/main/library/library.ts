@@ -1,10 +1,10 @@
-import { randomUUID } from 'crypto'
-import { mkdir, readdir, readFile, rm } from 'fs/promises'
-import { join } from 'path'
+import { randomBytes, randomUUID } from 'crypto'
+import { mkdir, readdir, readFile, rm, stat } from 'fs/promises'
+import { join, resolve } from 'path'
 import { isValidMapId } from '@shared/maps'
 import { slugify, uniqueSlug } from '@shared/slug'
 import type { Lineup, LibrarySnapshot, LineupRecord, MapData, Problem, Spot } from '@shared/types'
-import { isErrno, mtimeOrNull, writeFileAtomic } from '../fs-utils'
+import { isErrno, mtimeOrNull, renameWithRetry, writeFileAtomic } from '../fs-utils'
 import { parseLineup, parseSpotList, parseSpots } from './validate'
 
 export type LineupInput = Omit<Lineup, 'schemaVersion' | 'id'>
@@ -14,45 +14,77 @@ export interface LineupImages {
   aim?: Buffer
 }
 
+export type SpotChoice =
+  { kind: 'existing'; id: string } | { kind: 'new'; name: string; x: number; y: number }
+
 const LINEUP_FILE = 'lineup.json'
 const SPOTS_FILE = 'spots.json'
 const RADAR_FILE = 'radar.png'
 const IMAGE_FILES = ['position.jpg', 'aim.jpg'] as const
+const CREATE_ATTEMPTS = 5
 
 function assertMap(map: string): void {
   if (!isValidMapId(map)) throw new Error(`Invalid map id: ${map}`)
 }
 
-async function readDirOrEmpty(dir: string) {
+function errCode(err: unknown): string {
+  const code = (err as NodeJS.ErrnoException | undefined)?.code
+  return typeof code === 'string' && code ? code : 'UNKNOWN'
+}
+
+// ---- Write lock: one promise chain per library root ----
+
+const locks = new Map<string, Promise<unknown>>()
+
+function withLock<T>(root: string, fn: () => Promise<T>): Promise<T> {
+  const key = resolve(root)
+  const prev = locks.get(key) ?? Promise.resolve()
+  const run = prev.then(fn, fn)
+  const tail = run.catch(() => {})
+  locks.set(key, tail)
+  void tail.then(() => {
+    if (locks.get(key) === tail) locks.delete(key)
+  })
+  return run
+}
+
+// ---- Reading ----
+
+type DirResult = { entries: import('fs').Dirent[]; error: string | null }
+
+/** Lists a directory sorted by name. A missing directory is empty, other failures are reported. */
+async function listDir(dir: string): Promise<DirResult> {
   try {
-    return await readdir(dir, { withFileTypes: true })
+    const entries = await readdir(dir, { withFileTypes: true })
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    return { entries, error: null }
   } catch (err) {
-    if (isErrno(err, 'ENOENT')) return []
-    throw err
+    if (isErrno(err, 'ENOENT')) return { entries: [], error: null }
+    return { entries: [], error: errCode(err) }
   }
 }
 
-async function readJson(
-  file: string
-): Promise<{ ok: true; data: unknown } | { ok: false; error: 'missing' | 'invalid JSON' }> {
+type JsonResult = { ok: true; data: unknown } | { ok: false; error: string; missing: boolean }
+
+async function readJson(file: string): Promise<JsonResult> {
   let text: string
   try {
     text = await readFile(file, 'utf8')
   } catch (err) {
-    if (isErrno(err, 'ENOENT')) return { ok: false, error: 'missing' }
-    throw err
+    if (isErrno(err, 'ENOENT')) return { ok: false, error: 'missing', missing: true }
+    return { ok: false, error: `cannot read (${errCode(err)})`, missing: false }
   }
   try {
     return { ok: true, data: JSON.parse(text) }
   } catch {
-    return { ok: false, error: 'invalid JSON' }
+    return { ok: false, error: 'invalid JSON', missing: false }
   }
 }
 
 async function readSpots(root: string, map: string, problems: Problem[]): Promise<Spot[]> {
   const res = await readJson(join(root, map, SPOTS_FILE))
   if (!res.ok) {
-    if (res.error !== 'missing') problems.push({ path: `${map}/${SPOTS_FILE}`, message: res.error })
+    if (!res.missing) problems.push({ path: `${map}/${SPOTS_FILE}`, message: res.error })
     return []
   }
   const parsed = parseSpots(res.data)
@@ -63,6 +95,78 @@ async function readSpots(root: string, map: string, problems: Problem[]): Promis
   return parsed.value
 }
 
+/** For write paths: a missing file is empty, but a broken file must never be overwritten. */
+async function readSpotsStrict(root: string, map: string): Promise<Spot[]> {
+  const fail = (reason: string): Error =>
+    new Error(`spots.json for ${map} has a problem (${reason}). Fix or remove it first.`)
+  const res = await readJson(join(root, map, SPOTS_FILE))
+  if (!res.ok) {
+    if (res.missing) return []
+    throw fail(res.error)
+  }
+  const parsed = parseSpots(res.data)
+  if (!parsed.ok) throw fail(parsed.error)
+  return parsed.value
+}
+
+/** The one folder to keep when several share an id: the one named after the id, else the first. */
+function preferredFolder(id: string, folders: string[]): string {
+  const suffix = `-${id.slice(0, 4)}`
+  return folders.find((f) => f.endsWith(suffix)) ?? folders[0]
+}
+
+function isLineupDir(entry: import('fs').Dirent): boolean {
+  return entry.isDirectory() && !entry.name.startsWith('.')
+}
+
+interface ParsedFolder {
+  folder: string
+  lineup?: Lineup
+  problem?: Problem
+}
+
+/** Reads and parses lineup.json of every lineup folder, in name order. */
+async function parseFolders(
+  root: string,
+  map: string,
+  problems: Problem[]
+): Promise<ParsedFolder[]> {
+  const listing = await listDir(join(root, map, 'lineups'))
+  if (listing.error) {
+    problems.push({ path: `${map}/lineups`, message: `cannot read (${listing.error})` })
+    return []
+  }
+  const out: ParsedFolder[] = []
+  for (const entry of listing.entries.filter(isLineupDir)) {
+    const folder = entry.name
+    const file = `${map}/lineups/${folder}/${LINEUP_FILE}`
+    const res = await readJson(join(root, map, 'lineups', folder, LINEUP_FILE))
+    if (!res.ok) {
+      out.push({
+        folder,
+        problem: { path: file, message: res.missing ? 'missing lineup.json' : res.error }
+      })
+      continue
+    }
+    const parsed = parseLineup(res.data)
+    if (!parsed.ok) out.push({ folder, problem: { path: file, message: parsed.error } })
+    else out.push({ folder, lineup: parsed.value })
+  }
+  return out
+}
+
+/** Maps each lineup id to the folder that wins when several folders share the id. */
+function chooseFolders(parsed: ParsedFolder[]): Map<string, string> {
+  const byId = new Map<string, string[]>()
+  for (const p of parsed) {
+    if (!p.lineup) continue
+    byId.set(p.lineup.id, [...(byId.get(p.lineup.id) ?? []), p.folder])
+  }
+  const chosen = new Map<string, string>()
+  for (const [id, folders] of byId) chosen.set(id, preferredFolder(id, folders))
+  return chosen
+}
+
 /** Reads every lineup folder of a map. Invalid ones become problems. */
 async function readLineups(
   root: string,
@@ -71,44 +175,45 @@ async function readLineups(
   problems: Problem[]
 ): Promise<LineupRecord[]> {
   const spotIds = new Set(spots.map((s) => s.id))
+  const parsed = await parseFolders(root, map, problems)
+  const chosen = chooseFolders(parsed)
   const lineups: LineupRecord[] = []
-  for (const entry of await readDirOrEmpty(join(root, map, 'lineups'))) {
-    if (!entry.isDirectory()) continue
-    const folder = entry.name
-    const dir = join(root, map, 'lineups', folder)
-    const rel = `${map}/lineups/${folder}`
-    const res = await readJson(join(dir, LINEUP_FILE))
-    if (!res.ok) {
-      problems.push({
-        path: `${rel}/${LINEUP_FILE}`,
-        message: res.error === 'missing' ? 'missing lineup.json' : res.error
-      })
+  for (const p of parsed) {
+    const rel = `${map}/lineups/${p.folder}`
+    if (!p.lineup) {
+      problems.push(p.problem!)
       continue
     }
-    const parsed = parseLineup(res.data)
-    if (!parsed.ok) {
-      problems.push({ path: `${rel}/${LINEUP_FILE}`, message: parsed.error })
+    const keep = chosen.get(p.lineup.id)!
+    if (keep !== p.folder) {
+      problems.push({ path: rel, message: `duplicate lineup id (also in ${keep})` })
       continue
     }
+    const dir = join(root, map, 'lineups', p.folder)
     let imagesVersion = 0
-    let missing: string | null = null
+    let failure: string | null = null
     for (const file of IMAGE_FILES) {
-      const mtime = await mtimeOrNull(join(dir, file))
-      if (mtime === null) {
-        missing = file
+      try {
+        const mtime = await mtimeOrNull(join(dir, file))
+        if (mtime === null) {
+          failure = `missing ${file}`
+          break
+        }
+        imagesVersion = Math.max(imagesVersion, mtime)
+      } catch (err) {
+        failure = `cannot read ${file} (${errCode(err)})`
         break
       }
-      imagesVersion = Math.max(imagesVersion, mtime)
     }
-    if (missing) {
-      problems.push({ path: rel, message: `missing ${missing}` })
+    if (failure) {
+      problems.push({ path: rel, message: failure })
       continue
     }
-    if (!spotIds.has(parsed.value.spotId)) {
-      problems.push({ path: rel, message: `landing spot "${parsed.value.spotId}" not found` })
+    if (!spotIds.has(p.lineup.spotId)) {
+      problems.push({ path: rel, message: `landing spot "${p.lineup.spotId}" not found` })
       continue
     }
-    lineups.push({ ...parsed.value, map, folder, imagesVersion })
+    lineups.push({ ...p.lineup, map, folder: p.folder, imagesVersion })
   }
   return lineups.sort((a, b) => a.title.localeCompare(b.title))
 }
@@ -116,91 +221,166 @@ async function readLineups(
 export async function loadLibrary(root: string): Promise<LibrarySnapshot> {
   const maps: Record<string, MapData> = {}
   const problems: Problem[] = []
-  for (const entry of await readDirOrEmpty(root)) {
-    if (!entry.isDirectory() || !isValidMapId(entry.name)) continue
+  const listing = await listDir(root)
+  if (listing.error) {
+    return {
+      maps,
+      problems: [{ path: '.', message: `cannot read library folder (${listing.error})` }]
+    }
+  }
+  for (const entry of listing.entries) {
+    if (!entry.isDirectory() || entry.name.startsWith('.')) continue
+    if (!isValidMapId(entry.name)) {
+      const lower = entry.name.toLowerCase()
+      if (lower !== entry.name && isValidMapId(lower)) {
+        problems.push({ path: entry.name, message: `map folder must be lowercase: ${entry.name}` })
+      }
+      continue
+    }
     const map = entry.name
     const spots = await readSpots(root, map, problems)
-    maps[map] = {
-      map,
-      radarVersion: await mtimeOrNull(join(root, map, RADAR_FILE)),
-      spots,
-      lineups: await readLineups(root, map, spots, problems)
+    let radarVersion: number | null = null
+    try {
+      radarVersion = await mtimeOrNull(join(root, map, RADAR_FILE))
+    } catch (err) {
+      problems.push({ path: `${map}/${RADAR_FILE}`, message: `cannot read (${errCode(err)})` })
     }
+    maps[map] = { map, radarVersion, spots, lineups: await readLineups(root, map, spots, problems) }
   }
   return { maps, problems }
 }
 
 async function findLineupFolder(root: string, map: string, id: string): Promise<string | null> {
-  for (const entry of await readDirOrEmpty(join(root, map, 'lineups'))) {
-    if (!entry.isDirectory()) continue
-    const res = await readJson(join(root, map, 'lineups', entry.name, LINEUP_FILE))
-    if (res.ok && (res.data as { id?: unknown })?.id === id) return entry.name
-  }
-  return null
+  const matches = (await parseFolders(root, map, []))
+    .filter((p) => p.lineup?.id === id)
+    .map((p) => p.folder)
+  return matches.length > 0 ? preferredFolder(id, matches) : null
 }
 
-export async function saveLineup(
+// ---- Writing (unlocked helpers; exported wrappers take the lock) ----
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await stat(path)
+    return true
+  } catch (err) {
+    if (isErrno(err, 'ENOENT')) return false
+    throw err
+  }
+}
+
+async function imagesVersionOf(dir: string): Promise<number> {
+  let version = 0
+  for (const file of IMAGE_FILES)
+    version = Math.max(version, (await mtimeOrNull(join(dir, file))) ?? 0)
+  return version
+}
+
+const quietRm = (path: string, maxRetries = 0): Promise<void> =>
+  rm(path, { recursive: true, force: true, maxRetries }).catch(() => {})
+
+async function createLineup(
+  root: string,
+  map: string,
+  lineupFields: Omit<Lineup, 'id'>,
+  images: LineupImages,
+  makeId: () => string
+): Promise<LineupRecord> {
+  if (!images.position || !images.aim) {
+    throw new Error('A new lineup needs both a position and an aim screenshot')
+  }
+  const lineupsDir = join(root, map, 'lineups')
+  for (let attempt = 0; attempt < CREATE_ATTEMPTS; attempt++) {
+    const parsed = parseLineup({ ...lineupFields, id: makeId() })
+    if (!parsed.ok) throw new Error(parsed.error)
+    const lineup = parsed.value
+    const folder = `${slugify(lineup.title)}-${lineup.id.slice(0, 4)}`
+    const finalDir = join(lineupsDir, folder)
+    const staging = join(lineupsDir, `.new-${randomBytes(6).toString('hex')}`)
+    try {
+      await mkdir(staging, { recursive: true })
+      await writeFileAtomic(join(staging, 'position.jpg'), images.position)
+      await writeFileAtomic(join(staging, 'aim.jpg'), images.aim)
+      await writeFileAtomic(join(staging, LINEUP_FILE), JSON.stringify(lineup, null, 2) + '\n')
+      if (await exists(finalDir)) {
+        await quietRm(staging)
+        continue
+      }
+      await renameWithRetry(staging, finalDir)
+    } catch (err) {
+      await quietRm(staging)
+      throw err
+    }
+    return { ...lineup, map, folder, imagesVersion: await imagesVersionOf(finalDir) }
+  }
+  throw new Error('Could not find a free folder name for the new lineup')
+}
+
+async function updateLineup(
+  root: string,
+  map: string,
+  lineup: Lineup,
+  images: LineupImages
+): Promise<LineupRecord> {
+  const folder = await findLineupFolder(root, map, lineup.id)
+  if (!folder) throw new Error(`Lineup not found: ${lineup.id}`)
+  const dir = join(root, map, 'lineups', folder)
+  // Updates are atomic per file, not per lineup: images and lineup.json are replaced one by one.
+  if (images.position) await writeFileAtomic(join(dir, 'position.jpg'), images.position)
+  if (images.aim) await writeFileAtomic(join(dir, 'aim.jpg'), images.aim)
+  await writeFileAtomic(join(dir, LINEUP_FILE), JSON.stringify(lineup, null, 2) + '\n')
+  for (const file of IMAGE_FILES) {
+    if ((await mtimeOrNull(join(dir, file))) === null) {
+      throw new Error(`Lineup ${lineup.id} is missing ${file}`)
+    }
+  }
+  return { ...lineup, map, folder, imagesVersion: await imagesVersionOf(dir) }
+}
+
+async function saveLineupUnlocked(
   root: string,
   map: string,
   input: LineupInput,
   images: LineupImages,
-  id?: string
+  id: string | undefined,
+  makeId: () => string
 ): Promise<LineupRecord> {
   assertMap(map)
-  const lineupId = id ?? randomUUID()
-  const parsed = parseLineup({ ...input, schemaVersion: 1, id: lineupId })
+  const fields = { ...input, schemaVersion: 1 as const }
+  const parsed = parseLineup({ ...fields, id: id ?? makeId() })
   if (!parsed.ok) throw new Error(parsed.error)
-  const lineup = parsed.value
 
-  const spots = await readSpots(root, map, [])
-  if (!spots.some((s) => s.id === lineup.spotId)) {
-    throw new Error(`Landing spot "${lineup.spotId}" does not exist on ${map}`)
+  const spots = await readSpotsStrict(root, map)
+  if (!spots.some((s) => s.id === parsed.value.spotId)) {
+    throw new Error(`Landing spot "${parsed.value.spotId}" does not exist on ${map}`)
   }
 
-  let folder: string
-  if (id) {
-    const existing = await findLineupFolder(root, map, id)
-    if (!existing) throw new Error(`Lineup not found: ${id}`)
-    folder = existing
-  } else {
-    if (!images.position || !images.aim) {
-      throw new Error('A new lineup needs both a position and an aim screenshot')
-    }
-    folder = `${slugify(lineup.title)}-${lineupId.slice(0, 4)}`
-  }
-
-  const dir = join(root, map, 'lineups', folder)
-  await mkdir(dir, { recursive: true })
-  if (images.position) await writeFileAtomic(join(dir, 'position.jpg'), images.position)
-  if (images.aim) await writeFileAtomic(join(dir, 'aim.jpg'), images.aim)
-  await writeFileAtomic(join(dir, LINEUP_FILE), JSON.stringify(lineup, null, 2) + '\n')
-
-  let imagesVersion = 0
-  for (const file of IMAGE_FILES) {
-    imagesVersion = Math.max(imagesVersion, (await mtimeOrNull(join(dir, file))) ?? 0)
-  }
-  return { ...lineup, map, folder, imagesVersion }
+  if (id) return updateLineup(root, map, parsed.value, images)
+  const { id: _ignored, ...rest } = parsed.value
+  void _ignored
+  return createLineup(root, map, rest, images, makeId)
 }
 
-export async function deleteLineup(root: string, map: string, id: string): Promise<void> {
-  assertMap(map)
-  const folder = await findLineupFolder(root, map, id)
-  if (!folder) throw new Error(`Lineup not found: ${id}`)
-  await rm(join(root, map, 'lineups', folder), { recursive: true, force: true })
+async function countSpotUsage(root: string, map: string): Promise<Map<string, number>> {
+  const counts = new Map<string, number>()
+  for (const p of await parseFolders(root, map, [])) {
+    if (p.lineup) counts.set(p.lineup.spotId, (counts.get(p.lineup.spotId) ?? 0) + 1)
+  }
+  return counts
 }
 
-export async function saveSpots(root: string, map: string, spots: Spot[]): Promise<void> {
+async function saveSpotsUnlocked(root: string, map: string, spots: Spot[]): Promise<void> {
   assertMap(map)
   const parsed = parseSpotList(spots)
   if (!parsed.ok) throw new Error(parsed.error)
 
-  const current = await readSpots(root, map, [])
+  const current = await readSpotsStrict(root, map)
   const keep = new Set(parsed.value.map((s) => s.id))
   const removed = current.filter((s) => !keep.has(s.id))
   if (removed.length > 0) {
-    const lineups = await readLineups(root, map, current, [])
+    const usage = await countSpotUsage(root, map)
     for (const spot of removed) {
-      const n = lineups.filter((l) => l.spotId === spot.id).length
+      const n = usage.get(spot.id) ?? 0
       if (n > 0) {
         throw new Error(
           `Cannot delete "${spot.name}": ${n} lineup${n === 1 ? '' : 's'} still use${n === 1 ? 's' : ''} it`
@@ -216,13 +396,13 @@ export async function saveSpots(root: string, map: string, spots: Spot[]): Promi
   )
 }
 
-export async function addSpot(
+async function addSpotUnlocked(
   root: string,
   map: string,
   spot: { name: string; x: number; y: number }
 ): Promise<Spot> {
   assertMap(map)
-  const current = await readSpots(root, map, [])
+  const current = await readSpotsStrict(root, map)
   const created: Spot = {
     id: uniqueSlug(
       spot.name,
@@ -232,12 +412,105 @@ export async function addSpot(
     x: spot.x,
     y: spot.y
   }
-  await saveSpots(root, map, [...current, created])
+  await saveSpotsUnlocked(root, map, [...current, created])
   return created
 }
 
-export async function saveRadar(root: string, map: string, png: Buffer): Promise<void> {
-  assertMap(map)
-  await mkdir(join(root, map), { recursive: true })
-  await writeFileAtomic(join(root, map, RADAR_FILE), png)
+// ---- Exported mutating API (all serialized per library root) ----
+
+export function saveLineup(
+  root: string,
+  map: string,
+  input: LineupInput,
+  images: LineupImages,
+  id?: string,
+  makeId: () => string = randomUUID
+): Promise<LineupRecord> {
+  return withLock(root, () => saveLineupUnlocked(root, map, input, images, id, makeId))
+}
+
+export function deleteLineup(root: string, map: string, id: string): Promise<void> {
+  return withLock(root, async () => {
+    assertMap(map)
+    const folder = await findLineupFolder(root, map, id)
+    if (!folder) throw new Error(`Lineup not found: ${id}`)
+    const lineupsDir = join(root, map, 'lineups')
+    const trash = join(lineupsDir, `.del-${randomBytes(6).toString('hex')}`)
+    await renameWithRetry(join(lineupsDir, folder), trash)
+    // The lineup is already gone; leftovers in a dot-folder are ignored by loading.
+    await quietRm(trash, 5)
+  })
+}
+
+export function saveSpots(root: string, map: string, spots: Spot[]): Promise<void> {
+  return withLock(root, () => saveSpotsUnlocked(root, map, spots))
+}
+
+export function addSpot(
+  root: string,
+  map: string,
+  spot: { name: string; x: number; y: number }
+): Promise<Spot> {
+  return withLock(root, () => addSpotUnlocked(root, map, spot))
+}
+
+export function removeSpot(root: string, map: string, spotId: string): Promise<void> {
+  return withLock(root, async () => {
+    assertMap(map)
+    const current = await readSpotsStrict(root, map)
+    if (!current.some((s) => s.id === spotId)) throw new Error(`Spot not found: ${spotId}`)
+    await saveSpotsUnlocked(
+      root,
+      map,
+      current.filter((s) => s.id !== spotId)
+    )
+  })
+}
+
+export function saveRadar(root: string, map: string, png: Buffer): Promise<void> {
+  return withLock(root, async () => {
+    assertMap(map)
+    await mkdir(join(root, map), { recursive: true })
+    await writeFileAtomic(join(root, map, RADAR_FILE), png)
+  })
+}
+
+/** Adds a new spot (if asked) and saves the lineup as one step; a failed save undoes the spot. */
+export function saveLineupWithSpot(
+  root: string,
+  map: string,
+  fields: Omit<LineupInput, 'spotId'>,
+  spot: SpotChoice,
+  images: LineupImages,
+  id?: string,
+  makeId: () => string = randomUUID
+): Promise<LineupRecord> {
+  return withLock(root, async () => {
+    assertMap(map)
+    if (spot.kind === 'existing') {
+      return saveLineupUnlocked(root, map, { ...fields, spotId: spot.id }, images, id, makeId)
+    }
+    const spotsFile = join(root, map, SPOTS_FILE)
+    let before: string | null = null
+    try {
+      before = await readFile(spotsFile, 'utf8')
+    } catch (err) {
+      if (!isErrno(err, 'ENOENT')) throw err
+    }
+    const created = await addSpotUnlocked(root, map, spot)
+    try {
+      return await saveLineupUnlocked(
+        root,
+        map,
+        { ...fields, spotId: created.id },
+        images,
+        id,
+        makeId
+      )
+    } catch (err) {
+      if (before === null) await rm(spotsFile, { force: true }).catch(() => {})
+      else await writeFileAtomic(spotsFile, before).catch(() => {})
+      throw err
+    }
+  })
 }

@@ -35,6 +35,12 @@ describe('parseLineup', () => {
     expect(parseLineup({ ...good, [field]: value })).toEqual({ ok: false, error: message })
   })
 
+  it('treats a missing note as empty', () => {
+    const { note: _n, ...withoutNote } = good
+    void _n
+    expect(parseLineup(withoutNote)).toEqual({ ok: true, value: good })
+  })
+
   it('rejects non-objects', () => {
     expect(parseLineup([])).toEqual({ ok: false, error: 'not a JSON object' })
   })
@@ -57,6 +63,22 @@ describe('parseSpots', () => {
     expect(parseSpots({ schemaVersion: 1, spots: [dup, dup] })).toEqual({
       ok: false,
       error: 'duplicate spot id "a"'
+    })
+    expect(
+      parseSpots({ schemaVersion: 1, spots: [{ id: 'a', name: 'A', x: 0, y: -0.1 }] })
+    ).toEqual({
+      ok: false,
+      error: 'spot 1: y must be a number from 0 to 1'
+    })
+    expect(parseSpots({ schemaVersion: 1, spots: [{ id: 'a', name: 'A', x: NaN, y: 0 }] })).toEqual(
+      {
+        ok: false,
+        error: 'spot 1: x must be a number from 0 to 1'
+      }
+    )
+    expect(parseSpots({ schemaVersion: 1, spots: [5] })).toEqual({
+      ok: false,
+      error: 'spot 1: not an object'
     })
     expect(parseSpots({ schemaVersion: 1, spots: 'x' })).toEqual({
       ok: false,
