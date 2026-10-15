@@ -1200,7 +1200,11 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
           onEdit={(lineup) => setMode({ kind: 'form', lineup })}
         />
       )}
-      <ProblemsList problems={library.problems.filter((p) => p.path.startsWith(`${map}/`))} />
+      <ProblemsList
+        problems={library.problems.filter(
+          (p) => p.path.startsWith(`${map}/`) || !p.path.includes('/')
+        )}
+      />
     </section>
   )
 }
