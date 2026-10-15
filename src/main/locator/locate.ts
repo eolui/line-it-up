@@ -4,7 +4,7 @@ import { readdir, readFile } from 'fs/promises'
 import { join } from 'path'
 import { promisify } from 'util'
 import { isErrno } from '../fs-utils'
-import { libraryPathsWithApp, parseVdf } from './vdf'
+import { allLibraryPaths, libraryPathsWithApp, parseVdf } from './vdf'
 
 const run = promisify(execFile)
 const CS2_APP_ID = '730'
@@ -12,7 +12,7 @@ const CS2_FOLDER = 'Counter-Strike Global Offensive'
 const DEFAULT_STEAM = 'C:\\Program Files (x86)\\Steam'
 
 export function parseRegQuerySteamPath(stdout: string): string | null {
-  const m = /SteamPath\s+REG_SZ\s+(.+?)\s*$/m.exec(stdout)
+  const m = /SteamPath\s+REG_(?:EXPAND_)?SZ\s+(.+?)\s*$/m.exec(stdout)
   return m ? m[1].replace(/\//g, '\\') : null
 }
 
@@ -38,15 +38,15 @@ export async function findSteamPath(
 export async function findCs2Path(steamPath: string): Promise<string | null> {
   const candidates: string[] = []
   try {
-    const text = await readFile(join(steamPath, 'steamapps', 'libraryfolders.vdf'), 'utf8')
-    candidates.push(...libraryPathsWithApp(parseVdf(text), CS2_APP_ID))
+    const vdf = parseVdf(await readFile(join(steamPath, 'steamapps', 'libraryfolders.vdf'), 'utf8'))
+    candidates.push(...libraryPathsWithApp(vdf, CS2_APP_ID), ...allLibraryPaths(vdf))
   } catch {
     // missing or unreadable libraryfolders.vdf: only try the Steam folder itself
   }
   candidates.push(steamPath)
   for (const lib of candidates) {
     const cs2 = join(lib, 'steamapps', 'common', CS2_FOLDER)
-    if (existsSync(cs2)) return cs2
+    if (existsSync(join(cs2, 'game', 'csgo'))) return cs2
   }
   return null
 }
@@ -58,7 +58,7 @@ export async function findSteamScreenshotDirs(steamPath: string): Promise<string
       .filter((e) => e.isDirectory() && /^\d+$/.test(e.name))
       .map((e) => e.name)
   } catch (err) {
-    if (isErrno(err, 'ENOENT')) return []
+    if (['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM'].some((c) => isErrno(err, c))) return []
     throw err
   }
   return accounts

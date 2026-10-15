@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, utimes, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
-import { listRecentImages } from './screenshots'
+import { listRecentImages, statImage } from './screenshots'
 
 describe('listRecentImages', () => {
   it('lists images from all folders, newest first, limited', async () => {
@@ -28,5 +28,12 @@ describe('listRecentImages', () => {
     const a = await mkdtemp(join(tmpdir(), 'shots-'))
     await writeFile(join(a, 'x.jpg'), 'x')
     expect(await listRecentImages([a, a])).toHaveLength(1)
+  })
+})
+
+describe('statImage', () => {
+  it('returns null for a file that vanished', async () => {
+    const a = await mkdtemp(join(tmpdir(), 'shots-'))
+    expect(await statImage(join(a, 'gone.jpg'))).toBeNull()
   })
 })

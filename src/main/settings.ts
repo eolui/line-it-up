@@ -1,5 +1,5 @@
 import { readFile } from 'fs/promises'
-import { join } from 'path'
+import path, { join } from 'path'
 import { isObject } from '@shared/guards'
 import { DEFAULT_HOTKEYS, HOTKEY_ACTIONS, type HotkeyBindings } from '@shared/hotkeys'
 import { isValidMapId } from '@shared/maps'
@@ -26,6 +26,8 @@ export function defaultSettings(env: { documentsDir: string; token: string }): S
   }
 }
 
+const absPath = (v: unknown, d: string | null): string | null =>
+  typeof v === 'string' && (path.win32.isAbsolute(v) || path.posix.isAbsolute(v)) ? v : d
 const str = (v: unknown, d: string): string => (typeof v === 'string' && v.trim() !== '' ? v : d)
 const clamp = (v: unknown, min: number, max: number, d: number): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d
@@ -68,14 +70,14 @@ export function normalizeSettings(raw: unknown, d: Settings): Settings {
     typeof gsi.token === 'string' && /^[a-f0-9]{16,64}$/.test(gsi.token) ? gsi.token : d.gsi.token
   return {
     schemaVersion: 1,
-    libraryPath: str(src.libraryPath, d.libraryPath),
+    libraryPath: absPath(src.libraryPath, d.libraryPath) ?? d.libraryPath,
     hotkeys: normalizeHotkeys(src.hotkeys, d.hotkeys),
     panel: normalizePanel(src.panel, d.panel),
     extraScreenshotDirs: Array.isArray(src.extraScreenshotDirs)
-      ? src.extraScreenshotDirs.filter((x): x is string => typeof x === 'string' && x.trim() !== '')
+      ? src.extraScreenshotDirs.filter((x): x is string => absPath(x, null) !== null)
       : d.extraScreenshotDirs,
     gsi: { port, token },
-    cs2Path: typeof src.cs2Path === 'string' && src.cs2Path.trim() !== '' ? src.cs2Path : null,
+    cs2Path: absPath(src.cs2Path, null),
     fallback: {
       map:
         typeof fallback.map === 'string' && isValidMapId(fallback.map)
@@ -91,13 +93,13 @@ export async function loadSettings(file: string, defaults: Settings): Promise<Se
   try {
     text = await readFile(file, 'utf8')
   } catch (err) {
-    if (isErrno(err, 'ENOENT')) return defaults
+    if (isErrno(err, 'ENOENT')) return structuredClone(defaults)
     throw err
   }
   try {
     return normalizeSettings(JSON.parse(text), defaults)
   } catch {
-    return defaults
+    return structuredClone(defaults)
   }
 }
 

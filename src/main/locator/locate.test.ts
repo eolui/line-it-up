@@ -10,6 +10,11 @@ describe('parseRegQuerySteamPath', () => {
       '\r\nHKEY_CURRENT_USER\\Software\\Valve\\Steam\r\n    SteamPath    REG_SZ    c:/program files (x86)/steam\r\n\r\n'
     expect(parseRegQuerySteamPath(out)).toBe('c:\\program files (x86)\\steam')
   })
+  it('accepts REG_EXPAND_SZ and CRLF output', () => {
+    const out =
+      'HKEY_CURRENT_USER\\Software\\Valve\\Steam\r\n    SteamPath    REG_EXPAND_SZ    d:/steam\r\n'
+    expect(parseRegQuerySteamPath(out)).toBe('d:\\steam')
+  })
   it('returns null when the value is missing', () => {
     expect(
       parseRegQuerySteamPath('ERROR: The system was unable to find the specified registry key')
@@ -30,7 +35,29 @@ describe('findCs2Path', () => {
   it('finds CS2 in the library that has app 730', async () => {
     const { steam, lib } = await fakeSteam()
     const cs2 = join(lib, 'steamapps', 'common', 'Counter-Strike Global Offensive')
-    await mkdir(cs2, { recursive: true })
+    await mkdir(join(cs2, 'game', 'csgo'), { recursive: true })
+    expect(await findCs2Path(steam)).toBe(cs2)
+  })
+
+  it('ignores a leftover folder without game/csgo', async () => {
+    const { steam, lib } = await fakeSteam()
+    await mkdir(join(lib, 'steamapps', 'common', 'Counter-Strike Global Offensive'), {
+      recursive: true
+    })
+    expect(await findCs2Path(steam)).toBeNull()
+  })
+
+  it('falls back to any library when no apps block lists 730', async () => {
+    const steam = await mkdtemp(join(tmpdir(), 'steam-'))
+    const lib = await mkdtemp(join(tmpdir(), 'lib-'))
+    await mkdir(join(steam, 'steamapps'), { recursive: true })
+    const p = lib.replace(/\\/g, '\\\\')
+    await writeFile(
+      join(steam, 'steamapps', 'libraryfolders.vdf'),
+      `"libraryfolders"\n{\n "0" { "path" "${p}" }\n}\n`
+    )
+    const cs2 = join(lib, 'steamapps', 'common', 'Counter-Strike Global Offensive')
+    await mkdir(join(cs2, 'game', 'csgo'), { recursive: true })
     expect(await findCs2Path(steam)).toBe(cs2)
   })
 

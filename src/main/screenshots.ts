@@ -8,6 +8,17 @@ export interface ScreenshotFile {
 }
 
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png'])
+const SKIPPABLE = ['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM']
+
+/** Stats one file; null when it vanished or cannot be read. */
+export async function statImage(path: string): Promise<ScreenshotFile | null> {
+  try {
+    return { path, mtimeMs: (await stat(path)).mtimeMs }
+  } catch (err) {
+    if (SKIPPABLE.some((c) => isErrno(err, c))) return null
+    throw err
+  }
+}
 
 export async function listRecentImages(dirs: string[], limit = 20): Promise<ScreenshotFile[]> {
   const found: ScreenshotFile[] = []
@@ -16,14 +27,15 @@ export async function listRecentImages(dirs: string[], limit = 20): Promise<Scre
     try {
       entries = await readdir(dir, { withFileTypes: true })
     } catch (err) {
-      if (isErrno(err, 'ENOENT') || isErrno(err, 'ENOTDIR')) continue
+      if (SKIPPABLE.some((c) => isErrno(err, c))) continue
       throw err
     }
-    for (const e of entries) {
-      if (!e.isFile() || !IMAGE_EXTENSIONS.has(extname(e.name).toLowerCase())) continue
-      const path = join(dir, e.name)
-      found.push({ path, mtimeMs: (await stat(path)).mtimeMs })
-    }
+    const stats = await Promise.all(
+      entries
+        .filter((e) => e.isFile() && IMAGE_EXTENSIONS.has(extname(e.name).toLowerCase()))
+        .map((e) => statImage(join(dir, e.name)))
+    )
+    for (const s of stats) if (s) found.push(s)
   }
   return found.sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, limit)
 }

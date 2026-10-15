@@ -62,6 +62,18 @@ describe('normalizeSettings', () => {
   })
 })
 
+describe('path validation', () => {
+  it('requires absolute paths', () => {
+    const n = normalizeSettings(
+      { libraryPath: 'relative/dir', cs2Path: 'rel', extraScreenshotDirs: ['C:\\Shots', 'rel'] },
+      defaults
+    )
+    expect(n.libraryPath).toBe(defaults.libraryPath)
+    expect(n.cs2Path).toBeNull()
+    expect(n.extraScreenshotDirs).toEqual(['C:\\Shots'])
+  })
+})
+
 describe('load and save', () => {
   it('returns defaults when the file is missing or broken, and round-trips', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'cs2set-'))

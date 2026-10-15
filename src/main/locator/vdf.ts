@@ -83,3 +83,13 @@ export function libraryPathsWithApp(vdf: VdfObject, appId: string): string[] {
   }
   return paths
 }
+
+export function allLibraryPaths(vdf: VdfObject): string[] {
+  const root = vdf.libraryfolders
+  if (!root || typeof root === 'string') return []
+  const paths: string[] = []
+  for (const entry of Object.values(root)) {
+    if (typeof entry !== 'string' && typeof entry.path === 'string') paths.push(entry.path)
+  }
+  return paths
+}
