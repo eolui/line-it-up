@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+import { lineupsFor, pageCount, pinSpots, pinsOnPage } from './pins'
+import { makeLineup, mirage } from './test-fixtures'
+import type { Spot } from './types'
+
+describe('lineupsFor', () => {
+  it('filters by side, type and spot, sorted by title', () => {
+    const titles = lineupsFor(mirage(), 'T', 'smoke', 'window').map((l) => l.title)
+    expect(titles).toEqual(['Window from spawn', 'Window from top mid'])
+  })
+  it('returns an empty list for a missing map', () => {
+    expect(lineupsFor(undefined, 'T', 'smoke')).toEqual([])
+  })
+})
+
+describe('pinSpots', () => {
+  it('keeps only spots with lineups for the side and type', () => {
+    expect(pinSpots(mirage(), 'T', 'smoke').map((s) => s.id)).toEqual(['jungle', 'window'])
+    expect(pinSpots(mirage(), 'CT', 'smoke').map((s) => s.id)).toEqual(['short'])
+  })
+
+  it('sorts in reading order by row band, then x', () => {
+    const spots: Spot[] = [
+      { id: 'a', name: 'A', x: 0.9, y: 0.05 },
+      { id: 'b', name: 'B', x: 0.1, y: 0.12 },
+      { id: 'c', name: 'C', x: 0.5, y: 0.5 },
+      { id: 'd', name: 'D', x: 0.0, y: 1.0 }
+    ]
+    const map = mirage({
+      spots,
+      lineups: spots.map((s) => makeLineup({ id: s.id, spotId: s.id }))
+    })
+    expect(pinSpots(map, 'T', 'smoke').map((s) => s.id)).toEqual(['b', 'a', 'c', 'd'])
+  })
+})
+
+describe('paging', () => {
+  it('has at least one page', () => {
+    expect(pageCount(0)).toBe(1)
+    expect(pageCount(9)).toBe(1)
+    expect(pageCount(10)).toBe(2)
+  })
+  it('slices pages of 9', () => {
+    const spots = Array.from({ length: 11 }, (_, i) => ({ id: `s${i}`, name: `S${i}`, x: 0, y: 0 }))
+    expect(pinsOnPage(spots, 0)).toHaveLength(9)
+    expect(pinsOnPage(spots, 1).map((s) => s.id)).toEqual(['s9', 's10'])
+  })
+})
