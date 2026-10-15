@@ -4282,6 +4282,7 @@ Replaces the probe with the real app shell. The editor window shows a status-onl
 
 **Files:**
 - Delete: `src/main/probe.ts`, `src/shared/probe.ts`, `src/renderer/probe.html`, `src/renderer/src/probe/`
+- Note: `src/main/windows/overlay-window.ts` (updated by the overlay test fixes) exports `showOverlay(win, placement)` (re-places on every show) and `watchDisplayChanges(win, getPlacement)`; `DisplayInfo` has `scaleFactor` and physical width/height. The current `src/main/index.ts` contains probe-specific code; replace the whole file as below.
 - Create: `src/main/protocol.ts`, `src/main/images.ts`, `src/main/windows/editor-window.ts`, `src/main/tray.ts`, `src/main/controller.ts`, `src/main/dev-capture.ts`
 - Replace: `src/main/index.ts`, `src/preload/index.ts`, `src/preload/index.d.ts`
 - Create: `src/shared/ipc.ts`
@@ -4469,7 +4470,13 @@ import { handleLineupProtocol } from './protocol'
 import { saveSettings } from './settings'
 import { createTray } from './tray'
 import { createEditorWindow } from './windows/editor-window'
-import { createOverlayWindow, placeOverlay, showOverlay } from './windows/overlay-window'
+import {
+  createOverlayWindow,
+  placeOverlay,
+  showOverlay,
+  watchDisplayChanges,
+  type PanelPlacement
+} from './windows/overlay-window'
 
 const electronRegistrar: ShortcutRegistrar = {
   register: (accelerator, cb) => {
@@ -4539,9 +4546,10 @@ export class AppController {
 
     this.overlay = createOverlayWindow('overlay')
     this.applyPlacement()
+    watchDisplayChanges(this.overlay, () => this.placement())
     this.hotkeys.check(this.settings.hotkeys)
     this.hotkeys.apply(this.settings.hotkeys, this.state.visible)
-    if (this.state.visible) showOverlay(this.overlay)
+    if (this.state.visible) showOverlay(this.overlay, this.placement())
 
     await this.reloadLibrary()
     await this.locate()
@@ -4576,7 +4584,7 @@ export class AppController {
     if (prev.visible !== this.state.visible) {
       this.hotkeys.apply(this.settings.hotkeys, this.state.visible)
       if (this.overlay) {
-        if (this.state.visible) showOverlay(this.overlay)
+        if (this.state.visible) showOverlay(this.overlay, this.placement())
         else this.overlay.hide()
       }
       this.pushStatus()
@@ -4586,6 +4594,8 @@ export class AppController {
 
   async reloadLibrary(): Promise<void> {
     this.snapshot = await loadLibrary(this.settings.libraryPath)
+    // Drop views that no longer exist (deleted lineups, fewer pages) so hotkeys match the screen.
+    this.dispatch({ kind: 'reconcile' })
     this.pushModel()
   }
 
@@ -4628,10 +4638,13 @@ export class AppController {
     }
   }
 
-  private applyPlacement(): void {
-    if (!this.overlay) return
+  private placement(): PanelPlacement {
     const { displayId, corner, width } = this.settings.panel
-    placeOverlay(this.overlay, { displayId, corner, width })
+    return { displayId, corner, width }
+  }
+
+  private applyPlacement(): void {
+    if (this.overlay) placeOverlay(this.overlay, this.placement())
   }
 
   private async locate(): Promise<void> {
