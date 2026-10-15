@@ -24,13 +24,15 @@ describe('pinSpots', () => {
       { id: 'a', name: 'A', x: 0.9, y: 0.05 },
       { id: 'b', name: 'B', x: 0.1, y: 0.12 },
       { id: 'c', name: 'C', x: 0.5, y: 0.5 },
-      { id: 'd', name: 'D', x: 0.0, y: 1.0 }
+      { id: 'e', name: 'E', x: 0.5, y: 0.9 },
+      { id: 'd', name: 'D', x: 0.0, y: 1.0 },
+      { id: 'n', name: 'N', x: 0.95, y: -0.2 }
     ]
     const map = mirage({
       spots,
       lineups: spots.map((s) => makeLineup({ id: s.id, spotId: s.id }))
     })
-    expect(pinSpots(map, 'T', 'smoke').map((s) => s.id)).toEqual(['b', 'a', 'c', 'd'])
+    expect(pinSpots(map, 'T', 'smoke').map((s) => s.id)).toEqual(['b', 'a', 'n', 'c', 'd', 'e'])
   })
 })
 

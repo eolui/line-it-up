@@ -1,9 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { initialOverlayState, reduceOverlay, type OverlayState } from './overlay-state'
+import {
+  initialOverlayState,
+  reconcileOverlay,
+  reduceOverlay,
+  type OverlayState
+} from './overlay-state'
 import { makeLineup, mirage, snapshotOf } from './test-fixtures'
 import type { Spot } from './types'
 
 const snap = snapshotOf(mirage())
+
+const elevenSpots: Spot[] = Array.from({ length: 11 }, (_, i) => ({
+  id: `s${i}`,
+  name: `S${i}`,
+  x: i / 11,
+  y: 0.1
+}))
+const elevenPins = snapshotOf(
+  mirage({
+    spots: elevenSpots,
+    lineups: elevenSpots.map((sp) => makeLineup({ id: sp.id, spotId: sp.id }))
+  })
+)
 
 function visibleOnMirage(overrides: Partial<OverlayState> = {}): OverlayState {
   return { ...initialOverlayState({ visible: true, map: 'de_mirage', side: 'T' }), ...overrides }
@@ -51,19 +69,106 @@ describe('reduceOverlay', () => {
   })
 
   it('cycles lineups at a spot in both directions with wrap-around', () => {
-    let s = reduceOverlay(visibleOnMirage(), { kind: 'openPin', n: 2 }, snap)
-    s = reduceOverlay(s, { kind: 'nextLineup' }, snap)
-    expect(s.lineupIndex).toBe(1)
-    s = reduceOverlay(s, { kind: 'nextLineup' }, snap)
+    const three = snapshotOf(
+      mirage({
+        lineups: ['a', 'b', 'c'].map((id) => makeLineup({ id, spotId: 'window' }))
+      })
+    )
+    let s = reduceOverlay(visibleOnMirage(), { kind: 'openPin', n: 1 }, three)
+    expect(s.spotId).toBe('window')
+    s = reduceOverlay(s, { kind: 'prevLineup' }, three)
+    expect(s.lineupIndex).toBe(2)
+    s = reduceOverlay(s, { kind: 'nextLineup' }, three)
     expect(s.lineupIndex).toBe(0)
-    s = reduceOverlay(s, { kind: 'prevLineup' }, snap)
+    s = reduceOverlay(s, { kind: 'nextLineup' }, three)
     expect(s.lineupIndex).toBe(1)
   })
 
+  it('keeps the same object for next/prev lineup with a single lineup', () => {
+    const s = visibleOnMirage({ view: 'lineup', spotId: 'jungle' })
+    expect(reduceOverlay(s, { kind: 'nextLineup' }, snap)).toBe(s)
+    expect(reduceOverlay(s, { kind: 'prevLineup' }, snap)).toBe(s)
+  })
+
+  it('keeps the same object for nextPage with a single page', () => {
+    const s = visibleOnMirage()
+    expect(reduceOverlay(s, { kind: 'nextPage' }, snap)).toBe(s)
+  })
+
   it('goes back to the radar and keeps the page', () => {
-    const s = visibleOnMirage({ view: 'lineup', spotId: 'window', lineupIndex: 1, page: 0 })
-    const back = reduceOverlay(s, { kind: 'back' }, snap)
-    expect(back).toMatchObject({ view: 'radar', spotId: null, lineupIndex: 0, page: 0 })
+    const s = visibleOnMirage({ view: 'lineup', spotId: 's10', lineupIndex: 0, page: 1 })
+    const back = reduceOverlay(s, { kind: 'back' }, elevenPins)
+    expect(back).toMatchObject({ view: 'radar', spotId: null, lineupIndex: 0, page: 1 })
+  })
+
+  it('ignores openPin and nextPage in the lineup view', () => {
+    const s = visibleOnMirage({ view: 'lineup', spotId: 'window' })
+    expect(reduceOverlay(s, { kind: 'openPin', n: 1 }, snap)).toBe(s)
+    expect(reduceOverlay(s, { kind: 'nextPage' }, snap)).toBe(s)
+  })
+
+  it('ignores navigation with no map or a map missing from the library', () => {
+    for (const map of [null, 'de_nuke']) {
+      const s = visibleOnMirage({ map })
+      for (const event of [
+        { kind: 'openPin', n: 1 },
+        { kind: 'cycleType' },
+        { kind: 'nextPage' },
+        { kind: 'nextLineup' },
+        { kind: 'prevLineup' },
+        { kind: 'back' }
+      ] as const) {
+        if (event.kind === 'cycleType') continue
+        expect(reduceOverlay(s, event, snap)).toBe(s)
+      }
+    }
+  })
+
+  describe('reconcile', () => {
+    it('clamps a stale page so openPin matches the screen', () => {
+      const stale = visibleOnMirage({ page: 1 })
+      expect(reconcileOverlay(stale, snap).page).toBe(0)
+      const opened = reduceOverlay(stale, { kind: 'openPin', n: 1 }, snap)
+      expect(opened).toMatchObject({ view: 'lineup', spotId: 'jungle', page: 0 })
+    })
+
+    it('leaves the lineup view when the spot is gone, then openPin works', () => {
+      const stale = visibleOnMirage({ view: 'lineup', spotId: 'gone', lineupIndex: 3 })
+      expect(reconcileOverlay(stale, snap)).toMatchObject({
+        view: 'radar',
+        spotId: null,
+        lineupIndex: 0
+      })
+      const opened = reduceOverlay(stale, { kind: 'openPin', n: 2 }, snap)
+      expect(opened).toMatchObject({ view: 'lineup', spotId: 'window' })
+    })
+
+    it('wraps a stale lineup index', () => {
+      const stale = visibleOnMirage({ view: 'lineup', spotId: 'window', lineupIndex: 5 })
+      expect(reconcileOverlay(stale, snap).lineupIndex).toBe(1)
+    })
+
+    it('does not open pins or page when the map has no radar', () => {
+      const noRadar = snapshotOf(mirage({ radarVersion: null }))
+      const s = visibleOnMirage()
+      expect(reduceOverlay(s, { kind: 'openPin', n: 1 }, noRadar)).toBe(s)
+      expect(reduceOverlay(s, { kind: 'nextPage' }, noRadar)).toBe(s)
+      const inLineup = visibleOnMirage({ view: 'lineup', spotId: 'window' })
+      expect(reduceOverlay(inLineup, { kind: 'reconcile' }, noRadar).view).toBe('radar')
+    })
+
+    it('returns the same object when nothing is stale', () => {
+      const s = visibleOnMirage({ view: 'lineup', spotId: 'window', lineupIndex: 1 })
+      expect(reduceOverlay(s, { kind: 'reconcile' }, snap)).toBe(s)
+      const r = visibleOnMirage()
+      expect(reduceOverlay(r, { kind: 'reconcile' }, snap)).toBe(r)
+    })
+
+    it('applies while hidden', () => {
+      const s = visibleOnMirage({ visible: false, view: 'lineup', spotId: 'gone' })
+      const next = reduceOverlay(s, { kind: 'reconcile' }, snap)
+      expect(next).toMatchObject({ visible: false, view: 'radar', spotId: null })
+    })
   })
 
   it('pages through pins and wraps', () => {
@@ -127,6 +232,8 @@ describe('reduceOverlay', () => {
       { kind: 'back' }
     ] as const) {
       expect(reduceOverlay(s, event, snap)).toBe(s)
+      const inLineup = visibleOnMirage({ visible: false, view: 'lineup', spotId: 'window' })
+      expect(reduceOverlay(inLineup, event, snap)).toBe(inLineup)
     }
   })
 })

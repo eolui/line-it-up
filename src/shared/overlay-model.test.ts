@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_HOTKEYS } from './hotkeys'
 import { buildOverlayModel, type OverlayDisplayPrefs } from './overlay-model'
+import type { Spot } from './types'
 import { initialOverlayState, type OverlayState } from './overlay-state'
-import { mirage, snapshotOf } from './test-fixtures'
+import { makeLineup, mirage, snapshotOf } from './test-fixtures'
 
 const prefs: OverlayDisplayPrefs = { opacity: 0.9, hotkeys: DEFAULT_HOTKEYS }
 const snap = snapshotOf(mirage())
@@ -96,11 +97,45 @@ describe('buildOverlayModel', () => {
     expect(m.hints).toEqual({
       toggle: 'F6',
       cycleType: 'F7',
-      pins: 'Num 1-Num 9',
+      pins: 'Num 1-9',
       nextPage: 'Num 0',
       nextLineup: 'Num +',
       prevLineup: 'Num -',
       back: 'Num .'
     })
+  })
+
+  it('uses the rebound keys in the pins hint', () => {
+    const rebound = { opacity: 0.9, hotkeys: { ...DEFAULT_HOTKEYS, pin1: 'F1', pin9: 'F9' } }
+    expect(buildOverlayModel(onMirage(), snap, 'live', rebound).hints.pins).toBe('F1-F9')
+  })
+
+  it('shows the second page of many pins, numbered from 1', () => {
+    const spots: Spot[] = Array.from({ length: 11 }, (_, i) => ({
+      id: `s${i}`,
+      name: `S${i}`,
+      x: i / 11,
+      y: 0.1
+    }))
+    const big = snapshotOf(
+      mirage({ spots, lineups: spots.map((sp) => makeLineup({ id: sp.id, spotId: sp.id })) })
+    )
+    const m = buildOverlayModel(onMirage({ page: 1 }), big, 'live', prefs)
+    expect(m.body).toMatchObject({ kind: 'radar', page: 1, pageCount: 2 })
+    if (m.body.kind !== 'radar') throw new Error('expected radar')
+    expect(m.body.pins.map((p) => [p.n, p.name])).toEqual([
+      [1, 'S9'],
+      [2, 'S10']
+    ])
+  })
+
+  it('wraps a stale lineup index', () => {
+    const m = buildOverlayModel(
+      onMirage({ view: 'lineup', spotId: 'window', lineupIndex: 5 }),
+      snap,
+      'live',
+      prefs
+    )
+    expect(m.body).toMatchObject({ kind: 'lineup', index: 1, total: 2 })
   })
 })

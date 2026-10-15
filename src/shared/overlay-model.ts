@@ -1,6 +1,6 @@
 import { acceleratorLabel, type HotkeyBindings } from './hotkeys'
 import { mapDisplayName } from './maps'
-import type { OverlayState } from './overlay-state'
+import { reconcileOverlay, type OverlayState } from './overlay-state'
 import { lineupsFor, pageCount, pinSpots, pinsOnPage } from './pins'
 import type { GameStatus } from './status'
 import {
@@ -62,11 +62,18 @@ export interface OverlayDisplayPrefs {
   hotkeys: HotkeyBindings
 }
 
+function pinsHint(h: HotkeyBindings): string {
+  const a = acceleratorLabel(h.pin1)
+  const b = acceleratorLabel(h.pin9)
+  if (a.startsWith('Num ') && b.startsWith('Num ')) return `Num ${a.slice(4)}-${b.slice(4)}`
+  return `${a}-${b}`
+}
+
 function keyHints(h: HotkeyBindings): KeyHints {
   return {
     toggle: acceleratorLabel(h.toggle),
     cycleType: acceleratorLabel(h.cycleType),
-    pins: `${acceleratorLabel(h.pin1)}-${acceleratorLabel(h.pin9)}`,
+    pins: pinsHint(h),
     nextPage: acceleratorLabel(h.nextPage),
     nextLineup: acceleratorLabel(h.nextLineup),
     prevLineup: acceleratorLabel(h.prevLineup),
@@ -87,7 +94,7 @@ function buildBody(state: OverlayState, snapshot: LibrarySnapshot): OverlayBody 
   if (state.view === 'lineup' && state.spotId) {
     const list = lineupsFor(map, state.side, state.type, state.spotId)
     if (list.length > 0) {
-      const index = state.lineupIndex % list.length
+      const index = state.lineupIndex
       const l = list[index]
       return {
         kind: 'lineup',
@@ -115,7 +122,7 @@ function buildBody(state: OverlayState, snapshot: LibrarySnapshot): OverlayBody 
     }
   }
   const pages = pageCount(all.length)
-  const page = Math.min(state.page, pages - 1)
+  const page = state.page
   return {
     kind: 'radar',
     radarUrl: radarUrl(state.map, map.radarVersion),
@@ -131,14 +138,15 @@ export function buildOverlayModel(
   status: GameStatus,
   prefs: OverlayDisplayPrefs
 ): OverlayModel {
+  const s = reconcileOverlay(state, snapshot)
   return {
-    visible: state.visible,
-    mapName: state.map ? mapDisplayName(state.map) : null,
-    side: state.side,
-    type: state.type,
+    visible: s.visible,
+    mapName: s.map ? mapDisplayName(s.map) : null,
+    side: s.side,
+    type: s.type,
     badge: status === 'never' ? 'no-game-data' : status === 'stale' ? 'stale' : 'none',
     opacity: prefs.opacity,
     hints: keyHints(prefs.hotkeys),
-    body: buildBody(state, snapshot)
+    body: buildBody(s, snapshot)
   }
 }

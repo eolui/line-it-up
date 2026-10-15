@@ -11,7 +11,9 @@ export function lineupsFor(
 ): LineupRecord[] {
   if (!map) return []
   return map.lineups
-    .filter((l) => l.side === side && l.type === type && (spotId === undefined || l.spotId === spotId))
+    .filter(
+      (l) => l.side === side && l.type === type && (spotId === undefined || l.spotId === spotId)
+    )
     .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
 }
 
@@ -20,7 +22,12 @@ function rowBand(y: number): number {
 }
 
 function byReadingOrder(a: Spot, b: Spot): number {
-  return rowBand(a.y) - rowBand(b.y) || a.x - b.x || a.name.localeCompare(b.name)
+  return (
+    rowBand(a.y) - rowBand(b.y) ||
+    a.x - b.x ||
+    a.name.localeCompare(b.name) ||
+    a.id.localeCompare(b.id)
+  )
 }
 
 export function pinSpots(map: MapData | undefined, side: Side, type: UtilityType): Spot[] {

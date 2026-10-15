@@ -24,6 +24,7 @@ export type OverlayEvent =
   | { kind: 'nextLineup' }
   | { kind: 'prevLineup' }
   | { kind: 'back' }
+  | { kind: 'reconcile' }
 
 export function initialOverlayState(opts: {
   visible: boolean
@@ -46,6 +47,39 @@ function toRadar(state: OverlayState): OverlayState {
   return { ...state, view: 'radar', page: 0, spotId: null, lineupIndex: 0 }
 }
 
+/**
+ * Makes the state match what can actually be shown for the given library.
+ * Returns the same object when nothing needs to change.
+ */
+export function reconcileOverlay(state: OverlayState, snapshot: LibrarySnapshot): OverlayState {
+  const map = state.map ? snapshot.maps[state.map] : undefined
+  if (!map || map.radarVersion === null) {
+    if (
+      state.view === 'radar' &&
+      state.page === 0 &&
+      state.spotId === null &&
+      state.lineupIndex === 0
+    ) {
+      return state
+    }
+    return toRadar(state)
+  }
+
+  let next = state
+  if (next.view === 'lineup') {
+    const total = next.spotId ? lineupsFor(map, next.side, next.type, next.spotId).length : 0
+    if (total === 0) {
+      next = { ...next, view: 'radar', spotId: null, lineupIndex: 0 }
+    } else if (next.lineupIndex >= total) {
+      next = { ...next, lineupIndex: next.lineupIndex % total }
+    }
+  }
+
+  const lastPage = pageCount(pinSpots(map, next.side, next.type).length) - 1
+  if (next.page > lastPage) next = { ...next, page: lastPage }
+  return next
+}
+
 export function reduceOverlay(
   state: OverlayState,
   event: OverlayEvent,
@@ -62,40 +96,47 @@ export function reduceOverlay(
       if (map === state.map && side === state.side) return state
       return toRadar({ ...state, map, side })
     }
+    case 'reconcile':
+      return reconcileOverlay(state, snapshot)
     default:
       break
   }
 
   if (!state.visible) return state
-  const mapData = state.map ? snapshot.maps[state.map] : undefined
+  const s = reconcileOverlay(state, snapshot)
+  const found = s.map ? snapshot.maps[s.map] : undefined
+  const mapData = found && found.radarVersion !== null ? found : undefined
 
   switch (event.kind) {
     case 'cycleType': {
-      const i = UTILITY_TYPES.indexOf(state.type)
-      return toRadar({ ...state, type: UTILITY_TYPES[(i + 1) % UTILITY_TYPES.length] })
+      const i = UTILITY_TYPES.indexOf(s.type)
+      return toRadar({ ...s, type: UTILITY_TYPES[(i + 1) % UTILITY_TYPES.length] })
     }
     case 'nextPage': {
-      if (state.view !== 'radar' || !mapData) return state
-      const total = pinSpots(mapData, state.side, state.type).length
-      return { ...state, page: (state.page + 1) % pageCount(total) }
+      if (s.view !== 'radar' || !mapData) return s
+      const pages = pageCount(pinSpots(mapData, s.side, s.type).length)
+      if (pages <= 1) return s
+      return { ...s, page: (s.page + 1) % pages }
     }
     case 'openPin': {
-      if (state.view !== 'radar' || !mapData) return state
-      const spot = pinsOnPage(pinSpots(mapData, state.side, state.type), state.page)[event.n - 1]
-      if (!spot) return state
-      return { ...state, view: 'lineup', spotId: spot.id, lineupIndex: 0 }
+      if (s.view !== 'radar' || !mapData) return s
+      const spot = pinsOnPage(pinSpots(mapData, s.side, s.type), s.page)[event.n - 1]
+      if (!spot) return s
+      return { ...s, view: 'lineup', spotId: spot.id, lineupIndex: 0 }
     }
     case 'nextLineup':
     case 'prevLineup': {
-      if (state.view !== 'lineup' || !state.spotId) return state
-      const total = lineupsFor(mapData, state.side, state.type, state.spotId).length
-      if (total === 0) return state
+      if (s.view !== 'lineup' || !s.spotId) return s
+      const total = lineupsFor(mapData, s.side, s.type, s.spotId).length
+      if (total <= 1) return s
       const step = event.kind === 'nextLineup' ? 1 : -1
-      return { ...state, lineupIndex: (((state.lineupIndex + step) % total) + total) % total }
+      return { ...s, lineupIndex: (((s.lineupIndex + step) % total) + total) % total }
     }
     case 'back':
-      return state.view === 'lineup' ? { ...state, view: 'radar', spotId: null, lineupIndex: 0 } : state
-    default:
-      return state
+      return s.view === 'lineup' ? { ...s, view: 'radar', spotId: null, lineupIndex: 0 } : s
+    default: {
+      const unhandled: never = event
+      return unhandled
+    }
   }
 }
