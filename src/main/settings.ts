@@ -1,0 +1,106 @@
+import { readFile } from 'fs/promises'
+import { join } from 'path'
+import { isObject } from '@shared/guards'
+import { DEFAULT_HOTKEYS, HOTKEY_ACTIONS, type HotkeyBindings } from '@shared/hotkeys'
+import { isValidMapId } from '@shared/maps'
+import { CORNERS, type Corner } from '@shared/panel-bounds'
+import {
+  DEFAULT_GSI_PORT,
+  PANEL_OPACITY_RANGE,
+  PANEL_WIDTH_RANGE,
+  type PanelSettings,
+  type Settings
+} from '@shared/settings'
+import { isErrno, writeFileAtomic } from './fs-utils'
+
+export function defaultSettings(env: { documentsDir: string; token: string }): Settings {
+  return {
+    schemaVersion: 1,
+    libraryPath: join(env.documentsDir, 'CS2 Lineups'),
+    hotkeys: { ...DEFAULT_HOTKEYS },
+    panel: { mode: 'overlay', displayId: null, corner: 'top-right', width: 520, opacity: 0.9 },
+    extraScreenshotDirs: [],
+    gsi: { port: DEFAULT_GSI_PORT, token: env.token },
+    cs2Path: null,
+    fallback: { map: null, side: 'T' }
+  }
+}
+
+const str = (v: unknown, d: string): string => (typeof v === 'string' && v.trim() !== '' ? v : d)
+const clamp = (v: unknown, min: number, max: number, d: number): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d
+
+function normalizeHotkeys(raw: unknown, d: HotkeyBindings): HotkeyBindings {
+  const src = isObject(raw) ? raw : {}
+  const out = { ...d }
+  for (const action of HOTKEY_ACTIONS) out[action] = str(src[action], d[action])
+  return out
+}
+
+function normalizePanel(raw: unknown, d: PanelSettings): PanelSettings {
+  const src = isObject(raw) ? raw : {}
+  return {
+    mode: src.mode === 'overlay' || src.mode === 'second-monitor' ? src.mode : d.mode,
+    displayId:
+      typeof src.displayId === 'number' && Number.isInteger(src.displayId)
+        ? src.displayId
+        : src.displayId === null
+          ? null
+          : d.displayId,
+    corner: CORNERS.includes(src.corner as Corner) ? (src.corner as Corner) : d.corner,
+    width: Math.round(clamp(src.width, PANEL_WIDTH_RANGE.min, PANEL_WIDTH_RANGE.max, d.width)),
+    opacity: clamp(src.opacity, PANEL_OPACITY_RANGE.min, PANEL_OPACITY_RANGE.max, d.opacity)
+  }
+}
+
+export function normalizeSettings(raw: unknown, d: Settings): Settings {
+  const src = isObject(raw) ? raw : {}
+  const gsi = isObject(src.gsi) ? src.gsi : {}
+  const fallback = isObject(src.fallback) ? src.fallback : {}
+  const port =
+    typeof gsi.port === 'number' &&
+    Number.isInteger(gsi.port) &&
+    gsi.port >= 1024 &&
+    gsi.port <= 65535
+      ? gsi.port
+      : d.gsi.port
+  const token =
+    typeof gsi.token === 'string' && /^[a-f0-9]{16,64}$/.test(gsi.token) ? gsi.token : d.gsi.token
+  return {
+    schemaVersion: 1,
+    libraryPath: str(src.libraryPath, d.libraryPath),
+    hotkeys: normalizeHotkeys(src.hotkeys, d.hotkeys),
+    panel: normalizePanel(src.panel, d.panel),
+    extraScreenshotDirs: Array.isArray(src.extraScreenshotDirs)
+      ? src.extraScreenshotDirs.filter((x): x is string => typeof x === 'string' && x.trim() !== '')
+      : d.extraScreenshotDirs,
+    gsi: { port, token },
+    cs2Path: typeof src.cs2Path === 'string' && src.cs2Path.trim() !== '' ? src.cs2Path : null,
+    fallback: {
+      map:
+        typeof fallback.map === 'string' && isValidMapId(fallback.map)
+          ? fallback.map
+          : d.fallback.map,
+      side: fallback.side === 'T' || fallback.side === 'CT' ? fallback.side : d.fallback.side
+    }
+  }
+}
+
+export async function loadSettings(file: string, defaults: Settings): Promise<Settings> {
+  let text: string
+  try {
+    text = await readFile(file, 'utf8')
+  } catch (err) {
+    if (isErrno(err, 'ENOENT')) return defaults
+    throw err
+  }
+  try {
+    return normalizeSettings(JSON.parse(text), defaults)
+  } catch {
+    return defaults
+  }
+}
+
+export async function saveSettings(file: string, settings: Settings): Promise<void> {
+  await writeFileAtomic(file, JSON.stringify(settings, null, 2) + '\n')
+}
