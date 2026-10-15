@@ -8,6 +8,7 @@ describe('mapDisplayName', () => {
   })
   it('falls back to stripping the prefix and capitalizing', () => {
     expect(mapDisplayName('de_thera')).toBe('Thera')
+    expect(mapDisplayName('constructor')).toBe('Constructor')
     expect(mapDisplayName('cs_office')).toBe('Office')
     expect(mapDisplayName('aim_map')).toBe('Aim_map')
   })
@@ -22,5 +23,7 @@ describe('isValidMapId', () => {
     expect(isValidMapId('workshop/123/de_x')).toBe(false)
     expect(isValidMapId('De_Mirage')).toBe(false)
     expect(isValidMapId('')).toBe(false)
+    expect(isValidMapId('constructor')).toBe(false)
+    expect(isValidMapId('__proto__')).toBe(false)
   })
 })

@@ -15,11 +15,11 @@ export const KNOWN_MAP_IDS: readonly string[] = Object.keys(KNOWN_MAPS)
 const MAP_ID_PATTERN = /^[a-z0-9_]+$/
 
 export function isValidMapId(map: string): boolean {
-  return MAP_ID_PATTERN.test(map)
+  return MAP_ID_PATTERN.test(map) && !Object.prototype.hasOwnProperty.call(Object.prototype, map)
 }
 
 export function mapDisplayName(map: string): string {
-  const known = KNOWN_MAPS[map]
+  const known = Object.hasOwn(KNOWN_MAPS, map) ? KNOWN_MAPS[map] : undefined
   if (known) return known
   const stripped = map.replace(/^(de|cs)_/, '')
   return stripped.charAt(0).toUpperCase() + stripped.slice(1)

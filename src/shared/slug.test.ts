@@ -8,6 +8,9 @@ describe('slugify', () => {
   it('strips accents and symbols', () => {
     expect(slugify('  Éco smoke (A) !! ')).toBe('eco-smoke-a')
   })
+  it('strips combining accents', () => {
+    expect(slugify('Crème brûlée')).toBe('creme-brulee')
+  })
   it('caps length at 48 without a trailing dash', () => {
     const s = slugify('a'.repeat(47) + ' bbbb')
     expect(s.length).toBeLessThanOrEqual(48)
