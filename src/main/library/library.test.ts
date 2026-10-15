@@ -52,6 +52,11 @@ describe('loadLibrary', () => {
     expect(await loadLibrary(root)).toEqual({ maps: {}, problems: [] })
   })
 
+  it('does not flag uppercase folders that do not look like maps', async () => {
+    await mkdir(join(root, 'Backup'))
+    expect(await loadLibrary(root)).toEqual({ maps: {}, problems: [] })
+  })
+
   it('reports a map folder that is not lowercase', async () => {
     await mkdir(join(root, 'De_Mirage'))
     expect(await loadLibrary(root)).toEqual({
@@ -285,6 +290,7 @@ describe('saveLineup', () => {
       undefined,
       () => ids.shift()!
     )
+    expect(ids).toEqual([])
     expect(saved.id).toBe('bbbb2222')
     expect(saved.folder).toBe('window-from-t-spawn-bbbb')
     expect(await readdir(join(lineups, 'window-from-t-spawn-aaaa'))).toEqual(['keep.txt'])
@@ -294,12 +300,12 @@ describe('saveLineup', () => {
     ])
   })
 
-  it('leaves no staging folder when a create fails', async () => {
+  it('leaves no staging folder when writing a new lineup fails', async () => {
     await mirageWithWindow()
     await expect(
-      saveLineup(root, 'de_mirage', { ...input, title: '' }, { position: IMG, aim: IMG })
+      saveLineup(root, 'de_mirage', input, { position: IMG, aim: 123 as unknown as Buffer })
     ).rejects.toThrow()
-    expect(await readdir(join(root, 'de_mirage'))).not.toContain('lineups')
+    expect(await readdir(join(root, 'de_mirage', 'lineups'))).toEqual([])
   })
 
   it('throws when updating an unknown id', async () => {
@@ -379,6 +385,40 @@ describe('spots', () => {
     const saved = await saveLineup(root, 'de_mirage', input, { position: IMG, aim: IMG })
     await rm(join(root, 'de_mirage', 'lineups', saved.folder, 'aim.jpg'))
     await expect(saveSpots(root, 'de_mirage', [])).rejects.toThrow('1 lineup still uses it')
+  })
+
+  it('refuses to delete a spot when lineups cannot be read', async () => {
+    await mirageWithWindow()
+    const saved = await saveLineup(root, 'de_mirage', input, { position: IMG, aim: IMG })
+    const file = join(root, 'de_mirage', 'lineups', saved.folder, 'lineup.json')
+    await rm(file)
+    await mkdir(file)
+    await expect(removeSpot(root, 'de_mirage', 'window')).rejects.toThrow(
+      /^Cannot check which lineups use "Window" \(\w+\)\. Try again\.$/
+    )
+  })
+
+  it('does not rewrite lineup.json when a composite update finds a missing image', async () => {
+    await mirageWithWindow()
+    const saved = await saveLineup(root, 'de_mirage', input, { position: IMG, aim: IMG })
+    const dir = join(root, 'de_mirage', 'lineups', saved.folder)
+    await rm(join(dir, 'aim.jpg'))
+    const jsonBefore = await readFile(join(dir, 'lineup.json'), 'utf8')
+    const spotsBefore = await readFile(join(root, 'de_mirage', 'spots.json'), 'utf8')
+    const { spotId: _s, ...fields } = input
+    void _s
+    await expect(
+      saveLineupWithSpot(
+        root,
+        'de_mirage',
+        { ...fields, title: 'Changed' },
+        { kind: 'new', name: 'Top Mid', x: 0.2, y: 0.2 },
+        {},
+        saved.id
+      )
+    ).rejects.toThrow(`Lineup ${saved.id} is missing aim.jpg`)
+    expect(await readFile(join(dir, 'lineup.json'), 'utf8')).toBe(jsonBefore)
+    expect(await readFile(join(root, 'de_mirage', 'spots.json'), 'utf8')).toBe(spotsBefore)
   })
 
   it('saves a lineup with a new spot in one step', async () => {

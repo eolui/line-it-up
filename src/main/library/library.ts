@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'crypto'
 import { mkdir, readdir, readFile, rm, stat } from 'fs/promises'
 import { join, resolve } from 'path'
-import { isValidMapId } from '@shared/maps'
+import { isValidMapId, KNOWN_MAP_IDS } from '@shared/maps'
 import { slugify, uniqueSlug } from '@shared/slug'
 import type { Lineup, LibrarySnapshot, LineupRecord, MapData, Problem, Spot } from '@shared/types'
 import { isErrno, mtimeOrNull, renameWithRetry, writeFileAtomic } from '../fs-utils'
@@ -64,7 +64,8 @@ async function listDir(dir: string): Promise<DirResult> {
   }
 }
 
-type JsonResult = { ok: true; data: unknown } | { ok: false; error: string; missing: boolean }
+type JsonResult =
+  { ok: true; data: unknown } | { ok: false; error: string; missing: boolean; code?: string }
 
 async function readJson(file: string): Promise<JsonResult> {
   let text: string
@@ -72,7 +73,7 @@ async function readJson(file: string): Promise<JsonResult> {
     text = await readFile(file, 'utf8')
   } catch (err) {
     if (isErrno(err, 'ENOENT')) return { ok: false, error: 'missing', missing: true }
-    return { ok: false, error: `cannot read (${errCode(err)})`, missing: false }
+    return { ok: false, error: `cannot read (${errCode(err)})`, missing: false, code: errCode(err) }
   }
   try {
     return { ok: true, data: JSON.parse(text) }
@@ -113,6 +114,10 @@ async function readSpotsStrict(root: string, map: string): Promise<Spot[]> {
 function preferredFolder(id: string, folders: string[]): string {
   const suffix = `-${id.slice(0, 4)}`
   return folders.find((f) => f.endsWith(suffix)) ?? folders[0]
+}
+
+function looksLikeMap(id: string): boolean {
+  return KNOWN_MAP_IDS.includes(id) || /^(de|cs|ar)_/.test(id)
 }
 
 function isLineupDir(entry: import('fs').Dirent): boolean {
@@ -232,7 +237,7 @@ export async function loadLibrary(root: string): Promise<LibrarySnapshot> {
     if (!entry.isDirectory() || entry.name.startsWith('.')) continue
     if (!isValidMapId(entry.name)) {
       const lower = entry.name.toLowerCase()
-      if (lower !== entry.name && isValidMapId(lower)) {
+      if (lower !== entry.name && isValidMapId(lower) && looksLikeMap(lower)) {
         problems.push({ path: entry.name, message: `map folder must be lowercase: ${entry.name}` })
       }
       continue
@@ -269,10 +274,13 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
+/** Newest image mtime; tolerant of stat errors so it can never fail an already-written save. */
 async function imagesVersionOf(dir: string): Promise<number> {
   let version = 0
-  for (const file of IMAGE_FILES)
-    version = Math.max(version, (await mtimeOrNull(join(dir, file))) ?? 0)
+  for (const file of IMAGE_FILES) {
+    const mtime = await mtimeOrNull(join(dir, file)).catch(() => null)
+    version = Math.max(version, mtime ?? 0)
+  }
   return version
 }
 
@@ -297,6 +305,7 @@ async function createLineup(
     const folder = `${slugify(lineup.title)}-${lineup.id.slice(0, 4)}`
     const finalDir = join(lineupsDir, folder)
     const staging = join(lineupsDir, `.new-${randomBytes(6).toString('hex')}`)
+    let imagesVersion = 0
     try {
       await mkdir(staging, { recursive: true })
       await writeFileAtomic(join(staging, 'position.jpg'), images.position)
@@ -306,12 +315,14 @@ async function createLineup(
         await quietRm(staging)
         continue
       }
+      // Rename keeps mtimes, so read the version before it: nothing can fail after the rename.
+      imagesVersion = await imagesVersionOf(staging)
       await renameWithRetry(staging, finalDir)
     } catch (err) {
       await quietRm(staging)
       throw err
     }
-    return { ...lineup, map, folder, imagesVersion: await imagesVersionOf(finalDir) }
+    return { ...lineup, map, folder, imagesVersion }
   }
   throw new Error('Could not find a free folder name for the new lineup')
 }
@@ -325,15 +336,17 @@ async function updateLineup(
   const folder = await findLineupFolder(root, map, lineup.id)
   if (!folder) throw new Error(`Lineup not found: ${lineup.id}`)
   const dir = join(root, map, 'lineups', folder)
+  // Check first, so a lineup is never rewritten to point at a lineup that has no images.
+  for (const file of IMAGE_FILES) {
+    const supplied = file === 'position.jpg' ? images.position : images.aim
+    if (!supplied && (await mtimeOrNull(join(dir, file))) === null) {
+      throw new Error(`Lineup ${lineup.id} is missing ${file}`)
+    }
+  }
   // Updates are atomic per file, not per lineup: images and lineup.json are replaced one by one.
   if (images.position) await writeFileAtomic(join(dir, 'position.jpg'), images.position)
   if (images.aim) await writeFileAtomic(join(dir, 'aim.jpg'), images.aim)
   await writeFileAtomic(join(dir, LINEUP_FILE), JSON.stringify(lineup, null, 2) + '\n')
-  for (const file of IMAGE_FILES) {
-    if ((await mtimeOrNull(join(dir, file))) === null) {
-      throw new Error(`Lineup ${lineup.id} is missing ${file}`)
-    }
-  }
   return { ...lineup, map, folder, imagesVersion: await imagesVersionOf(dir) }
 }
 
@@ -347,7 +360,8 @@ async function saveLineupUnlocked(
 ): Promise<LineupRecord> {
   assertMap(map)
   const fields = { ...input, schemaVersion: 1 as const }
-  const parsed = parseLineup({ ...fields, id: id ?? makeId() })
+  // Validate without consuming makeId: new lineups take their real id inside createLineup.
+  const parsed = parseLineup({ ...fields, id: id ?? 'placeholder' })
   if (!parsed.ok) throw new Error(parsed.error)
 
   const spots = await readSpotsStrict(root, map)
@@ -363,8 +377,17 @@ async function saveLineupUnlocked(
 
 async function countSpotUsage(root: string, map: string): Promise<Map<string, number>> {
   const counts = new Map<string, number>()
-  for (const p of await parseFolders(root, map, [])) {
-    if (p.lineup) counts.set(p.lineup.spotId, (counts.get(p.lineup.spotId) ?? 0) + 1)
+  const listing = await listDir(join(root, map, 'lineups'))
+  if (listing.error) throw Object.assign(new Error('list'), { code: listing.error })
+  for (const entry of listing.entries.filter(isLineupDir)) {
+    const res = await readJson(join(root, map, 'lineups', entry.name, LINEUP_FILE))
+    if (!res.ok) {
+      // Invalid JSON stays uncounted, but a file we could not read might hold a reference.
+      if (res.code) throw Object.assign(new Error('read'), { code: res.code })
+      continue
+    }
+    const parsed = parseLineup(res.data)
+    if (parsed.ok) counts.set(parsed.value.spotId, (counts.get(parsed.value.spotId) ?? 0) + 1)
   }
   return counts
 }
@@ -378,7 +401,14 @@ async function saveSpotsUnlocked(root: string, map: string, spots: Spot[]): Prom
   const keep = new Set(parsed.value.map((s) => s.id))
   const removed = current.filter((s) => !keep.has(s.id))
   if (removed.length > 0) {
-    const usage = await countSpotUsage(root, map)
+    let usage: Map<string, number>
+    try {
+      usage = await countSpotUsage(root, map)
+    } catch (err) {
+      throw new Error(
+        `Cannot check which lineups use "${removed[0].name}" (${errCode(err)}). Try again.`
+      )
+    }
     for (const spot of removed) {
       const n = usage.get(spot.id) ?? 0
       if (n > 0) {
