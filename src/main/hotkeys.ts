@@ -6,9 +6,19 @@ export interface ShortcutRegistrar {
   unregister(accelerator: string): void
 }
 
+interface Held {
+  accelerator: string
+  action: HotkeyAction
+}
+
+/** Electron treats accelerators case-insensitively. */
+function norm(accelerator: string): string {
+  return accelerator.trim().toLowerCase()
+}
+
 export class HotkeyManager {
-  /** accelerator -> action, for keys currently registered by us */
-  private registered = new Map<string, HotkeyAction>()
+  /** normalized accelerator -> what we registered (original string, action) */
+  private registered = new Map<string, Held>()
   private failed = new Set<HotkeyAction>()
 
   constructor(
@@ -16,32 +26,62 @@ export class HotkeyManager {
     private readonly onAction: (action: HotkeyAction) => void
   ) {}
 
+  private tryRegister(accelerator: string, cb: () => void): boolean {
+    try {
+      return this.registrar.register(accelerator, cb)
+    } catch {
+      return false
+    }
+  }
+
+  private tryUnregister(accelerator: string): void {
+    try {
+      this.registrar.unregister(accelerator)
+    } catch {
+      // ignore: the key is no longer tracked either way
+    }
+  }
+
+  /**
+   * Registers what is needed for the current visibility and releases the rest.
+   * Only updates failure state for actions it attempts; call check(bindings)
+   * after bindings change to refresh failures for the others.
+   */
   apply(bindings: HotkeyBindings, panelVisible: boolean): void {
-    const wanted = new Map<string, HotkeyAction>()
+    const wanted = new Map<string, Held>()
     for (const action of HOTKEY_ACTIONS) {
       if (action !== 'toggle' && !panelVisible) continue
       const accelerator = bindings[action]
-      if (!accelerator || wanted.has(accelerator)) {
+      const key = accelerator ? norm(accelerator) : ''
+      if (!key || wanted.has(key)) {
         this.failed.add(action)
         continue
       }
-      wanted.set(accelerator, action)
+      wanted.set(key, { accelerator, action })
     }
 
-    for (const [accelerator, action] of this.registered) {
-      if (wanted.get(accelerator) !== action) {
-        this.registrar.unregister(accelerator)
-        this.registered.delete(accelerator)
+    for (const [key, held] of [...this.registered]) {
+      const want = wanted.get(key)
+      if (!want || want.action !== held.action || want.accelerator !== held.accelerator) {
+        this.tryUnregister(held.accelerator)
+        this.registered.delete(key)
       }
     }
 
-    for (const [accelerator, action] of wanted) {
-      if (this.registered.get(accelerator) === action) {
+    for (const [key, { accelerator, action }] of wanted) {
+      if (this.registered.has(key)) {
         this.failed.delete(action)
         continue
       }
-      if (this.registrar.register(accelerator, () => this.onAction(action))) {
-        this.registered.set(accelerator, action)
+      const ok = this.tryRegister(accelerator, () => {
+        try {
+          this.onAction(action)
+        } catch (err) {
+          console.error('[hotkeys] action failed', err)
+        }
+      })
+      if (ok) {
+        this.registered.set(key, { accelerator, action })
         this.failed.delete(action)
       } else {
         this.failed.add(action)
@@ -53,14 +93,18 @@ export class HotkeyManager {
     const seen = new Set<string>()
     for (const action of HOTKEY_ACTIONS) {
       const accelerator = bindings[action]
-      if (!accelerator || seen.has(accelerator)) {
+      const key = accelerator ? norm(accelerator) : ''
+      if (!key || seen.has(key)) {
         this.failed.add(action)
         continue
       }
-      seen.add(accelerator)
-      if (this.registered.get(accelerator) === action) continue
-      if (this.registrar.register(accelerator, () => {})) {
-        this.registrar.unregister(accelerator)
+      seen.add(key)
+      if (this.registered.has(key)) {
+        this.failed.delete(action)
+        continue
+      }
+      if (this.tryRegister(accelerator, () => {})) {
+        this.tryUnregister(accelerator)
         this.failed.delete(action)
       } else {
         this.failed.add(action)
@@ -73,7 +117,8 @@ export class HotkeyManager {
   }
 
   dispose(): void {
-    for (const accelerator of this.registered.keys()) this.registrar.unregister(accelerator)
+    for (const { accelerator } of this.registered.values()) this.tryUnregister(accelerator)
     this.registered.clear()
+    this.failed.clear()
   }
 }
