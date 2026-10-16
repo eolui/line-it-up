@@ -13,7 +13,8 @@ export default defineConfig({
     build: {
       rollupOptions: {
         input: {
-          probe: resolve('src/renderer/probe.html')
+          overlay: resolve('src/renderer/overlay.html'),
+          editor: resolve('src/renderer/editor.html')
         }
       }
     }

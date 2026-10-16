@@ -1,18 +1,38 @@
 import { app } from 'electron'
-import { electronApp } from '@electron-toolkit/utils'
-import { startProbe, type ProbeHandle } from './probe'
+import { randomBytes } from 'crypto'
+import { join } from 'path'
+import { electronApp, optimizer } from '@electron-toolkit/utils'
+import { AppController } from './controller'
+import { maybeRunDevCapture } from './dev-capture'
+import { registerLineupScheme } from './protocol'
+import { defaultSettings, loadSettings, saveSettings } from './settings'
+
+app.setPath('userData', join(app.getPath('appData'), 'cs2-lineups'))
+registerLineupScheme()
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  let probe: ProbeHandle | null = null
+  let controller: AppController | null = null
+  app.on('second-instance', () => controller?.openEditor())
 
-  app.on('second-instance', () => probe?.focusControl())
-
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     electronApp.setAppUserModelId('com.cs2lineups.app')
-    probe = startProbe()
+    app.on('browser-window-created', (_, w) => optimizer.watchWindowShortcuts(w))
+
+    const settingsFile = join(app.getPath('userData'), 'settings.json')
+    const defaults = defaultSettings({
+      documentsDir: app.getPath('documents'),
+      token: randomBytes(16).toString('hex')
+    })
+    const settings = await loadSettings(settingsFile, defaults)
+    await saveSettings(settingsFile, settings)
+
+    controller = new AppController(settingsFile, settings)
+    await controller.start()
+    maybeRunDevCapture(controller)
   })
 
-  app.on('window-all-closed', () => app.quit())
+  // Keep running in the tray when the editor is closed.
+  app.on('window-all-closed', () => {})
 }

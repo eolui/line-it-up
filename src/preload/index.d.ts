@@ -1,7 +1,8 @@
-import type { ProbeApi } from '../shared/probe'
+import type { EditorApi, OverlayApi } from '../shared/ipc'
 
 declare global {
   interface Window {
-    probe: ProbeApi
+    overlayApi: OverlayApi
+    api: EditorApi
   }
 }

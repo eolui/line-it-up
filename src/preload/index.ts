@@ -1,17 +1,23 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ProbeApi, ProbeConfig, ProbeState } from '../shared/probe'
+import { IPC, type EditorApi, type OverlayApi } from '../shared/ipc'
+import type { OverlayModel } from '../shared/overlay-model'
+import type { AppStatus } from '../shared/status'
 
-const probe: ProbeApi = {
-  getState: () => ipcRenderer.invoke('probe:get-state'),
-  displays: () => ipcRenderer.invoke('probe:displays'),
-  apply: (config: ProbeConfig) => ipcRenderer.invoke('probe:apply', config),
-  showNow: () => ipcRenderer.invoke('probe:show'),
-  quit: () => ipcRenderer.send('probe:quit'),
-  onState: (cb) => {
-    const listener = (_e: Electron.IpcRendererEvent, s: ProbeState): void => cb(s)
-    ipcRenderer.on('probe:state', listener)
-    return () => ipcRenderer.removeListener('probe:state', listener)
-  }
+function subscribe<T>(channel: string, cb: (value: T) => void): () => void {
+  const listener = (_e: Electron.IpcRendererEvent, value: T): void => cb(value)
+  ipcRenderer.on(channel, listener)
+  return () => ipcRenderer.removeListener(channel, listener)
 }
 
-contextBridge.exposeInMainWorld('probe', probe)
+const overlayApi: OverlayApi = {
+  ready: () => ipcRenderer.send(IPC.overlayReady),
+  onModel: (cb) => subscribe<OverlayModel>(IPC.overlayModel, cb)
+}
+
+const editorApi: EditorApi = {
+  getStatus: () => ipcRenderer.invoke(IPC.statusGet),
+  onStatus: (cb) => subscribe<AppStatus>(IPC.statusChanged, cb)
+}
+
+contextBridge.exposeInMainWorld('overlayApi', overlayApi)
+contextBridge.exposeInMainWorld('api', editorApi)

@@ -1,0 +1,24 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  background: #f4f5f7;
+  color: #1c2127;
+}
+.placeholder {
+  max-width: 640px;
+  margin: 40px auto;
+}
+.placeholder dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+}
+.placeholder dt {
+  color: #5c6670;
+}
+.placeholder dd {
+  margin: 0;
+}
