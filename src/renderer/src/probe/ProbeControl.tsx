@@ -102,24 +102,31 @@ export function ProbeControl(): React.JSX.Element {
 
       <section>
         <h2>3. Test checklist</h2>
+        {state && <p>Panel: {state.visible ? 'shown' : 'hidden'}</p>}
         <ol>
           <li>
             Desktop check first (no CS2): click &quot;Show panel now&quot;. The panel should appear
             with a ticking clock and see-through rounded corners. Click the desktop, then press F6
-            twice, F7, and Num 1 (Num Lock on; skip numpad steps if your keyboard has none).
-            Counters should go up.
+            twice, F7, Num 1, Ctrl+F6, Shift+F6 and Ctrl+Num 1 (Num Lock on; skip numpad steps if
+            your keyboard has none). Check that their counters go up.
           </li>
-          <li>Pick Overlay, your game monitor, a corner. Apply.</li>
+          <li>Pick Overlay, your game monitor, a corner. Click Apply. The panel disappears.</li>
           <li>Start CS2 in Fullscreen and a practice match with bots.</li>
-          <li>Press F6: does the panel appear over the game, with the clock ticking?</li>
+          <li>Press F6: does the panel appear over the game, with the clock ticking? Tap the key, don't hold it.</li>
           <li>
             While it shows: does a mouse cursor appear? Do WASD and aiming still work? Does CS2
             minimize or flicker?
           </li>
           <li>Press F7 and Num 1: do the counters go up?</li>
-          <li>Hold crouch (Ctrl) and press F6; hold walk (Shift) and press F6. Which counters go up?</li>
+          <li>
+            Hold crouch (Ctrl) and press F6 and Num 1; hold walk (Shift) and press F6. Which
+            counters go up?
+          </li>
           <li>With the panel visible, alt-tab out and back into CS2: is the panel still on top?</li>
-          <li>Repeat 4-8 with CS2 set to Fullscreen Windowed.</li>
+          <li>
+            Press F6 until the panel is hidden, switch CS2 to Fullscreen Windowed, then repeat
+            steps 4-8.
+          </li>
           <li>
             Second monitor (if you have one): pick Second monitor and that display, Apply, play a
             round.

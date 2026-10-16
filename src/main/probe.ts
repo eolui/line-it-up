@@ -90,7 +90,10 @@ export function startProbe(): ProbeHandle {
   let lastToggle = 0
   const toggle = (): void => {
     const now = Date.now()
-    if (now - lastToggle < TOGGLE_DEBOUNCE_MS) return
+    if (now - lastToggle < TOGGLE_DEBOUNCE_MS) {
+      broadcast()
+      return
+    }
     lastToggle = now
     setVisible(!overlay.isVisible())
   }
@@ -116,7 +119,7 @@ export function startProbe(): ProbeHandle {
     state.mode = config.mode
     state.displayId = config.displayId
     state.corner = config.corner
-    setVisible(config.mode === 'second-monitor' ? true : overlay.isVisible())
+    setVisible(config.mode === 'second-monitor')
   })
   ipcMain.handle('probe:show', () => setVisible(true))
   ipcMain.on('probe:quit', () => app.quit())

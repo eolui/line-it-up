@@ -18,7 +18,7 @@ export const PROBE_KEYS: { key: ProbeKey; accelerator: string; label: string }[]
   { key: 'ctrlF6', accelerator: 'Control+F6', label: 'F6 while holding Ctrl (crouch)' },
   { key: 'shiftF6', accelerator: 'Shift+F6', label: 'F6 while holding Shift (walk)' },
   { key: 'ctrlNum1', accelerator: 'Control+num1', label: 'Num 1 while holding Ctrl (crouch)' },
-  { key: 'shiftNum1', accelerator: 'Shift+num1', label: 'Num 1 while holding Shift (walk)' }
+  { key: 'shiftNum1', accelerator: 'Shift+num1', label: 'Num 1 while holding Shift (expected 0: Windows sends End instead)' }
 ]
 
 export interface ProbeState extends ProbeConfig {
