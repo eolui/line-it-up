@@ -13,6 +13,7 @@ export interface AppStatus {
   cs2Path: string | null
   gsiConfig: GsiConfigStatus
   gsiPort: number
+  gsiError: string | null
   restartCs2Needed: boolean
   hotkeyFailures: HotkeyAction[]
   panelVisible: boolean

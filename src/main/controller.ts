@@ -25,6 +25,7 @@ import { createEditorWindow } from './windows/editor-window'
 import {
   createOverlayWindow,
   placeOverlay,
+  replaceVisible,
   showOverlay,
   watchDisplayChanges,
   type PanelPlacement
@@ -62,6 +63,10 @@ export class AppController {
   private screenshotDirs: string[] = []
   private gsiConfig: GsiConfigStatus = 'no-cs2'
   private restartCs2Needed = false
+  private gsiError: string | null = null
+  private loadGeneration = 0
+  private settingsQueue: Promise<void> = Promise.resolve()
+  private refreshTimer: ReturnType<typeof setInterval> | null = null
 
   constructor(
     private readonly settingsFile: string,
@@ -98,18 +103,12 @@ export class AppController {
     ipcMain.on(IPC.overlayReady, () => this.pushModel())
     ipcMain.handle(IPC.statusGet, () => this.status())
 
+    // Synchronous setup first, so the tray and editor exist even if a later step fails.
     this.overlay = createOverlayWindow('overlay')
     this.applyPlacement()
     watchDisplayChanges(this.overlay, () => this.placement())
     this.hotkeys.check(this.settings.hotkeys)
     this.hotkeys.apply(this.settings.hotkeys, this.state.visible)
-    if (this.state.visible) showOverlay(this.overlay, this.placement())
-
-    await this.reloadLibrary()
-    await this.locate()
-    await this.startGsi()
-    setInterval(() => this.refreshGameStatus(), 15_000)
-
     this.editor = createEditorWindow()
     this.editor.once('ready-to-show', () => this.editor?.show())
     this.tray = createTray({
@@ -118,10 +117,26 @@ export class AppController {
       onQuit: () => app.quit()
     })
     app.on('will-quit', () => {
+      if (this.refreshTimer) clearInterval(this.refreshTimer)
       this.hotkeys.dispose()
       this.tray?.destroy()
       void this.gsi?.close()
     })
+
+    // Load the library before the first show so the panel does not flash "No radar".
+    await this.step('library', () => this.reloadLibrary())
+    if (this.state.visible) showOverlay(this.overlay, this.placement())
+    await this.step('locate', () => this.locate())
+    await this.step('gsi', () => this.startGsi())
+    this.refreshTimer = setInterval(() => this.refreshGameStatus(), 15_000)
+  }
+
+  private async step(name: string, fn: () => Promise<void>): Promise<void> {
+    try {
+      await fn()
+    } catch (err) {
+      console.error(`[startup] ${name} failed`, err)
+    }
   }
 
   openEditor(): void {
@@ -141,19 +156,35 @@ export class AppController {
         if (this.state.visible) showOverlay(this.overlay, this.placement())
         else this.overlay.hide()
       }
+    }
+    if (
+      prev.visible !== this.state.visible ||
+      prev.map !== this.state.map ||
+      prev.side !== this.state.side
+    ) {
       this.pushStatus()
     }
     this.pushModel()
   }
 
   async reloadLibrary(): Promise<void> {
-    this.snapshot = await loadLibrary(this.settings.libraryPath)
+    const generation = ++this.loadGeneration
+    const snapshot = await loadLibrary(this.settings.libraryPath)
+    if (generation !== this.loadGeneration) return // a newer load superseded this one
+    this.snapshot = snapshot
     // Drop views that no longer exist (deleted lineups, fewer pages) so hotkeys match the screen.
     this.dispatch({ kind: 'reconcile' })
     this.pushModel()
   }
 
-  async updateSettings(next: Settings): Promise<void> {
+  /** Calls are serialized so overlapping saves cannot interleave. */
+  updateSettings(next: Settings): Promise<void> {
+    const run = this.settingsQueue.then(() => this.applySettings(next))
+    this.settingsQueue = run.catch(() => {})
+    return run
+  }
+
+  private async applySettings(next: Settings): Promise<void> {
     const prev = this.settings
     this.settings = next
     await saveSettings(this.settingsFile, next)
@@ -186,6 +217,7 @@ export class AppController {
       cs2Path: this.cs2Path,
       gsiConfig: this.gsiConfig,
       gsiPort: this.settings.gsi.port,
+      gsiError: this.gsiError,
       restartCs2Needed: this.restartCs2Needed,
       hotkeyFailures: this.hotkeys.failures(),
       panelVisible: this.state.visible
@@ -198,7 +230,9 @@ export class AppController {
   }
 
   private applyPlacement(): void {
-    if (this.overlay) placeOverlay(this.overlay, this.placement())
+    if (!this.overlay) return
+    if (this.overlay.isVisible()) replaceVisible(this.overlay, this.placement())
+    else placeOverlay(this.overlay, this.placement())
   }
 
   private async locate(): Promise<void> {
@@ -220,12 +254,19 @@ export class AppController {
   }
 
   private async startGsi(): Promise<void> {
-    this.gsi = await startGsiServer({
-      port: this.settings.gsi.port,
-      token: this.settings.gsi.token,
-      fallbackToRandomPort: true,
-      onUpdate: (u) => this.onGsi(u)
-    })
+    try {
+      this.gsi = await startGsiServer({
+        port: this.settings.gsi.port,
+        token: this.settings.gsi.token,
+        fallbackToRandomPort: true,
+        onUpdate: (u) => this.onGsi(u)
+      })
+      this.gsiError = null
+    } catch (err) {
+      this.gsiError = err instanceof Error ? err.message : String(err)
+      this.pushStatus()
+      throw err
+    }
     if (this.gsi.port !== this.settings.gsi.port) {
       console.warn(`[gsi] port ${this.settings.gsi.port} in use, using ${this.gsi.port}`)
       const wasInstalled = this.gsiConfig === 'installed'
@@ -240,13 +281,19 @@ export class AppController {
   }
 
   private onGsi(update: GsiUpdate): void {
-    const changed = this.tracker.update(update, Date.now())
+    this.tracker.update(update, Date.now())
+    // Dispatch on every payload; the reducer returns the same state when nothing changed.
+    this.dispatch({ kind: 'game', map: this.tracker.map, side: this.tracker.side })
+    this.refreshGameStatus()
     if (this.restartCs2Needed) {
       this.restartCs2Needed = false
       this.pushStatus()
     }
-    this.refreshGameStatus()
-    if (changed) this.dispatch({ kind: 'game', map: this.tracker.map, side: this.tracker.side })
+  }
+
+  /** Dev/test hook: feeds an update through the same path as a real GSI payload. */
+  simulateGsi(update: GsiUpdate): void {
+    this.onGsi(update)
   }
 
   private refreshGameStatus(): void {

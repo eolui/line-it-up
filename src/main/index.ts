@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, dialog } from 'electron'
 import { randomBytes } from 'crypto'
 import { join } from 'path'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
@@ -16,22 +16,28 @@ if (!app.requestSingleInstanceLock()) {
   let controller: AppController | null = null
   app.on('second-instance', () => controller?.openEditor())
 
-  app.whenReady().then(async () => {
-    electronApp.setAppUserModelId('com.cs2lineups.app')
-    app.on('browser-window-created', (_, w) => optimizer.watchWindowShortcuts(w))
+  app
+    .whenReady()
+    .then(async () => {
+      electronApp.setAppUserModelId('com.cs2lineups.app')
+      app.on('browser-window-created', (_, w) => optimizer.watchWindowShortcuts(w))
 
-    const settingsFile = join(app.getPath('userData'), 'settings.json')
-    const defaults = defaultSettings({
-      documentsDir: app.getPath('documents'),
-      token: randomBytes(16).toString('hex')
+      const settingsFile = join(app.getPath('userData'), 'settings.json')
+      const defaults = defaultSettings({
+        documentsDir: app.getPath('documents'),
+        token: randomBytes(16).toString('hex')
+      })
+      const settings = await loadSettings(settingsFile, defaults)
+      await saveSettings(settingsFile, settings)
+
+      controller = new AppController(settingsFile, settings)
+      await controller.start()
+      maybeRunDevCapture(controller)
     })
-    const settings = await loadSettings(settingsFile, defaults)
-    await saveSettings(settingsFile, settings)
-
-    controller = new AppController(settingsFile, settings)
-    await controller.start()
-    maybeRunDevCapture(controller)
-  })
+    .catch((err) => {
+      dialog.showErrorBox('CS2 Lineups could not start', String(err))
+      app.quit()
+    })
 
   // Keep running in the tray when the editor is closed.
   app.on('window-all-closed', () => {})

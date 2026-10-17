@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { OverlayModel } from '@shared/overlay-model'
+import { overlayText } from '@shared/overlay-text'
 import { UTILITY_LABELS, UTILITY_TYPES } from '@shared/types'
 import { LineupView } from './LineupView'
 import { RadarView } from './RadarView'
@@ -16,29 +17,18 @@ export function OverlayApp(): React.JSX.Element | null {
   }, [])
 
   if (!model) return null
-  const { body, hints } = model
+  const { body } = model
 
-  let right = ''
-  if (model.badge !== 'none') right = BADGE_TEXT[model.badge]
-  else if (body.kind === 'radar' && body.pageCount > 1)
-    right = `page ${body.page + 1} of ${body.pageCount}`
-  else if (body.kind === 'lineup')
-    right = `${body.lineup.spotName} - ${body.index + 1} of ${body.total}`
-
-  let keys = `${hints.cycleType} type - ${hints.toggle} hide`
-  if (body.kind === 'radar') {
-    keys = `${hints.cycleType} type - ${hints.pins} open${body.pageCount > 1 ? ` - ${hints.nextPage} more pins` : ''} - ${hints.toggle} hide`
-  } else if (body.kind === 'lineup') {
-    keys = `${body.total > 1 ? `${hints.nextLineup}/${hints.prevLineup} other lineups - ` : ''}${hints.back} back - ${hints.toggle} hide`
-  }
+  const { context, hints } = overlayText(model)
 
   return (
     <div className="panel" style={{ '--panel-alpha': model.opacity } as React.CSSProperties}>
       <header className="head">
-        <span>
-          {model.mapName ?? 'No map'} - {model.side}
+        <span className="where">
+          {model.mapName ?? 'No map'} {'\u00b7'} {model.side}
         </span>
-        <span className={model.badge !== 'none' ? 'badge' : 'muted'}>{right}</span>
+        {model.badge !== 'none' && <span className="badge">{BADGE_TEXT[model.badge]}</span>}
+        <span className="context muted">{context}</span>
       </header>
       <nav className="types">
         {UTILITY_TYPES.map((t) => (
@@ -52,7 +42,13 @@ export function OverlayApp(): React.JSX.Element | null {
         {body.kind === 'radar' && <RadarView radarUrl={body.radarUrl} pins={body.pins} />}
         {body.kind === 'lineup' && <LineupView lineup={body.lineup} />}
       </main>
-      <footer className="keys">{keys}</footer>
+      <footer className="keys">
+        {hints.map((h) => (
+          <span key={h.label} className="hint">
+            <kbd>{h.key}</kbd> {h.label}
+          </span>
+        ))}
+      </footer>
     </div>
   )
 }

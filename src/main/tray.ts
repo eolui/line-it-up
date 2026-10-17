@@ -1,5 +1,6 @@
 import { Menu, nativeImage, Tray } from 'electron'
-import icon from '../../resources/icon.png?asset'
+import pngIcon from '../../resources/icon.png?asset'
+import icoIcon from '../../build/icon.ico?asset'
 
 export interface TrayActions {
   onOpenEditor: () => void
@@ -7,8 +8,16 @@ export interface TrayActions {
   onQuit: () => void
 }
 
+function trayImage(): Electron.NativeImage {
+  if (process.platform === 'win32') {
+    const ico = nativeImage.createFromPath(icoIcon)
+    if (!ico.isEmpty()) return ico
+  }
+  return nativeImage.createFromPath(pngIcon).resize({ width: 16, height: 16 })
+}
+
 export function createTray(actions: TrayActions): Tray {
-  const tray = new Tray(nativeImage.createFromPath(icon).resize({ width: 16, height: 16 }))
+  const tray = new Tray(trayImage())
   tray.setToolTip('CS2 Lineups')
   tray.setContextMenu(
     Menu.buildFromTemplate([

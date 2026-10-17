@@ -31,6 +31,12 @@ export function EditorApp(): React.JSX.Element {
           <dd>{status.cs2Path ?? 'not found'}</dd>
           <dt>Game data config</dt>
           <dd>{status.gsiConfig}</dd>
+          {status.gsiError && (
+            <>
+              <dt>Game data server</dt>
+              <dd>{status.gsiError}</dd>
+            </>
+          )}
           <dt>Hotkey problems</dt>
           <dd>{status.hotkeyFailures.length ? status.hotkeyFailures.join(', ') : 'none'}</dd>
         </dl>

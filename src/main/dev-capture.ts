@@ -12,14 +12,14 @@ import type { AppController } from './controller'
  */
 export function maybeRunDevCapture(controller: AppController): void {
   const dir = process.env['CS2L_CAPTURE_DIR']
-  if (!dir) return
+  if (!dir || app.isPackaged) return
   setTimeout(async () => {
     try {
       controller.dispatch({ kind: 'setVisible', visible: true })
       const game = process.env['CS2L_CAPTURE_GAME']
       if (game) {
         const [map, side] = game.split(':')
-        controller.dispatch({ kind: 'game', map, side: side === 'CT' ? 'CT' : ('T' as Side) })
+        controller.simulateGsi({ map, side: side === 'CT' ? 'CT' : ('T' as Side) })
       }
       for (const raw of (process.env['CS2L_CAPTURE_ACTIONS'] ?? '').split(',').filter(Boolean)) {
         if ((HOTKEY_ACTIONS as readonly string[]).includes(raw)) {

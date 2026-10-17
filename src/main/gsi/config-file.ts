@@ -48,7 +48,8 @@ export async function gsiConfigStatus(
     return normalize(text) === normalize(gsiConfigText(port, token)) ? 'installed' : 'outdated'
   } catch (err) {
     if (isErrno(err, 'ENOENT')) return 'not-installed'
-    throw err
+    // Unreadable (permissions, a directory in the way): treat as needing a reinstall.
+    return 'outdated'
   }
 }
 

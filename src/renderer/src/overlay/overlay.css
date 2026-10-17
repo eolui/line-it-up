@@ -22,10 +22,23 @@ body,
   color: #e3e8ec;
   font-size: 13px;
 }
+.head,
+.types,
+.keys {
+  flex-shrink: 0;
+}
 .head {
   display: flex;
-  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
   font-weight: 600;
+}
+.context {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .muted {
   color: #8d98a3;
@@ -55,6 +68,7 @@ body,
   flex: 1;
   min-height: 0;
   display: flex;
+  overflow: hidden;
 }
 .message {
   margin: auto;
@@ -65,14 +79,15 @@ body,
 .radar-wrap {
   flex: 1;
   min-height: 0;
+  min-width: 0;
+  container-type: size;
   display: flex;
   justify-content: center;
 }
 .radar {
   position: relative;
-  height: 100%;
-  aspect-ratio: 1;
-  max-width: 100%;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
 }
 .radar img {
   width: 100%;
@@ -82,10 +97,9 @@ body,
 }
 .pin {
   position: absolute;
+  width: 22px;
+  height: 22px;
   transform: translate(-50%, -50%);
-  display: flex;
-  align-items: center;
-  gap: 4px;
   pointer-events: none;
 }
 .pin .num {
@@ -102,12 +116,21 @@ body,
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6);
 }
 .pin .name {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
   font-size: 11px;
   text-shadow: 0 1px 2px #000;
 }
+.pin.label-left .name {
+  left: auto;
+  right: calc(100% + 4px);
+}
 .lineup {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   gap: 8px;
   width: 100%;
   min-height: 0;
@@ -115,19 +138,29 @@ body,
 .title {
   font-size: 15px;
   margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .shots {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+  min-height: 0;
 }
 .shots figure {
   margin: 0;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 .shots img {
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 4px;
   display: block;
   background: #2b3138;
@@ -152,10 +185,23 @@ body,
 .note {
   margin: 0;
   color: #b9c2ca;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
 .keys {
   color: #8d98a3;
   font-size: 11px;
   border-top: 1px solid #2b3138;
   padding-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  white-space: nowrap;
+}
+.keys kbd {
+  font-family: inherit;
+  color: #b9c2ca;
+  font-weight: 600;
 }

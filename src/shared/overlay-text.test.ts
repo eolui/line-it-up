@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest'
+import type { KeyHints, OverlayBody, OverlayModel } from './overlay-model'
+import { overlayText } from './overlay-text'
+
+const hints: KeyHints = {
+  toggle: 'F6',
+  cycleType: 'F7',
+  pins: 'Num 1-9',
+  nextPage: 'Num 0',
+  nextLineup: 'Num +',
+  prevLineup: 'Num -',
+  back: 'Num .'
+}
+
+function model(body: OverlayBody): OverlayModel {
+  return {
+    visible: true,
+    mapName: 'Mirage',
+    side: 'T',
+    type: 'smoke',
+    badge: 'none',
+    opacity: 0.9,
+    hints,
+    body
+  }
+}
+
+const lineup = {
+  title: 't',
+  spotName: 'Window',
+  movement: 'stand' as const,
+  jump: false,
+  click: 'left' as const,
+  note: '',
+  positionUrl: '',
+  aimUrl: ''
+}
+
+describe('overlayText', () => {
+  it('has no context for a message and only type/hide hints', () => {
+    expect(overlayText(model({ kind: 'message', text: 'x' }))).toEqual({
+      context: '',
+      hints: [
+        { key: 'F7', label: 'type' },
+        { key: 'F6', label: 'hide' }
+      ]
+    })
+  })
+
+  it('shows the page and the more-pins hint only with several pages', () => {
+    const one = overlayText(model({ kind: 'radar', radarUrl: '', pins: [], page: 0, pageCount: 1 }))
+    expect(one.context).toBe('')
+    expect(one.hints.map((h) => h.label)).toEqual(['type', 'open', 'hide'])
+    const two = overlayText(model({ kind: 'radar', radarUrl: '', pins: [], page: 1, pageCount: 2 }))
+    expect(two.context).toBe('page 2 of 2')
+    expect(two.hints.map((h) => h.label)).toEqual(['type', 'open', 'more pins', 'hide'])
+  })
+
+  it('shows spot and position for a lineup, with other-lineups hint only for several', () => {
+    const single = overlayText(model({ kind: 'lineup', lineup, index: 0, total: 1 }))
+    expect(single.context).toBe('Window · 1 of 1')
+    expect(single.hints).toEqual([
+      { key: 'Num .', label: 'back' },
+      { key: 'F6', label: 'hide' }
+    ])
+    const many = overlayText(model({ kind: 'lineup', lineup, index: 1, total: 2 }))
+    expect(many.hints[0]).toEqual({ key: 'Num +/Num -', label: 'other lineups' })
+  })
+})

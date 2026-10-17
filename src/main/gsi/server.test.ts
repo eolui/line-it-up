@@ -1,4 +1,4 @@
-import { createServer, type Server } from 'http'
+import { createServer, Server } from 'http'
 import type { AddressInfo } from 'net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GsiUpdate } from './parse'
@@ -68,6 +68,34 @@ describe('startGsiServer', () => {
     ).rejects.toThrow()
     const { server } = await start(taken, true)
     expect(server.port).not.toBe(taken)
+  })
+
+  it('falls back to a free port when the port is not permitted (EACCES)', async () => {
+    const realListen = Server.prototype.listen
+    let denied = false
+    const spy = vi.spyOn(Server.prototype, 'listen').mockImplementation(function (
+      this: Server,
+      ...args: unknown[]
+    ) {
+      if (!denied) {
+        denied = true
+        const err = Object.assign(new Error('listen EACCES'), { code: 'EACCES' })
+        queueMicrotask(() => this.emit('error', err))
+        return this
+      }
+      return (realListen as (...a: unknown[]) => Server).apply(this, args)
+    } as never)
+    try {
+      await expect(
+        startGsiServer({ port: 31982, token: TOKEN, onUpdate: () => {} })
+      ).rejects.toThrow('EACCES')
+      denied = false
+      const { server } = await start(31982, true)
+      expect(denied).toBe(true)
+      expect(server.port).not.toBe(0)
+    } finally {
+      spy.mockRestore()
+    }
   })
 
   it('answers 413 for an oversized body', async () => {

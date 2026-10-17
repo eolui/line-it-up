@@ -1,8 +1,13 @@
-import { app, BrowserWindow, shell } from 'electron'
-import { loadPage, PRELOAD_PATH } from './load-page'
+import { app, BrowserWindow } from 'electron'
+import { loadPage, lockNavigation, PRELOAD_PATH, windowArg } from './load-page'
 
 let quitting = false
 app.on('before-quit', () => {
+  quitting = true
+})
+// Windows logoff/shutdown: without this the hide-on-close handler would block it.
+// (session-end is a Windows-only event missing from some typings.)
+;(app as unknown as { on(e: string, cb: () => void): void }).on('session-end', () => {
   quitting = true
 })
 
@@ -15,7 +20,11 @@ export function createEditorWindow(): BrowserWindow {
     show: false,
     autoHideMenuBar: true,
     title: 'CS2 Lineups',
-    webPreferences: { preload: PRELOAD_PATH, sandbox: false }
+    webPreferences: {
+      preload: PRELOAD_PATH,
+      sandbox: true,
+      additionalArguments: [windowArg('editor')]
+    }
   })
   win.on('close', (e) => {
     if (!quitting) {
@@ -23,10 +32,7 @@ export function createEditorWindow(): BrowserWindow {
       win.hide()
     }
   })
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url)
-    return { action: 'deny' }
-  })
+  lockNavigation(win)
   loadPage(win, 'editor')
   return win
 }

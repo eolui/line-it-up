@@ -19,5 +19,9 @@ const editorApi: EditorApi = {
   onStatus: (cb) => subscribe<AppStatus>(IPC.statusChanged, cb)
 }
 
-contextBridge.exposeInMainWorld('overlayApi', overlayApi)
-contextBridge.exposeInMainWorld('api', editorApi)
+// Each window only gets its own API (see windowArg in main/windows/load-page.ts).
+if (process.argv.includes('--cs2l-window=overlay')) {
+  contextBridge.exposeInMainWorld('overlayApi', overlayApi)
+} else if (process.argv.includes('--cs2l-window=editor')) {
+  contextBridge.exposeInMainWorld('api', editorApi)
+}

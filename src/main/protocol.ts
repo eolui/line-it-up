@@ -11,9 +11,13 @@ export function registerLineupScheme(): void {
 }
 
 export function handleLineupProtocol(getRoot: () => string): void {
-  protocol.handle(LINEUP_SCHEME, (request) => {
+  protocol.handle(LINEUP_SCHEME, async (request) => {
     const file = resolveLineupUrl(getRoot(), request.url)
-    if (!file) return new Response('Not found', { status: 404 })
-    return net.fetch(pathToFileURL(file).toString())
+    if (!file || !/\.(png|jpe?g)$/i.test(file)) return new Response('Not found', { status: 404 })
+    try {
+      return await net.fetch(pathToFileURL(file).toString())
+    } catch {
+      return new Response('Not found', { status: 404 })
+    }
   })
 }

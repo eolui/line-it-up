@@ -13,7 +13,7 @@ export interface GsiServerOptions {
   port: number
   token: string
   onUpdate: (update: GsiUpdate) => void
-  /** When the port is in use, listen on a random free port instead of failing. */
+  /** When the port is in use or not permitted, listen on a random free port instead of failing. */
   fallbackToRandomPort?: boolean
 }
 
@@ -92,8 +92,9 @@ export async function startGsiServer(opts: GsiServerOptions): Promise<GsiServer>
   try {
     port = await listen(server, opts.port)
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== 'EADDRINUSE' || !opts.fallbackToRandomPort)
-      throw err
+    const code = (err as NodeJS.ErrnoException).code
+    // EACCES: Windows reserves some port ranges (Hyper-V, WSL), which fails like a taken port.
+    if ((code !== 'EADDRINUSE' && code !== 'EACCES') || !opts.fallbackToRandomPort) throw err
     port = await listen(server, 0)
   }
 

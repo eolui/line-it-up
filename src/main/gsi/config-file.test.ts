@@ -47,6 +47,12 @@ describe('gsi config status and install', () => {
     expect(await gsiConfigStatus(cs2, 31982, 'tok')).toBe('installed')
   })
 
+  it('reports outdated instead of throwing when the file cannot be read', async () => {
+    const cs2 = await fakeCs2()
+    await mkdir(gsiConfigPath(cs2))
+    expect(await gsiConfigStatus(cs2, 31982, 'tok')).toBe('outdated')
+  })
+
   it('treats an edited file as outdated', async () => {
     const cs2 = await fakeCs2()
     await writeFile(gsiConfigPath(cs2), 'garbage')
