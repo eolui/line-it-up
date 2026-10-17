@@ -1,47 +1,69 @@
-import { useEffect, useState } from 'react'
-import { mapDisplayName } from '@shared/maps'
-import type { AppStatus } from '@shared/status'
+import { useEffect, useRef, useState } from 'react'
+import { StatusPill } from './components/StatusPill'
+import { useLibrary, useSettings, useStatus } from './hooks'
+import { LineupsPage } from './lineups/LineupsPage'
+import { SettingsPage } from './settings/SettingsPage'
+import { SetupPage } from './setup/SetupPage'
 
-const GAME_TEXT = {
-  never: 'No game data yet',
-  live: 'Receiving game data',
-  stale: 'CS2 not sending data'
-} as const
+type Page = 'lineups' | 'setup' | 'settings'
+const PAGES: readonly Page[] = ['lineups', 'setup', 'settings']
+const LABELS: Record<Page, string> = { lineups: 'Lineups', setup: 'Setup', settings: 'Settings' }
+
+function pageFromQuery(): Page | null {
+  const p = new URLSearchParams(window.location.search).get('page')
+  return PAGES.includes(p as Page) ? (p as Page) : null
+}
 
 export function EditorApp(): React.JSX.Element {
-  const [status, setStatus] = useState<AppStatus | null>(null)
+  const status = useStatus()
+  const library = useLibrary()
+  const [settings, saveSettings] = useSettings()
+  const [page, setPage] = useState<Page>(() => pageFromQuery() ?? 'lineups')
+  const routed = useRef(pageFromQuery() !== null)
+
+  const setupNeeded =
+    status !== null &&
+    library !== null &&
+    (status.gsiConfig !== 'installed' ||
+      !Object.values(library.maps).some((m) => m.radarVersion !== null))
 
   useEffect(() => {
-    void window.api.getStatus().then(setStatus)
-    return window.api.onStatus(setStatus)
-  }, [])
+    if (routed.current || status === null || library === null) return
+    routed.current = true
+    if (setupNeeded) setPage('setup')
+  }, [status, library, setupNeeded])
+
+  if (!status || !library || !settings) return <div className="loading">Loading...</div>
 
   return (
-    <main className="placeholder">
-      <h1>CS2 Lineups</h1>
-      {status && (
-        <dl>
-          <dt>Game</dt>
-          <dd>{GAME_TEXT[status.game]}</dd>
-          <dt>Map / side</dt>
-          <dd>
-            {status.map ? mapDisplayName(status.map) : 'none'} - {status.side}
-          </dd>
-          <dt>CS2 folder</dt>
-          <dd>{status.cs2Path ?? 'not found'}</dd>
-          <dt>Game data config</dt>
-          <dd>{status.gsiConfig}</dd>
-          {status.gsiError && (
-            <>
-              <dt>Game data server</dt>
-              <dd>{status.gsiError}</dd>
-            </>
-          )}
-          <dt>Hotkey problems</dt>
-          <dd>{status.hotkeyFailures.length ? status.hotkeyFailures.join(', ') : 'none'}</dd>
-        </dl>
-      )}
-      <p>The lineup editor arrives in the next build.</p>
-    </main>
+    <div className="app">
+      <nav className="sidebar">
+        <div className="brand">CS2 Lineups</div>
+        {PAGES.map((p) => (
+          <button key={p} className={page === p ? 'on' : ''} onClick={() => setPage(p)}>
+            {LABELS[p]}
+            {p === 'setup' && setupNeeded && <span className="attention" />}
+          </button>
+        ))}
+        <div className="spacer" />
+        <StatusPill status={status} />
+      </nav>
+      <main className="main">
+        {page === 'lineups' && (
+          <LineupsPage library={library} status={status} settings={settings} />
+        )}
+        {page === 'setup' && (
+          <SetupPage
+            status={status}
+            settings={settings}
+            saveSettings={saveSettings}
+            library={library}
+          />
+        )}
+        {page === 'settings' && (
+          <SettingsPage status={status} settings={settings} saveSettings={saveSettings} />
+        )}
+      </main>
+    </div>
   )
 }
