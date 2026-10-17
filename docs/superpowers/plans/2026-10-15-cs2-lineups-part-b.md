@@ -851,8 +851,9 @@ export function RadarCanvas(props: Props): React.JSX.Element {
     if (!dragging) return
     const onMove = (e: PointerEvent): void => {
       const rect = box.current?.getBoundingClientRect()
-      if (!rect || !dragRef.current) return
-      dragRef.current = { ...dragRef.current, ...clientToRadar(e.clientX, e.clientY, rect), moved: true }
+      const pos = rect ? clientToRadar(e.clientX, e.clientY, rect) : null
+      if (!pos || !dragRef.current) return
+      dragRef.current = { ...dragRef.current, ...pos, moved: true }
       setDrag(dragRef.current)
     }
     const onUp = (): void => {
@@ -875,7 +876,8 @@ export function RadarCanvas(props: Props): React.JSX.Element {
   const onBoxClick = (e: React.MouseEvent<HTMLDivElement>): void => {
     if (!props.onEmptyClick || !box.current) return
     if ((e.target as HTMLElement).closest('.radar-pin')) return
-    props.onEmptyClick(clientToRadar(e.clientX, e.clientY, box.current.getBoundingClientRect()))
+    const pos = clientToRadar(e.clientX, e.clientY, box.current.getBoundingClientRect())
+    if (pos) props.onEmptyClick(pos)
   }
 
   return (
