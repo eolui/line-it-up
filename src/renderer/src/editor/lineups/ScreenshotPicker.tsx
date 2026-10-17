@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ScreenshotInfo } from '@shared/ipc'
 import { cleanIpcError } from '@shared/ipc-errors'
 import {
@@ -34,17 +34,24 @@ export function ScreenshotPicker({
   screenshotDirs
 }: Props): React.JSX.Element {
   const [recent, setRecent] = useState<ScreenshotInfo[]>([])
-  const [extraThumbs, setExtraThumbs] = useState<Record<string, string>>({})
+  /** Thumbnails of every path ever assigned, so a slot never loses its preview. */
+  const [picked, setPicked] = useState<Record<string, string>>({})
   const [active, setActive] = useState<ShotSlot>('position')
-  const [error, setError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [addError, setAddError] = useState<string | null>(null)
   const [over, setOver] = useState(false)
   const onChangeRef = useRef(onChange)
   const shotsRef = useRef(shots)
+  const existingRef = useRef(existing)
   const autoAssigned = useRef(false)
-  useEffect(() => {
+  useLayoutEffect(() => {
     onChangeRef.current = onChange
     shotsRef.current = shots
+    existingRef.current = existing
   })
+
+  const remember = (entries: Record<string, string>): void =>
+    setPicked((p) => ({ ...p, ...entries }))
 
   const dirsKey = screenshotDirs.join('\n')
   useEffect(() => {
@@ -54,16 +61,22 @@ export function ScreenshotPicker({
         (list) => {
           if (cancelled) return
           setRecent(list)
+          setLoadError(null)
           const untouched = shotsRef.current.position === null && shotsRef.current.aim === null
           if (autoAssign && !autoAssigned.current && list.length > 0 && untouched) {
             autoAssigned.current = true
             const pre = preassignShots(list)
+            const thumbs: Record<string, string> = {}
+            for (const r of list) {
+              if (r.path === pre.position || r.path === pre.aim) thumbs[r.path] = r.thumbUrl
+            }
+            remember(thumbs)
             onChangeRef.current(pre)
             setActive(pre.aim === null ? 'aim' : 'position')
           }
         },
         (err) => {
-          if (!cancelled) setError(cleanIpcError(err))
+          if (!cancelled) setLoadError(cleanIpcError(err))
         }
       )
     }
@@ -76,36 +89,55 @@ export function ScreenshotPicker({
   }, [autoAssign, dirsKey])
 
   const thumbFor = (path: string | null): string | null =>
-    path === null
-      ? null
-      : (recent.find((r) => r.path === path)?.thumbUrl ?? extraThumbs[path] ?? null)
+    path === null ? null : (picked[path] ?? recent.find((r) => r.path === path)?.thumbUrl ?? null)
 
-  const pick = (path: string, slot: ShotSlot): void => {
-    const next = assignShot(shotsRef.current, slot, path)
+  /** Fills `slot`, then moves to the other slot if it has no image yet (new or stored). */
+  const assign = (current: ShotAssignment, slot: ShotSlot, path: string, thumb: string): void => {
+    remember({ [path]: thumb })
+    const next = assignShot(current, slot, path)
     onChange(next)
-    setActive(nextSlot(next, slot))
+    const filled: ShotAssignment = {
+      position: next.position ?? (existing ? existing.position : null),
+      aim: next.aim ?? (existing ? existing.aim : null)
+    }
+    setActive(nextSlot(filled, slot))
   }
 
-  const addFile = async (path: string): Promise<void> => {
-    setError(null)
-    const slot = active
+  const addFile = async (path: string, slot: ShotSlot): Promise<void> => {
+    setAddError(null)
     try {
       const thumb = await window.api.thumbnail(path)
-      setExtraThumbs((t) => ({ ...t, [path]: thumb }))
-      pick(path, slot)
+      assign(shotsRef.current, slot, path, thumb)
     } catch (err) {
-      setError(cleanIpcError(err))
+      setAddError(cleanIpcError(err))
     }
   }
 
   const browse = (): void => {
+    const slot = active
     window.api.pickImage().then(
-      (path) => (path ? addFile(path) : undefined),
-      (err) => setError(cleanIpcError(err))
+      (path) => (path ? addFile(path, slot) : undefined),
+      (err) => setAddError(cleanIpcError(err))
     )
   }
 
+  const dropFile = (file: File | undefined, slot: ShotSlot): void => {
+    if (!file) return
+    let path = ''
+    try {
+      path = window.api.getPathForFile(file)
+    } catch {
+      path = ''
+    }
+    if (path === '') {
+      setAddError('Drag an image file from your computer.')
+      return
+    }
+    void addFile(path, slot)
+  }
+
   const now = Date.now()
+  const error = addError ?? loadError
 
   return (
     <div
@@ -118,19 +150,7 @@ export function ScreenshotPicker({
       onDrop={(e) => {
         e.preventDefault()
         setOver(false)
-        const file = e.dataTransfer.files[0]
-        if (!file) return
-        let path = ''
-        try {
-          path = window.api.getPathForFile(file)
-        } catch {
-          path = ''
-        }
-        if (path === '') {
-          setError('Drag an image file from your computer')
-          return
-        }
-        void addFile(path)
+        dropFile(e.dataTransfer.files[0], active)
       }}
     >
       <div className="slots">
@@ -142,7 +162,16 @@ export function ScreenshotPicker({
               key={slot}
               type="button"
               className={`slot${active === slot ? ' active' : ''}`}
+              aria-pressed={active === slot}
+              aria-label={slot === 'position' ? 'Position slot' : 'Aim slot'}
               onClick={() => setActive(slot)}
+              onDrop={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                setOver(false)
+                setActive(slot)
+                dropFile(e.dataTransfer.files[0], slot)
+              }}
             >
               <span className="slot-title">{SLOT_TITLES[slot]}</span>
               {src ? (
@@ -162,7 +191,11 @@ export function ScreenshotPicker({
           Browse...
         </button>
       </div>
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       {recent.length === 0 ? (
         <p className="empty">
           No CS2 screenshots found. Press F12 in CS2 (the Steam overlay must be on), or drag an
@@ -172,15 +205,18 @@ export function ScreenshotPicker({
         <div className="shot-grid">
           {recent.map((r) => {
             const tag = shots.position === r.path ? 'Position' : shots.aim === r.path ? 'Aim' : null
+            const ago = timeAgo(r.mtimeMs, now)
             return (
               <button
                 key={r.path}
                 type="button"
                 className={`shot${tag ? ' used' : ''}`}
-                onClick={() => pick(r.path, active)}
+                aria-label={`Screenshot, ${ago}`}
+                aria-pressed={tag !== null}
+                onClick={() => assign(shots, active, r.path, r.thumbUrl)}
               >
                 <img src={r.thumbUrl} alt="" />
-                <span className="shot-meta">{tag ?? timeAgo(r.mtimeMs, now)}</span>
+                <span className="shot-meta">{tag ?? ago}</span>
               </button>
             )
           })}

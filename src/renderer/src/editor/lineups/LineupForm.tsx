@@ -33,21 +33,23 @@ interface Props {
 }
 
 function Segmented<T extends string>(props: {
+  label: string
   options: readonly T[]
   value: T
-  label: (v: T) => string
+  optionLabel: (v: T) => string
   onChange: (v: T) => void
 }): React.JSX.Element {
   return (
-    <div className="segmented">
+    <div className="segmented" role="group" aria-label={props.label}>
       {props.options.map((o) => (
         <button
           key={o}
           type="button"
           className={props.value === o ? 'on' : ''}
+          aria-pressed={props.value === o}
           onClick={() => props.onChange(o)}
         >
-          {props.label(o)}
+          {props.optionLabel(o)}
         </button>
       ))}
     </div>
@@ -120,23 +122,31 @@ export function LineupForm({
           </label>
           <div className="field">
             <span>Side</span>
-            <Segmented options={SIDES} value={side} label={(s) => s} onChange={setSide} />
+            <Segmented
+              label="Side"
+              options={SIDES}
+              value={side}
+              optionLabel={(s) => s}
+              onChange={setSide}
+            />
           </div>
           <div className="field">
             <span>Type</span>
             <Segmented
+              label="Type"
               options={UTILITY_TYPES}
               value={type}
-              label={(t) => UTILITY_LABELS[t]}
+              optionLabel={(t) => UTILITY_LABELS[t]}
               onChange={setType}
             />
           </div>
           <div className="field">
             <span>Movement</span>
             <Segmented
+              label="Movement"
               options={MOVEMENTS}
               value={movement}
-              label={(m) => MOVEMENT_LABELS[m]}
+              optionLabel={(m) => MOVEMENT_LABELS[m]}
               onChange={setMovement}
             />
           </div>
@@ -147,9 +157,10 @@ export function LineupForm({
           <div className="field">
             <span>Click</span>
             <Segmented
+              label="Click"
               options={CLICKS}
               value={click}
-              label={(c) => CLICK_LABELS[c]}
+              optionLabel={(c) => CLICK_LABELS[c]}
               onChange={setClick}
             />
           </div>
@@ -188,7 +199,7 @@ export function LineupForm({
       <footer className="form-footer">
         <div>
           {attempted && errors.length > 0 && (
-            <ul className="error">
+            <ul className="error" role="alert">
               {errors.map((e) => (
                 <li key={e}>{e}</li>
               ))}

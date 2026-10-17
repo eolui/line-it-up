@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import type { SpotChoice } from '@shared/ipc'
 import type { Spot } from '@shared/types'
 import { RadarCanvas, type RadarPin } from '../components/RadarCanvas'
@@ -12,6 +13,7 @@ interface Props {
 const NEW_PIN = '__new__'
 
 export function SpotPicker({ radarUrl, spots, value, onChange }: Props): React.JSX.Element {
+  const nameInput = useRef<HTMLInputElement>(null)
   const pins: RadarPin[] = spots.map((s) => ({
     id: s.id,
     label: s.name,
@@ -40,14 +42,16 @@ export function SpotPicker({ radarUrl, spots, value, onChange }: Props): React.J
         onPinClick={(id) => {
           if (id !== NEW_PIN) onChange({ kind: 'existing', id })
         }}
-        onEmptyClick={(pos) =>
+        onEmptyClick={(pos) => {
           onChange({ kind: 'new', name: value?.kind === 'new' ? value.name : '', ...pos })
-        }
+          nameInput.current?.focus()
+        }}
       />
       {value?.kind === 'new' ? (
         <label className="field">
           <span>Name for the new landing spot</span>
           <input
+            ref={nameInput}
             autoFocus
             value={value.name}
             placeholder="For example: Window"
