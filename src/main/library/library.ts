@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'crypto'
 import { mkdir, readdir, readFile, rm, stat } from 'fs/promises'
 import { join, resolve } from 'path'
+import type { SpotChoice } from '@shared/ipc'
 import { isValidMapId, KNOWN_MAP_IDS } from '@shared/maps'
 import { slugify, uniqueSlug } from '@shared/slug'
 import type { Lineup, LibrarySnapshot, LineupRecord, MapData, Problem, Spot } from '@shared/types'
@@ -13,9 +14,6 @@ export interface LineupImages {
   position?: Buffer
   aim?: Buffer
 }
-
-export type SpotChoice =
-  { kind: 'existing'; id: string } | { kind: 'new'; name: string; x: number; y: number }
 
 const LINEUP_FILE = 'lineup.json'
 const SPOTS_FILE = 'spots.json'

@@ -11,6 +11,7 @@ interface Props {
   settings: Settings
   saveSettings: SaveSettings
   library: LibrarySnapshot
+  onOpenSettings: () => void
 }
 
 const GSI_TEXT: Record<AppStatus['gsiConfig'], string> = {
@@ -26,7 +27,13 @@ const GAME_TEXT: Record<AppStatus['game'], string> = {
   stale: 'CS2 stopped sending data.'
 }
 
-export function SetupPage({ status, settings, saveSettings, library }: Props): React.JSX.Element {
+export function SetupPage({
+  status,
+  settings,
+  saveSettings,
+  library,
+  onOpenSettings
+}: Props): React.JSX.Element {
   const [folderError, setFolderError] = useState<string | null>(null)
   const [installError, setInstallError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -158,7 +165,17 @@ export function SetupPage({ status, settings, saveSettings, library }: Props): R
       </section>
 
       <section className="card">
-        <h2>4. Tips</h2>
+        <h2>4. Panel</h2>
+        <p>
+          In Settings, choose the panel mode (overlay on top of the game, or always visible on a
+          second monitor), then its display, corner, size and opacity. In overlay mode, Settings can
+          show the panel for 5 seconds so you can check where it appears.
+        </p>
+        <button onClick={onOpenSettings}>Open Settings</button>
+      </section>
+
+      <section className="card">
+        <h2>5. Tips</h2>
         <ul>
           <li>
             If the panel does not show over the game, set CS2's display mode to Fullscreen Windowed.
@@ -169,7 +186,10 @@ export function SetupPage({ status, settings, saveSettings, library }: Props): R
           </li>
           <li>Numpad hotkeys only work with Num Lock on.</li>
           <li>Choose hotkeys that are not bound in CS2 (for example numpad buy binds).</li>
-          <li>Closing this window keeps the app running in the tray. Quit from the tray icon.</li>
+          <li>
+            Closing this window keeps the app running in the tray. To quit, right-click the tray
+            icon and choose Quit CS2 Lineups.
+          </li>
         </ul>
       </section>
     </section>

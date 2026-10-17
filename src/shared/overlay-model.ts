@@ -118,7 +118,7 @@ function buildBody(state: OverlayState, snapshot: LibrarySnapshot): OverlayBody 
   if (all.length === 0) {
     return {
       kind: 'message',
-      text: `No lineups for ${name} - ${state.side} - ${UTILITY_LABELS[state.type]}`
+      text: `No lineups for ${name} \u00b7 ${state.side} \u00b7 ${UTILITY_LABELS[state.type]}`
     }
   }
   const pages = pageCount(all.length)

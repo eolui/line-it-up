@@ -115,7 +115,7 @@ export class AppController {
     watchDisplayChanges(this.overlay, () => this.placement())
     this.hotkeys.check(this.settings.hotkeys)
     this.applyHotkeys()
-    const capturePage = process.env['CS2L_CAPTURE_EDITOR_PAGE']
+    const capturePage = app.isPackaged ? undefined : process.env['CS2L_CAPTURE_EDITOR_PAGE']
     this.editor = createEditorWindow(capturePage ? { page: capturePage } : {})
     this.editor.once('ready-to-show', () => this.editor?.show())
     // Resume hotkeys if the editor loses focus while capturing a new one.

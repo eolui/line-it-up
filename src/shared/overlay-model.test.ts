@@ -37,7 +37,7 @@ describe('buildOverlayModel', () => {
 
   it('reports no lineups for the side and type', () => {
     const m = buildOverlayModel(onMirage({ type: 'he' }), snap, 'live', prefs)
-    expect(m.body).toEqual({ kind: 'message', text: 'No lineups for Mirage - T - HE' })
+    expect(m.body).toEqual({ kind: 'message', text: 'No lineups for Mirage \u00b7 T \u00b7 HE' })
   })
 
   it('builds the radar view with numbered pins', () => {

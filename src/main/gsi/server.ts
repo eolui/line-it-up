@@ -3,6 +3,7 @@ import type { AddressInfo } from 'net'
 import { parseGsiPayload, type GsiUpdate } from './parse'
 
 const MAX_BODY_BYTES = 1_000_000
+const LOG_INTERVAL_MS = 60_000
 
 export interface GsiServer {
   port: number
@@ -15,6 +16,21 @@ export interface GsiServerOptions {
   onUpdate: (update: GsiUpdate) => void
   /** When the port is in use or not permitted, listen on a random free port instead of failing. */
   fallbackToRandomPort?: boolean
+}
+
+/** Wraps `log` so it prints at most once per `intervalMs`; calls in between are dropped. */
+export function rateLimited<A extends unknown[]>(
+  log: (...args: A) => void,
+  intervalMs: number,
+  now: () => number = Date.now
+): (...args: A) => void {
+  let last = -Infinity
+  return (...args) => {
+    const t = now()
+    if (t - last < intervalMs) return
+    last = t
+    log(...args)
+  }
 }
 
 function listen(server: Server, port: number): Promise<number> {
@@ -34,6 +50,16 @@ function listen(server: Server, port: number): Promise<number> {
 }
 
 export async function startGsiServer(opts: GsiServerOptions): Promise<GsiServer> {
+  // CS2 resends on every change and heartbeat, so a bad config would otherwise flood the log.
+  const warnMalformed = rateLimited(
+    (err: unknown) =>
+      console.warn('[gsi] ignored a malformed payload:', err instanceof Error ? err.message : err),
+    LOG_INTERVAL_MS
+  )
+  const warnBadToken = rateLimited(
+    () => console.warn('[gsi] ignored payload with a bad or missing token'),
+    LOG_INTERVAL_MS
+  )
   const server = createServer((req, res) => {
     if (req.method !== 'POST' || req.url !== '/gsi') {
       res.writeHead(404).end()
@@ -75,13 +101,14 @@ export async function startGsiServer(opts: GsiServerOptions): Promise<GsiServer>
       let body: unknown
       try {
         body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-      } catch {
+      } catch (err) {
+        warnMalformed(err)
         res.writeHead(400).end()
         return
       }
       const update = parseGsiPayload(body, opts.token)
       if (!update) {
-        console.warn('[gsi] ignored payload with a bad or missing token')
+        warnBadToken()
         res.writeHead(401).end()
         return
       }

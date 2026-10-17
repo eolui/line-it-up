@@ -2,7 +2,7 @@ import { createServer, Server } from 'http'
 import type { AddressInfo } from 'net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GsiUpdate } from './parse'
-import { startGsiServer, type GsiServer } from './server'
+import { rateLimited, startGsiServer, type GsiServer } from './server'
 
 const TOKEN = 'tok'
 const ME = '1'
@@ -98,6 +98,19 @@ describe('startGsiServer', () => {
     }
   })
 
+  it('logs malformed payloads at most once a minute', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const { server } = await start()
+      expect((await post(server.port, '{not json')).status).toBe(400)
+      expect((await post(server.port, '{"also": not json')).status).toBe(400)
+      const malformed = warn.mock.calls.filter((c) => String(c[0]).includes('malformed'))
+      expect(malformed).toHaveLength(1)
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   it('answers 413 for an oversized body', async () => {
     const { server, updates } = await start()
     const res = await post(server.port, 'x'.repeat(1_000_001))
@@ -119,5 +132,23 @@ describe('startGsiServer', () => {
     expect((await post(server.port, valid)).status).toBe(200)
     expect(errSpy).toHaveBeenCalled()
     errSpy.mockRestore()
+  })
+})
+
+describe('rateLimited', () => {
+  it('drops calls within the interval and logs again after it', () => {
+    let t = 1_000
+    const seen: string[] = []
+    const log = rateLimited(
+      (m: string) => seen.push(m),
+      60_000,
+      () => t
+    )
+    log('a')
+    t += 59_999
+    log('b')
+    t += 1
+    log('c')
+    expect(seen).toEqual(['a', 'c'])
   })
 })

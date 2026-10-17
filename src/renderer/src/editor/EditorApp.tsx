@@ -58,6 +58,7 @@ export function EditorApp(): React.JSX.Element {
             settings={settings}
             saveSettings={saveSettings}
             library={library}
+            onOpenSettings={() => setPage('settings')}
           />
         )}
         {page === 'settings' && (

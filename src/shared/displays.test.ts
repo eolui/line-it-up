@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { displayPositionNames, type DisplayInfo } from './displays'
 
-const d = (id: number, x: number, y: number): DisplayInfo => ({
+const d = (id: number, x: number, y: number, label = `D${id}`): DisplayInfo => ({
   id,
-  label: `D${id}`,
+  label,
   width: 1920,
   height: 1080,
   scaleFactor: 1,
@@ -30,8 +30,20 @@ describe('displayPositionNames', () => {
     expect(n.get(1)).toBe('Bottom')
     expect(n.get(2)).toBe('Top')
   })
-  it('falls back to numbers for four displays', () => {
+  it('names nothing for four displays with distinct labels', () => {
     const n = displayPositionNames([d(1, 0, 0), d(2, 1, 0), d(3, 2, 0), d(4, 3, 0)])
-    expect(n.get(4)).toBe('Display 4')
+    expect(n.size).toBe(0)
+  })
+  it('numbers only the displays that share a label when there are four or more', () => {
+    const n = displayPositionNames([
+      d(1, 0, 0, 'DELL U2415'),
+      d(2, 3, 0, 'DELL U2415'),
+      d(3, 1, 0),
+      d(4, 2, 0)
+    ])
+    expect([...n.entries()].sort()).toEqual([
+      [1, 'Display 1'],
+      [2, 'Display 4']
+    ])
   })
 })

@@ -133,6 +133,9 @@ code {
 .status-pill .dot.stale {
   background: var(--warn);
 }
+.status-pill .warn {
+  color: #8a6410;
+}
 .main {
   flex: 1;
   overflow: auto;
@@ -565,6 +568,10 @@ table.hotkeys td {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+}
+/* The status line stays in the page (a live region) but takes no room while empty. */
+.hotkey > [role]:empty {
+  position: absolute;
 }
 .key {
   min-width: 150px;

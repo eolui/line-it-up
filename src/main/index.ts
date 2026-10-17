@@ -1,4 +1,4 @@
-import { app, dialog } from 'electron'
+import { app, dialog, Menu } from 'electron'
 import { randomBytes } from 'crypto'
 import { join } from 'path'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
@@ -9,6 +9,9 @@ import { defaultSettings, loadSettings, saveSettings } from './settings'
 
 app.setPath('userData', join(app.getPath('appData'), 'cs2-lineups'))
 registerLineupScheme()
+// No File/Edit/View menu (Alt would reveal reload and dev tools). macOS keeps the default menu,
+// which provides copy and paste there.
+if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()

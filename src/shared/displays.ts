@@ -22,7 +22,10 @@ const STACK_NAMES: Record<number, string[]> = {
   3: ['Top', 'Middle', 'Bottom']
 }
 
-/** Position names ("Left", "Right", "Top", ...) by display id; empty for a single display. */
+/**
+ * Position names ("Left", "Right", "Top", ...) by display id, for two or three displays. With
+ * four or more, labels stand alone; only displays sharing a label get a number ("Display 2").
+ */
 export function displayPositionNames(displays: readonly DisplayInfo[]): Map<number, string> {
   const names = new Map<number, string>()
   if (displays.length < 2) return names
@@ -35,6 +38,11 @@ export function displayPositionNames(displays: readonly DisplayInfo[]): Map<numb
     stacked ? a.y - b.y || a.x - b.x : a.x - b.x || a.y - b.y
   )
   const list = (stacked ? STACK_NAMES : AXIS_NAMES)[displays.length]
-  sorted.forEach((d, i) => names.set(d.id, list ? list[i] : `Display ${i + 1}`))
+  const shared = (d: DisplayInfo): boolean =>
+    displays.some((o) => o.id !== d.id && o.label === d.label)
+  sorted.forEach((d, i) => {
+    if (list) names.set(d.id, list[i])
+    else if (shared(d)) names.set(d.id, `Display ${i + 1}`)
+  })
   return names
 }

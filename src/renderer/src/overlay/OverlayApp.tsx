@@ -54,7 +54,7 @@ export function OverlayApp(): React.JSX.Element | null {
       </main>
       <footer className="keys">
         {hints.map((h) => (
-          <span key={h.label} className="hint">
+          <span key={h.label}>
             <kbd>{h.key}</kbd> {h.label}
           </span>
         ))}

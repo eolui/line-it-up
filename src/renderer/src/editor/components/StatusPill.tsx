@@ -16,6 +16,7 @@ export function StatusPill({ status }: { status: AppStatus }): React.JSX.Element
         <div className="muted">
           {status.map ? mapDisplayName(status.map) : 'No map'} - {status.side}
         </div>
+        {status.restartCs2Needed && <div className="warn">Restart CS2 to finish setup</div>}
         {status.gsiError && <div className="error">{status.gsiError}</div>}
       </div>
     </div>

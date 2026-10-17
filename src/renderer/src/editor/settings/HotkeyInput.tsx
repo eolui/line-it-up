@@ -75,15 +75,14 @@ export function HotkeyInput({
       >
         {capturing ? 'Press a key...' : shown}
       </button>
-      {status && (
-        <span
-          id={statusId}
-          className={capturing && !hint ? 'muted' : 'error'}
-          role={error && status === error ? 'alert' : 'status'}
-        >
-          {status}
-        </span>
-      )}
+      {/* Always rendered so screen readers announce changes to it. */}
+      <span
+        id={statusId}
+        className={capturing && !hint ? 'muted' : 'error'}
+        role={error && status === error ? 'alert' : 'status'}
+      >
+        {status}
+      </span>
       {warning && (
         <span id={warningId} className="warn">
           {warning}
