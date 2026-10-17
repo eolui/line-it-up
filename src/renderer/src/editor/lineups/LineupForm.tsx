@@ -1,23 +1,208 @@
-import type { LineupRecord, MapData, Side, UtilityType } from '@shared/types'
+import { useState } from 'react'
+import type { SpotChoice } from '@shared/ipc'
+import { cleanIpcError } from '@shared/ipc-errors'
+import { lineupFormErrors } from '@shared/lineup-form'
+import { mapDisplayName } from '@shared/maps'
+import { EMPTY_SHOTS, type ShotAssignment } from '@shared/screenshot-assign'
+import {
+  CLICK_LABELS,
+  CLICKS,
+  MOVEMENT_LABELS,
+  MOVEMENTS,
+  SIDES,
+  UTILITY_LABELS,
+  UTILITY_TYPES,
+  type Click,
+  type LineupRecord,
+  type MapData,
+  type Movement,
+  type Side,
+  type UtilityType
+} from '@shared/types'
+import { lineupImageUrl, radarUrl } from '@shared/urls'
+import { ScreenshotPicker } from './ScreenshotPicker'
+import { SpotPicker } from './SpotPicker'
 
 interface Props {
   map: string
   data: MapData
   lineup: LineupRecord | null
   defaults: { side: Side; type: UtilityType }
+  screenshotDirs: string[]
   onDone: () => void
 }
 
-export function LineupForm(props: Props): React.JSX.Element {
+function Segmented<T extends string>(props: {
+  options: readonly T[]
+  value: T
+  label: (v: T) => string
+  onChange: (v: T) => void
+}): React.JSX.Element {
+  return (
+    <div className="segmented">
+      {props.options.map((o) => (
+        <button
+          key={o}
+          type="button"
+          className={props.value === o ? 'on' : ''}
+          onClick={() => props.onChange(o)}
+        >
+          {props.label(o)}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function LineupForm({
+  map,
+  data,
+  lineup,
+  defaults,
+  screenshotDirs,
+  onDone
+}: Props): React.JSX.Element {
+  const [title, setTitle] = useState(lineup?.title ?? '')
+  const [side, setSide] = useState<Side>(lineup?.side ?? defaults.side)
+  const [type, setType] = useState<UtilityType>(lineup?.type ?? defaults.type)
+  const [movement, setMovement] = useState<Movement>(lineup?.movement ?? 'stand')
+  const [jump, setJump] = useState(lineup?.jump ?? false)
+  const [click, setClick] = useState<Click>(lineup?.click ?? 'left')
+  const [note, setNote] = useState(lineup?.note ?? '')
+  const [spot, setSpot] = useState<SpotChoice | null>(
+    lineup ? { kind: 'existing', id: lineup.spotId } : null
+  )
+  const [shots, setShots] = useState<ShotAssignment>(EMPTY_SHOTS)
+  const [attempted, setAttempted] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const errors = lineupFormErrors({ title, spot, shots, isNew: lineup === null })
+
+  const save = async (): Promise<void> => {
+    setAttempted(true)
+    if (errors.length > 0 || !spot) return
+    setSaving(true)
+    setError(null)
+    try {
+      await window.api.saveLineup({
+        map,
+        id: lineup?.id,
+        lineup: { title: title.trim(), side, type, movement, jump, click, note: note.trim() },
+        spot: spot.kind === 'new' ? { ...spot, name: spot.name.trim() } : spot,
+        positionPath: shots.position ?? undefined,
+        aimPath: shots.aim ?? undefined
+      })
+      onDone()
+    } catch (err) {
+      setError(cleanIpcError(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <section className="page">
-      <h1>{props.lineup ? 'Edit lineup' : 'Add lineup'}</h1>
-      <p>Coming in the next task.</p>
-      <div>
-        <button type="button" onClick={props.onDone}>
+      <header className="page-head">
+        <h1>
+          {lineup ? 'Edit lineup' : 'Add lineup'} - {mapDisplayName(map)}
+        </h1>
+      </header>
+      <div className="form-grid">
+        <div className="card form-fields">
+          <label className="field">
+            <span>Title</span>
+            <input
+              value={title}
+              placeholder="For example: Window from T spawn"
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
+          <div className="field">
+            <span>Side</span>
+            <Segmented options={SIDES} value={side} label={(s) => s} onChange={setSide} />
+          </div>
+          <div className="field">
+            <span>Type</span>
+            <Segmented
+              options={UTILITY_TYPES}
+              value={type}
+              label={(t) => UTILITY_LABELS[t]}
+              onChange={setType}
+            />
+          </div>
+          <div className="field">
+            <span>Movement</span>
+            <Segmented
+              options={MOVEMENTS}
+              value={movement}
+              label={(m) => MOVEMENT_LABELS[m]}
+              onChange={setMovement}
+            />
+          </div>
+          <label className="check">
+            <input type="checkbox" checked={jump} onChange={(e) => setJump(e.target.checked)} />
+            Jump throw
+          </label>
+          <div className="field">
+            <span>Click</span>
+            <Segmented
+              options={CLICKS}
+              value={click}
+              label={(c) => CLICK_LABELS[c]}
+              onChange={setClick}
+            />
+          </div>
+          <label className="field">
+            <span>Note (optional)</span>
+            <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+          </label>
+        </div>
+        <div className="card">
+          <h2>Screenshots</h2>
+          <ScreenshotPicker
+            shots={shots}
+            onChange={setShots}
+            existing={
+              lineup
+                ? {
+                    position: lineupImageUrl(lineup, 'position.jpg'),
+                    aim: lineupImageUrl(lineup, 'aim.jpg')
+                  }
+                : null
+            }
+            autoAssign={lineup === null}
+            screenshotDirs={screenshotDirs}
+          />
+        </div>
+        <div className="card">
+          <h2>Landing spot</h2>
+          <SpotPicker
+            radarUrl={radarUrl(map, data.radarVersion ?? 0)}
+            spots={data.spots}
+            value={spot}
+            onChange={setSpot}
+          />
+        </div>
+      </div>
+      <footer className="form-footer">
+        <div>
+          {attempted && errors.length > 0 && (
+            <ul className="error">
+              {errors.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+          )}
+          {error && <p className="error">{error}</p>}
+        </div>
+        <button type="button" onClick={onDone}>
           Cancel
         </button>
-      </div>
+        <button type="button" className="primary" disabled={saving} onClick={() => void save()}>
+          {saving ? 'Saving...' : 'Save lineup'}
+        </button>
+      </footer>
     </section>
   )
 }

@@ -334,3 +334,136 @@ td.actions > * {
 .radar-pin.pending .pin-dot {
   background: #ffb020;
 }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(300px, 1.2fr) minmax(300px, 1.2fr);
+  gap: 16px;
+  align-items: start;
+}
+.form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.field > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.form-footer {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+.form-footer > div {
+  flex: 1;
+}
+.form-footer ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.shot-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 8px;
+}
+.shot-picker.over {
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+}
+.slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  text-align: left;
+}
+.slot.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.slot-title {
+  font-size: 12px;
+  color: var(--muted);
+}
+.slot img,
+.slot-empty {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1c2127;
+  color: var(--muted);
+  font-size: 12px;
+}
+.shot-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 6px;
+  max-height: 320px;
+  overflow: auto;
+}
+.shot {
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.shot img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 3px;
+  display: block;
+}
+.shot.used {
+  border-color: var(--accent);
+}
+.shot-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+.spot-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.slot-empty {
+  background: #e6eaee;
+}
+.form-fields .segmented {
+  display: flex;
+}
+.form-fields .segmented button {
+  flex: 1 1 auto;
+  padding-left: 8px;
+  padding-right: 8px;
+  white-space: nowrap;
+}

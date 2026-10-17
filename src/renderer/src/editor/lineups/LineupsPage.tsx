@@ -85,6 +85,7 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
         data={data}
         lineup={editing}
         defaults={{ side: fallbackSide, type: type === 'all' ? 'smoke' : type }}
+        screenshotDirs={status.screenshotDirs}
         onDone={() => setMode({ kind: 'list' })}
       />
     )
