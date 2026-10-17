@@ -20,3 +20,7 @@ export function toPngBuffer(path: string): Buffer {
 export function thumbnailDataUrl(path: string, width = 320): string {
   return load(path).resize({ width, quality: 'good' }).toDataURL()
 }
+
+export function imageSize(path: string): { width: number; height: number } {
+  return load(path).getSize()
+}

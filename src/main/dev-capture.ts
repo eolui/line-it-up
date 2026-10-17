@@ -9,6 +9,7 @@ import type { AppController } from './controller'
  * CS2L_CAPTURE_DIR=<dir>          enable; writes overlay.png and editor.png there, then quits
  * CS2L_CAPTURE_GAME=de_mirage:T   optional fake game state
  * CS2L_CAPTURE_ACTIONS=pin2,nextLineup   optional hotkey actions to run before capturing
+ * CS2L_CAPTURE_EDITOR_PAGE=lineups|setup|settings   optional editor page to open (read by the controller)
  */
 export function maybeRunDevCapture(controller: AppController): void {
   const dir = process.env['CS2L_CAPTURE_DIR']

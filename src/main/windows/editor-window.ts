@@ -6,7 +6,7 @@ app.on('before-quit', () => {
   quitting = true
 })
 
-export function createEditorWindow(): BrowserWindow {
+export function createEditorWindow(query: Record<string, string> = {}): BrowserWindow {
   const win = new BrowserWindow({
     width: 1180,
     height: 800,
@@ -32,6 +32,6 @@ export function createEditorWindow(): BrowserWindow {
     }
   })
   lockNavigation(win)
-  loadPage(win, 'editor')
+  loadPage(win, 'editor', query)
   return win
 }

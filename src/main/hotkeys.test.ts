@@ -153,6 +153,18 @@ describe('HotkeyManager', () => {
     expect(mgr.failures()).toEqual([])
   })
 
+  it('releaseAll() unregisters everything but keeps failures', () => {
+    const { reg, mgr } = setup()
+    reg.ownedByOthers.add('num5')
+    mgr.apply(DEFAULT_HOTKEYS, true)
+    expect(reg.active.size).toBeGreaterThan(0)
+    mgr.releaseAll()
+    expect(reg.active.size).toBe(0)
+    expect(mgr.failures()).toEqual(['pin5'])
+    mgr.apply(DEFAULT_HOTKEYS, true)
+    expect(reg.active.size).toBe(HOTKEY_ACTIONS.length - 1)
+  })
+
   it('dispose() clears failures', () => {
     const { reg, mgr } = setup()
     reg.ownedByOthers.add('num5')

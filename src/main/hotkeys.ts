@@ -116,6 +116,12 @@ export class HotkeyManager {
     return HOTKEY_ACTIONS.filter((a) => this.failed.has(a))
   }
 
+  /** Unregisters every key but keeps failure state (used while the editor captures a key). */
+  releaseAll(): void {
+    for (const { accelerator } of this.registered.values()) this.tryUnregister(accelerator)
+    this.registered.clear()
+  }
+
   dispose(): void {
     for (const { accelerator } of this.registered.values()) this.tryUnregister(accelerator)
     this.registered.clear()

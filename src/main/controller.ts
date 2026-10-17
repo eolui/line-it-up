@@ -1,6 +1,7 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, type Tray } from 'electron'
 import { hotkeyToEvent } from '@shared/hotkeys'
 import { IPC } from '@shared/ipc'
+import { isValidMapId } from '@shared/maps'
 import { buildOverlayModel } from '@shared/overlay-model'
 import {
   initialOverlayState,
@@ -10,11 +11,12 @@ import {
 } from '@shared/overlay-state'
 import type { Settings } from '@shared/settings'
 import type { AppStatus, GameStatus, GsiConfigStatus } from '@shared/status'
-import { EMPTY_SNAPSHOT, type LibrarySnapshot } from '@shared/types'
+import { EMPTY_SNAPSHOT, type LibrarySnapshot, type Side } from '@shared/types'
 import { gsiConfigStatus, installGsiConfig } from './gsi/config-file'
 import type { GsiUpdate } from './gsi/parse'
 import { startGsiServer, type GsiServer } from './gsi/server'
 import { GameTracker } from './gsi/tracker'
+import { registerEditorIpc } from './editor-ipc'
 import { HotkeyManager, type ShortcutRegistrar } from './hotkeys'
 import { loadLibrary } from './library/library'
 import { findCs2Path, findSteamPath, findSteamScreenshotDirs } from './locator/locate'
@@ -67,6 +69,9 @@ export class AppController {
   private loadGeneration = 0
   private settingsQueue: Promise<void> = Promise.resolve()
   private refreshTimer: ReturnType<typeof setInterval> | null = null
+  private hotkeysSuspended = false
+  private previewTimer: ReturnType<typeof setTimeout> | null = null
+  private previewRestoreHidden = false
 
   constructor(
     private readonly settingsFile: string,
@@ -102,15 +107,19 @@ export class AppController {
     handleLineupProtocol(() => this.settings.libraryPath)
     ipcMain.on(IPC.overlayReady, () => this.pushModel())
     ipcMain.handle(IPC.statusGet, () => this.status())
+    registerEditorIpc(this)
 
     // Synchronous setup first, so the tray and editor exist even if a later step fails.
     this.overlay = createOverlayWindow('overlay')
     this.applyPlacement()
     watchDisplayChanges(this.overlay, () => this.placement())
     this.hotkeys.check(this.settings.hotkeys)
-    this.hotkeys.apply(this.settings.hotkeys, this.state.visible)
-    this.editor = createEditorWindow()
+    this.applyHotkeys()
+    const capturePage = process.env['CS2L_CAPTURE_EDITOR_PAGE']
+    this.editor = createEditorWindow(capturePage ? { page: capturePage } : {})
     this.editor.once('ready-to-show', () => this.editor?.show())
+    // Resume hotkeys if the editor loses focus while capturing a new one.
+    this.editor.on('blur', () => this.setHotkeysSuspended(false))
     this.tray = createTray({
       onOpenEditor: () => this.openEditor(),
       onTogglePanel: () => this.dispatch({ kind: 'toggle' }),
@@ -147,11 +156,17 @@ export class AppController {
   }
 
   dispatch(event: OverlayEvent): void {
+    if (event.kind === 'toggle' && this.previewTimer) {
+      // The user's own toggle wins over a pending panel preview.
+      clearTimeout(this.previewTimer)
+      this.previewTimer = null
+      this.previewRestoreHidden = false
+    }
     const prev = this.state
     this.state = reduceOverlay(prev, event, this.snapshot)
     if (prev === this.state) return
     if (prev.visible !== this.state.visible) {
-      this.hotkeys.apply(this.settings.hotkeys, this.state.visible)
+      this.applyHotkeys()
       if (this.overlay) {
         if (this.state.visible) showOverlay(this.overlay, this.placement())
         else this.overlay.hide()
@@ -175,6 +190,7 @@ export class AppController {
     // Drop views that no longer exist (deleted lineups, fewer pages) so hotkeys match the screen.
     this.dispatch({ kind: 'reconcile' })
     this.pushModel()
+    this.pushLibrary()
   }
 
   /** Calls are serialized so overlapping saves cannot interleave. */
@@ -197,9 +213,10 @@ export class AppController {
     }
     this.applyPlacement()
     this.hotkeys.check(next.hotkeys)
-    this.hotkeys.apply(next.hotkeys, this.state.visible)
+    this.applyHotkeys()
     this.pushModel()
     this.pushStatus()
+    this.pushSettings()
   }
 
   async installGsiConfig(): Promise<void> {
@@ -217,6 +234,7 @@ export class AppController {
       side: this.state.side,
       steamPath: this.steamPath,
       cs2Path: this.cs2Path,
+      screenshotDirs: this.screenshotDirs,
       gsiConfig: this.gsiConfig,
       gsiPort: this.settings.gsi.port,
       gsiError: this.gsiError,
@@ -280,6 +298,7 @@ export class AppController {
           this.restartCs2Needed = true
         }
       } finally {
+        this.pushSettings()
         await this.refreshGsiConfig()
       }
     }
@@ -321,6 +340,52 @@ export class AppController {
   pushStatus(): void {
     if (!this.editor || this.editor.isDestroyed()) return
     this.editor.webContents.send(IPC.statusChanged, this.status())
+  }
+
+  private pushLibrary(): void {
+    if (!this.editor || this.editor.isDestroyed()) return
+    this.editor.webContents.send(IPC.libraryChanged, this.snapshot)
+  }
+
+  private pushSettings(): void {
+    if (!this.editor || this.editor.isDestroyed()) return
+    this.editor.webContents.send(IPC.settingsChanged, this.settings)
+  }
+
+  private applyHotkeys(): void {
+    if (!this.hotkeysSuspended) this.hotkeys.apply(this.settings.hotkeys, this.state.visible)
+  }
+
+  async setFallback(map: string, side: Side): Promise<void> {
+    if (!isValidMapId(map)) throw new Error(`Invalid map id: ${map}`)
+    await this.updateSettings({ ...this.settings, fallback: { map, side } })
+    if (this.gameStatus !== 'live') this.dispatch({ kind: 'game', map, side })
+  }
+
+  /** While the editor captures a new hotkey, release all global shortcuts so the key reaches it. */
+  setHotkeysSuspended(suspended: boolean): void {
+    if (this.hotkeysSuspended === suspended) return
+    this.hotkeysSuspended = suspended
+    if (suspended) {
+      this.hotkeys.releaseAll()
+    } else {
+      this.hotkeys.check(this.settings.hotkeys)
+      this.applyHotkeys()
+      this.pushStatus()
+    }
+  }
+
+  /** Shows the panel for 5 seconds so placement can be checked. */
+  previewPanel(): void {
+    if (this.previewTimer) clearTimeout(this.previewTimer)
+    const restoreHidden = !this.state.visible || this.previewRestoreHidden
+    this.previewRestoreHidden = restoreHidden
+    if (!this.state.visible) this.dispatch({ kind: 'setVisible', visible: true })
+    this.previewTimer = setTimeout(() => {
+      this.previewTimer = null
+      this.previewRestoreHidden = false
+      if (restoreHidden) this.dispatch({ kind: 'setVisible', visible: false })
+    }, 5000)
   }
 
   /** Test/dev hook used by dev-capture. */

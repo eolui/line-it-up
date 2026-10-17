@@ -11,6 +11,8 @@ export interface AppStatus {
   side: Side
   steamPath: string | null
   cs2Path: string | null
+  /** CS2 screenshot folders found in the Steam install. */
+  screenshotDirs: string[]
   gsiConfig: GsiConfigStatus
   gsiPort: number
   gsiError: string | null
