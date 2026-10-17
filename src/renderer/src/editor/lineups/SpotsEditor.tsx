@@ -21,6 +21,9 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
   const latestRef = useRef(data.spots)
   const pending = useRef(0)
   const addingRef = useRef(false)
+  const batchFailed = useRef(false)
+  const [addingId, setAddingId] = useState<string | null>(null)
+  const [hint, setHint] = useState<string | null>(null)
 
   useEffect(() => {
     latestRef.current = data.spots
@@ -37,6 +40,9 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
     return counts
   }, [data.lineups])
 
+  // Saves build on the optimistic list (spotsRef), so each one carries every earlier unsettled
+  // edit. If main refuses one (it only does when the renderer's usage counts are stale), an
+  // overlapping edit in the same batch is refused with it and the screen falls back to disk.
   const persist = async (change: (prev: Spot[]) => Spot[]): Promise<boolean> => {
     const next = change(spotsRef.current)
     spotsRef.current = next
@@ -47,14 +53,20 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
       setError(null)
       return true
     } catch (err) {
+      batchFailed.current = true
       setError(cleanIpcError(err))
       return false
     } finally {
       pending.current -= 1
       if (pending.current === 0) {
-        // Main reloads and pushes before replying, so this is the on-disk state.
-        spotsRef.current = latestRef.current
-        setSpots(latestRef.current)
+        // When every save succeeded the optimistic list is exactly what main wrote, and the
+        // reply can land before React renders main's push, so keep it. After a failure, fall
+        // back to the last list main pushed (it reloads and pushes before replying).
+        if (batchFailed.current) {
+          spotsRef.current = latestRef.current
+          setSpots(latestRef.current)
+        }
+        batchFailed.current = false
       }
     }
   }
@@ -68,7 +80,8 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
     y: s.y,
     selected: s.id === selected
   }))
-  if (newSpot) {
+  // While an add is in flight the optimistic spot replaces the pending pin.
+  if (newSpot && !adding) {
     pins.push({
       id: NEW_PIN,
       label: newSpot.name.trim() || 'New spot',
@@ -78,16 +91,23 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
     })
   }
 
-  // Clicking an existing pin discards a pending new spot, even if a name was typed.
+  // Clicking an existing pin discards an empty pending spot. If a name was typed, keep the
+  // pending spot and show a hint instead, so typed work is never lost by a stray click.
   const select = (id: string): void => {
-    if (id === NEW_PIN) return
+    if (id === NEW_PIN || addingRef.current) return
+    if (newSpot && newSpot.name.trim() !== '') {
+      setHint('Add or cancel the new spot first.')
+      return
+    }
     setError(null)
+    setHint(null)
     setNewSpot(null)
     setSelected(id)
   }
 
   const cancelNew = (): void => {
     setError(null)
+    setHint(null)
     setNewSpot(null)
   }
 
@@ -95,25 +115,29 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
     if (!newSpot || addingRef.current) return
     const name = newSpot.name.trim()
     if (name === '') return
+    const spot: Spot = {
+      id: uniqueSlug(
+        name,
+        spotsRef.current.map((s) => s.id)
+      ),
+      name,
+      x: newSpot.x,
+      y: newSpot.y
+    }
     addingRef.current = true
     setAdding(true)
+    setAddingId(spot.id)
+    setHint(null)
     try {
-      const spot: Spot = {
-        id: uniqueSlug(
-          name,
-          spotsRef.current.map((s) => s.id)
-        ),
-        name,
-        x: newSpot.x,
-        y: newSpot.y
-      }
       if (await persist((prev) => [...prev, spot])) {
         setNewSpot(null)
-        setSelected(spot.id)
+        // Radar clicks are ignored while adding, so this only guards against a changed selection.
+        setSelected((cur) => cur ?? spot.id)
       }
     } finally {
       addingRef.current = false
       setAdding(false)
+      setAddingId(null)
     }
   }
 
@@ -125,11 +149,14 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
           pins={pins}
           onPinClick={select}
           onEmptyClick={(pos) => {
+            if (addingRef.current) return
             setError(null)
+            setHint(null)
             setSelected(null)
             setNewSpot({ ...pos, name: newSpot?.name ?? '' })
           }}
           onPinDrag={(id, pos) => {
+            if (addingRef.current) return
             if (id === NEW_PIN) setNewSpot((n) => (n ? { ...n, ...pos } : n))
             else void persist((prev) => prev.map((s) => (s.id === id ? { ...s, ...pos } : s)))
           }}
@@ -142,8 +169,11 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
               y={newSpot.y}
               name={newSpot.name}
               busy={adding}
-              existingNames={spots.map((s) => s.name)}
-              onName={(name) => setNewSpot((n) => (n ? { ...n, name } : n))}
+              existingNames={spots.filter((s) => s.id !== addingId).map((s) => s.name)}
+              onName={(name) => {
+                setHint(null)
+                setNewSpot((n) => (n ? { ...n, name } : n))
+              }}
               onAdd={() => void addNew()}
               onCancel={cancelNew}
             />
@@ -169,6 +199,7 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
               radar to add one.
             </p>
           )}
+          {hint && newSpot && <p className="muted">{hint}</p>}
           {error && <p className="error">{error}</p>}
         </div>
       </div>

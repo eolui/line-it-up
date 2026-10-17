@@ -76,8 +76,10 @@ export function SpotDetail(props: {
       setDraft(nameRef.current)
       return
     }
+    // Read before saving: the optimistic name may already be in props when the failure lands.
+    const before = nameRef.current
     const ok = await props.onRename(name)
-    if (!ok) setDraft(nameRef.current)
+    if (!ok) setDraft(before)
   }
 
   const trimmed = draft.trim()
