@@ -6,7 +6,8 @@ Game State Integration, which tells the app the current map and your side.
 
 ## Install
 
-1. Copy the release to your PC. RELEASE_NOTE
+1. Copy the release to your PC. Run `CS2 Lineups 0.1.0.exe` (a single portable
+   file, no installer).
    Windows SmartScreen may warn that the app is unrecognized (it is not code-signed): click
    **More info**, then **Run anyway**.
 2. The editor window opens. Go to the **Setup** page and follow it:
