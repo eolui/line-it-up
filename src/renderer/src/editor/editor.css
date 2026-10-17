@@ -536,7 +536,7 @@ td.actions > * {
 }
 .facts dd {
   margin: 0;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 .dot.inline {
   display: inline-block;
@@ -554,6 +554,7 @@ td.actions > * {
 }
 .map-status {
   columns: 3;
+  column-gap: 32px;
   padding-left: 18px;
 }
 table.hotkeys td {
@@ -565,7 +566,7 @@ table.hotkeys td {
   align-items: center;
 }
 .key {
-  min-width: 110px;
+  min-width: 150px;
   font-family: ui-monospace, Consolas, monospace;
 }
 .key.capturing {
@@ -582,8 +583,7 @@ table.hotkeys td {
 .folders li {
   margin: 4px 0;
 }
-.setup .dot,
-.settings .dot {
+.setup .dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -595,12 +595,30 @@ table.hotkeys td {
 .setup .dot.stale {
   background: var(--warn);
 }
-.page > p.error {
-  margin: 0 0 12px;
-}
-.map-status {
-  column-gap: 32px;
-}
 .map-status li {
   break-inside: avoid;
+}
+.settings fieldset.field {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.settings fieldset.field legend {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 0;
+  margin-bottom: 4px;
+}
+.settings input[type='range'] {
+  width: 280px;
+  padding: 0;
+}
+.settings .warn {
+  font-size: 12px;
+  color: #8a6410;
+  margin-top: 2px;
+}
+.folders code,
+.settings code.path {
+  overflow-wrap: anywhere;
 }

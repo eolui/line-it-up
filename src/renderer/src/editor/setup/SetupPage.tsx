@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { cleanIpcError } from '@shared/ipc-errors'
 import { KNOWN_MAP_IDS, mapDisplayName } from '@shared/maps'
 import type { Settings } from '@shared/settings'
@@ -31,13 +31,18 @@ export function SetupPage({ status, settings, saveSettings, library }: Props): R
   const [installError, setInstallError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
+  const latest = useRef(settings)
+  useLayoutEffect(() => {
+    latest.current = settings
+  })
+
   const chooseCs2 = async (): Promise<void> => {
     setFolderError(null)
     try {
       const path = await window.api.pickFolder(
         'Choose the "Counter-Strike Global Offensive" folder'
       )
-      if (path) await saveSettings({ ...settings, cs2Path: path })
+      if (path) await saveSettings({ ...latest.current, cs2Path: path })
     } catch (err) {
       setFolderError(cleanIpcError(err))
     }
@@ -74,7 +79,11 @@ export function SetupPage({ status, settings, saveSettings, library }: Props): R
           <dd>{status.cs2Path ?? 'Not found'}</dd>
         </dl>
         <button onClick={() => void chooseCs2()}>Choose CS2 folder...</button>
-        {folderError && <p className="error">{folderError}</p>}
+        {folderError && (
+          <p className="error" role="alert">
+            {folderError}
+          </p>
+        )}
         <p className="muted">
           It is usually <code>...\steamapps\common\Counter-Strike Global Offensive</code>.
         </p>
@@ -105,7 +114,9 @@ export function SetupPage({ status, settings, saveSettings, library }: Props): R
           <p className="notice">Restart CS2 once so it picks up the config.</p>
         )}
         {(installError ?? status.gsiError) && (
-          <p className="error">{installError ?? status.gsiError}</p>
+          <p className="error" role="alert">
+            {installError ?? status.gsiError}
+          </p>
         )}
       </section>
 

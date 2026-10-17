@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cleanIpcError } from '@shared/ipc-errors'
 import type { DisplayInfo } from '@shared/displays'
 import { DEFAULT_HOTKEYS, duplicateBindings, HOTKEY_ACTIONS, HOTKEY_LABELS } from '@shared/hotkeys'
@@ -21,15 +21,57 @@ const CORNER_LABELS: Record<Corner, string> = {
   'bottom-right': 'Bottom right'
 }
 
+type CardName = 'hotkeys' | 'panel' | 'library' | 'folders'
+
+/** Keys that stop working in other apps while registered globally. */
+function riskyKey(accelerator: string): boolean {
+  return /^(Space|Backspace|Delete|Enter|Tab|[A-Za-z0-9])$/.test(accelerator)
+}
+
+function sameFolder(a: string, b: string): boolean {
+  const norm = (p: string): string =>
+    p
+      .replace(/[\\/]+/g, '/')
+      .replace(/\/$/, '')
+      .toLowerCase()
+  return norm(a) === norm(b)
+}
+
+function CardError({ message }: { message?: string }): React.JSX.Element | null {
+  return message ? (
+    <p className="error" role="alert">
+      {message}
+    </p>
+  ) : null
+}
+
 export function SettingsPage({ status, settings, saveSettings }: Props): React.JSX.Element {
   const [displays, setDisplays] = useState<DisplayInfo[]>([])
   const [width, setWidth] = useState(settings.panel.width)
   const [opacity, setOpacity] = useState(settings.panel.opacity)
-  const [error, setError] = useState<string | null>(null)
+  const [errors, setErrors] = useState<Partial<Record<CardName, string>>>({})
 
-  const save = (next: Settings): void => {
-    setError(null)
-    saveSettings(next).catch((err) => setError(cleanIpcError(err)))
+  const setError = (card: CardName, message: string | undefined): void =>
+    setErrors((prev) => ({ ...prev, [card]: message }))
+
+  // Latest values, read after awaits and on unmount so nothing saves stale settings.
+  const latest = useRef({ settings, width, opacity, saveSettings })
+  useLayoutEffect(() => {
+    latest.current = { settings, width, opacity, saveSettings }
+  })
+  const current = (): Settings => {
+    const l = latest.current
+    return { ...l.settings, panel: { ...l.settings.panel, width: l.width, opacity: l.opacity } }
+  }
+
+  /** Applies a change to the latest settings and shows a failure inside the given card. */
+  const save = async (card: CardName, change: (s: Settings) => Settings): Promise<void> => {
+    setError(card, undefined)
+    try {
+      await latest.current.saveSettings(change(current()))
+    } catch (err) {
+      setError(card, cleanIpcError(err))
+    }
   }
 
   useEffect(() => {
@@ -39,7 +81,7 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
         if (live) setDisplays(list)
       },
       (err) => {
-        if (live) setError(cleanIpcError(err))
+        if (live) setError('panel', cleanIpcError(err))
       }
     )
     return () => {
@@ -49,62 +91,55 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
   useEffect(() => setWidth(settings.panel.width), [settings.panel.width])
   useEffect(() => setOpacity(settings.panel.opacity), [settings.panel.opacity])
 
-  // Latest values for the unmount flush below.
-  const latest = useRef({ settings, width, opacity, saveSettings })
-  latest.current = { settings, width, opacity, saveSettings }
-
   // Save slider changes 300 ms after the last movement.
   useEffect(() => {
     if (width === settings.panel.width && opacity === settings.panel.opacity) return
-    const t = setTimeout(() => {
-      save({ ...settings, panel: { ...settings.panel, width, opacity } })
-    }, 300)
+    const t = setTimeout(() => void save('panel', (s) => s), 300)
     return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, opacity, settings, saveSettings])
+  }, [width, opacity, settings.panel.width, settings.panel.opacity])
 
   // Leaving the page with a pending slider change saves it right away.
   useEffect(
     () => () => {
       const l = latest.current
       if (l.width === l.settings.panel.width && l.opacity === l.settings.panel.opacity) return
-      l.saveSettings({
-        ...l.settings,
-        panel: { ...l.settings.panel, width: l.width, opacity: l.opacity }
-      }).catch((err) => console.error('saving panel size failed', err))
+      l.saveSettings(current()).catch((err) => console.error('saving panel size failed', err))
     },
     []
   )
 
-  const panel = (patch: Partial<Settings['panel']>): void => {
-    save({ ...settings, panel: { ...settings.panel, ...patch } })
-  }
+  const panel = (patch: Partial<Settings['panel']>): Promise<void> =>
+    save('panel', (s) => ({ ...s, panel: { ...s.panel, ...patch } }))
 
   const failures = new Set(status.hotkeyFailures)
   const duplicates = new Set(duplicateBindings(settings.hotkeys))
 
   const chooseLibrary = async (): Promise<void> => {
-    setError(null)
+    setError('library', undefined)
     try {
       const path = await window.api.pickFolder('Choose the lineup library folder')
-      if (path) await saveSettings({ ...settings, libraryPath: path })
+      if (path) await save('library', (s) => ({ ...s, libraryPath: path }))
     } catch (err) {
-      setError(cleanIpcError(err))
+      setError('library', cleanIpcError(err))
     }
   }
 
   const addScreenshotFolder = async (): Promise<void> => {
-    setError(null)
+    setError('folders', undefined)
     try {
       const path = await window.api.pickFolder('Choose a screenshot folder')
-      if (path && !settings.extraScreenshotDirs.includes(path)) {
-        await saveSettings({
-          ...settings,
-          extraScreenshotDirs: [...settings.extraScreenshotDirs, path]
-        })
+      if (!path) return
+      const known = [...status.screenshotDirs, ...latest.current.settings.extraScreenshotDirs]
+      if (known.some((d) => sameFolder(d, path))) {
+        setError('folders', 'That folder is already listed.')
+        return
       }
+      await save('folders', (s) => ({
+        ...s,
+        extraScreenshotDirs: [...s.extraScreenshotDirs, path]
+      }))
     } catch (err) {
-      setError(cleanIpcError(err))
+      setError('folders', cleanIpcError(err))
     }
   }
 
@@ -113,7 +148,6 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
       <header className="page-head">
         <h1>Settings</h1>
       </header>
-      {error && <p className="error">{error}</p>}
 
       <section className="card">
         <h2>Hotkeys</h2>
@@ -128,6 +162,7 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
                 <td>{HOTKEY_LABELS[action]}</td>
                 <td>
                   <HotkeyInput
+                    label={HOTKEY_LABELS[action]}
                     value={settings.hotkeys[action]}
                     problem={
                       duplicates.has(action)
@@ -137,52 +172,65 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
                           : null
                     }
                     onChange={(accelerator) =>
-                      save({ ...settings, hotkeys: { ...settings.hotkeys, [action]: accelerator } })
+                      void save('hotkeys', (s) => ({
+                        ...s,
+                        hotkeys: { ...s.hotkeys, [action]: accelerator }
+                      }))
                     }
                   />
+                  {riskyKey(settings.hotkeys[action]) && (
+                    <div className="warn">
+                      This key will stop working in other apps while the panel is visible.
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        <button onClick={() => save({ ...settings, hotkeys: { ...DEFAULT_HOTKEYS } })}>
+        <CardError message={errors.hotkeys} />
+        <button
+          onClick={() => void save('hotkeys', (s) => ({ ...s, hotkeys: { ...DEFAULT_HOTKEYS } }))}
+        >
           Reset to defaults
         </button>
       </section>
 
       <section className="card">
         <h2>Panel</h2>
-        <div className="field">
-          <span>Mode</span>
+        <fieldset className="field">
+          <legend>Mode</legend>
           <label className="check">
             <input
               type="radio"
+              name="panel-mode"
               checked={settings.panel.mode === 'overlay'}
-              onChange={() => panel({ mode: 'overlay' })}
+              onChange={() => void panel({ mode: 'overlay' })}
             />
             Overlay on the game screen (show and hide with the hotkey)
           </label>
           <label className="check">
             <input
               type="radio"
+              name="panel-mode"
               checked={settings.panel.mode === 'second-monitor'}
-              onChange={() => panel({ mode: 'second-monitor' })}
+              onChange={() => void panel({ mode: 'second-monitor' })}
             />
             Second monitor (always visible)
           </label>
-        </div>
+        </fieldset>
         <label className="field">
           <span>Display</span>
           <select
             value={settings.panel.displayId ?? ''}
             onChange={(e) =>
-              panel({ displayId: e.target.value === '' ? null : Number(e.target.value) })
+              void panel({ displayId: e.target.value === '' ? null : Number(e.target.value) })
             }
           >
             <option value="">Primary display</option>
-            {displays.map((d) => (
+            {displays.map((d, i) => (
               <option key={d.id} value={d.id}>
-                {d.label} ({d.width}x{d.height}, {Math.round(d.scaleFactor * 100)}%)
+                {i + 1}. {d.label} ({d.width}x{d.height}, {Math.round(d.scaleFactor * 100)}%)
                 {d.primary ? ', primary' : ''}
               </option>
             ))}
@@ -192,7 +240,7 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
           <span>Corner</span>
           <select
             value={settings.panel.corner}
-            onChange={(e) => panel({ corner: e.target.value as Corner })}
+            onChange={(e) => void panel({ corner: e.target.value as Corner })}
           >
             {CORNERS.map((c) => (
               <option key={c} value={c}>
@@ -219,25 +267,32 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
             min={PANEL_OPACITY_RANGE.min}
             max={PANEL_OPACITY_RANGE.max}
             step={0.05}
+            aria-valuetext={`${Math.round(opacity * 100)}%`}
             value={opacity}
             onChange={(e) => setOpacity(Number(e.target.value))}
           />
         </label>
-        <button
-          onClick={() => {
-            setError(null)
-            window.api.previewPanel().catch((err) => setError(cleanIpcError(err)))
-          }}
-        >
-          Show the panel for 5 seconds
-        </button>
+        <CardError message={errors.panel} />
+        {settings.panel.mode === 'overlay' ? (
+          <button
+            onClick={() => {
+              setError('panel', undefined)
+              window.api.previewPanel().catch((err) => setError('panel', cleanIpcError(err)))
+            }}
+          >
+            Show the panel for 5 seconds
+          </button>
+        ) : (
+          <p className="muted">The panel is always visible in second-monitor mode.</p>
+        )}
       </section>
 
       <section className="card">
         <h2>Lineup library</h2>
         <p>
-          <code>{settings.libraryPath}</code>
+          <code className="path">{settings.libraryPath}</code>
         </p>
+        <CardError message={errors.library} />
         <button onClick={() => void chooseLibrary()}>Change folder...</button>
       </section>
 
@@ -254,11 +309,12 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
             <li key={d}>
               <code>{d}</code>{' '}
               <button
+                aria-label={`Remove ${d}`}
                 onClick={() =>
-                  save({
-                    ...settings,
-                    extraScreenshotDirs: settings.extraScreenshotDirs.filter((x) => x !== d)
-                  })
+                  void save('folders', (s) => ({
+                    ...s,
+                    extraScreenshotDirs: s.extraScreenshotDirs.filter((x) => x !== d)
+                  }))
                 }
               >
                 Remove
@@ -269,6 +325,7 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
             <li className="muted">No folders yet.</li>
           )}
         </ul>
+        <CardError message={errors.folders} />
         <button onClick={() => void addScreenshotFolder()}>Add folder...</button>
       </section>
     </section>
