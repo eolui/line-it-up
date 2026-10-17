@@ -368,6 +368,31 @@ git commit -m "Add pure helpers for the editor"
 
 ### Task 14: Editor IPC, controller additions, preload
 
+**Adjustments after Part A reviews (these override the steps below where they conflict):**
+- `reloadLibrary()` already exists with a `reconcile` dispatch and a generation counter: do NOT replace it. Only add `this.pushLibrary()` at its end.
+- `updateSettings()` is serialized with a promise chain: add `this.pushSettings()` inside the serialized body, at the end.
+- `dispatch()` already calls `pushStatus()` when map/side/visible change, and `onGsi` dispatches on every payload. Keep that.
+- Hotkey suspend: add `releaseAll()` to `HotkeyManager` (`src/main/hotkeys.ts`) that unregisters everything WITHOUT clearing failures (test it). `setHotkeysSuspended(true)` calls `releaseAll()`; `setHotkeysSuspended(false)` calls `this.hotkeys.check(this.settings.hotkeys)` then `applyHotkeys()`.
+- `previewPanel()` must restore the previous visibility and yield to the user:
+  ```ts
+  previewPanel(): void {
+    if (this.previewTimer) clearTimeout(this.previewTimer)
+    const restoreHidden = !this.state.visible || this.previewRestoreHidden
+    this.previewRestoreHidden = restoreHidden
+    if (!this.state.visible) this.dispatch({ kind: 'setVisible', visible: true })
+    this.previewTimer = setTimeout(() => {
+      this.previewTimer = null
+      this.previewRestoreHidden = false
+      if (restoreHidden) this.dispatch({ kind: 'setVisible', visible: false })
+    }, 5000)
+  }
+  ```
+  and at the top of `dispatch()`: if `event.kind === 'toggle'` and a preview timer is pending, clear it and reset `previewRestoreHidden` (the user's toggle wins).
+- Radar import: reject non-square images. Add `imageSize(path): { width: number; height: number }` to `src/main/images.ts`; in the `radarImport` handler throw `Radar images must be square (this one is WxH).` when `Math.abs(w - h) > 0.02 * Math.max(w, h)`.
+- Preload is per-window (it branches on a `--cs2l-window=` argument): replace only the editor API object, keep the branching, and keep exposing `api` to the editor only.
+- `AppStatus` already has `gsiError`; keep it when adding `screenshotDirs`.
+
+
 **Files:**
 - Modify: `src/shared/ipc.ts`, `src/shared/status.ts`, `src/main/controller.ts`, `src/main/windows/editor-window.ts`, `src/main/dev-capture.ts`, `src/main/index.ts` (only if needed to register IPC), `src/preload/index.ts`, `src/preload/index.d.ts`
 - Create: `src/main/editor-ipc.ts`
@@ -702,6 +727,13 @@ git commit -m "Add editor IPC, settings and library pushes, hotkey suspend and p
 ---
 
 ### Task 15: Editor shell, lineup list, radar import, problems
+
+**Adjustments after Part A reviews (these override the code below where they conflict):**
+- `RadarCanvas` pins: the element positioned at `left/top` with `translate(-50%, -50%)` must be exactly the dot (not dot + label), and the label must be absolutely positioned beside it (`left: calc(100% + 4px); top: 50%; transform: translateY(-50%); white-space: nowrap`), flipping to the left side when `x > 0.7`. Mirror the overlay's fixed `RadarView`/`overlay.css` (read them first). The radar box must be square: wrap it in a container with `container-type: size` and size it `width/height: min(100cqw, 100cqh)` in the spots editor/picker layouts, or give `.radar-canvas` `aspect-ratio: 1; width: 100%` inside a column of fixed width (pick one, consistently).
+- Every drop zone already calls `preventDefault`; the windows also block navigation, so a missed drop is harmless.
+- The status pill should also show `status.gsiError` when set.
+- Problems list: the filter must include library-level problems (paths without '/'), as written below.
+
 
 **Files:**
 - Replace: `src/renderer/src/editor/EditorApp.tsx`, `src/renderer/src/editor/editor.css`
@@ -1616,6 +1648,9 @@ git commit -m "Add editor shell, lineup list, radar import and problems list"
 ---
 
 ### Task 16: Lineup form, screenshot picker, spot picker
+
+**Adjustments after Part A reviews:** `SpotPicker` uses the fixed `RadarCanvas` from Task 15 (centered dots). Lineup screenshots in the editor use `object-fit: contain` (4:3 stretched screenshots must not be cropped).
+
 
 **Files:**
 - Replace stub: `src/renderer/src/editor/lineups/LineupForm.tsx`
