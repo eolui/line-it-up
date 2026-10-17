@@ -467,3 +467,27 @@ td.actions > * {
   padding-right: 8px;
   white-space: nowrap;
 }
+
+.spots-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.spots-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 640px) minmax(220px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.spot-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.spot-panel h2 {
+  margin: 0;
+}
+.row {
+  display: flex;
+  gap: 8px;
+}
