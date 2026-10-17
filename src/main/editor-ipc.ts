@@ -49,6 +49,7 @@ export function registerEditorIpc(c: AppController): void {
     return result.canceled ? null : (result.filePaths[0] ?? null)
   }
 
+  handle(IPC.statusGet, () => c.status())
   handle(IPC.libraryGet, () => c.librarySnapshot)
   handle(IPC.settingsGet, () => c.currentSettings)
 

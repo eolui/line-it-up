@@ -14,9 +14,9 @@ const SKIPPABLE = ['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM']
 export async function statImage(path: string): Promise<ScreenshotFile | null> {
   try {
     return { path, mtimeMs: (await stat(path)).mtimeMs }
-  } catch (err) {
-    if (SKIPPABLE.some((c) => isErrno(err, c))) return null
-    throw err
+  } catch {
+    // Any per-file failure (e.g. EBUSY while Steam is still writing) just skips the file.
+    return null
   }
 }
 

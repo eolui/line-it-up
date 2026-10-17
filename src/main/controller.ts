@@ -107,7 +107,6 @@ export class AppController {
   async start(): Promise<void> {
     handleLineupProtocol(() => this.settings.libraryPath)
     ipcMain.on(IPC.overlayReady, () => this.pushModel())
-    ipcMain.handle(IPC.statusGet, () => this.status())
     registerEditorIpc(this)
 
     // Synchronous setup first, so the tray and editor exist even if a later step fails.
@@ -204,10 +203,19 @@ export class AppController {
     return run
   }
 
-  private async applySettings(next: Settings): Promise<void> {
+  /** Records a fallback GSI port through the settings queue so it stays ordered with saves. */
+  private setGsiPort(port: number): Promise<void> {
+    const run = this.settingsQueue.then(() =>
+      this.applySettings({ ...this.settings, gsi: { ...this.settings.gsi, port } }, true)
+    )
+    this.settingsQueue = run.catch(() => {})
+    return run
+  }
+
+  private async applySettings(next: Settings, keepGsi = false): Promise<void> {
     const prev = this.settings
     // The GSI port is controller-owned (it may have fallen back); never take it from callers.
-    next = { ...next, gsi: prev.gsi }
+    if (!keepGsi) next = { ...next, gsi: prev.gsi }
     try {
       // Commit only after the file is written, so a failed save leaves the old settings live.
       await saveSettings(this.settingsFile, next)
@@ -300,15 +308,13 @@ export class AppController {
     if (this.gsi.port !== this.settings.gsi.port) {
       console.warn(`[gsi] port ${this.settings.gsi.port} in use, using ${this.gsi.port}`)
       const wasInstalled = this.gsiConfig === 'installed'
-      this.settings = { ...this.settings, gsi: { ...this.settings.gsi, port: this.gsi.port } }
       try {
-        await saveSettings(this.settingsFile, this.settings)
+        await this.setGsiPort(this.gsi.port)
         if (wasInstalled && this.cs2Path) {
           await installGsiConfig(this.cs2Path, this.gsi.port, this.settings.gsi.token)
           this.restartCs2Needed = true
         }
       } finally {
-        this.pushSettings()
         await this.refreshGsiConfig()
       }
     }

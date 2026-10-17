@@ -46,4 +46,8 @@ describe('statImage', () => {
     const a = await mkdtemp(join(tmpdir(), 'shots-'))
     expect(await statImage(join(a, 'gone.jpg'))).toBeNull()
   })
+
+  it('returns null for any other stat error', async () => {
+    expect(await statImage('bad\0path.jpg')).toBeNull()
+  })
 })
