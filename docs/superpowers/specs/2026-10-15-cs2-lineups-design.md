@@ -192,7 +192,7 @@ The editor can also edit and delete lineups, rename, move, and delete spots (del
 | No GSI data / stale data | Badges as described in "Game state". |
 | Hotkey registration fails | Show the key in red in settings; the other keys keep working. |
 | Invalid `lineup.json` or missing image | Skip it in the overlay; list it under "Problems" in the editor with the reason. |
-| Invalid `spots.json` | The map shows "Problems" in the editor, and the overlay shows the no-radar empty state for that map. |
+| Invalid `spots.json` | The map's spots are treated as empty (the overlay shows "No lineups ..."), and the editor lists the problem. |
 | Steam or CS2 not found | Manual folder picker. Dragging in images still works. |
 | Crash during save | Not possible to leave partial files: writes are temp file + rename. |
 

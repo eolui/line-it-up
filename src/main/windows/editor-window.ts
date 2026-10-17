@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, screen } from 'electron'
 import { loadPage, lockNavigation, PRELOAD_PATH, windowArg } from './load-page'
 
 let quitting = false
@@ -7,9 +7,10 @@ app.on('before-quit', () => {
 })
 
 export function createEditorWindow(query: Record<string, string> = {}): BrowserWindow {
+  const { workArea } = screen.getPrimaryDisplay()
   const win = new BrowserWindow({
-    width: 1180,
-    height: 800,
+    width: Math.min(1320, workArea.width - 40),
+    height: Math.min(880, workArea.height - 40),
     minWidth: 900,
     minHeight: 600,
     show: false,
