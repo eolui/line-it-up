@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   acceleratorLabel,
   DEFAULT_HOTKEYS,
+  duplicateBindings,
   HOTKEY_ACTIONS,
   hotkeyToEvent,
   keyEventToAccelerator
@@ -106,5 +107,14 @@ describe('acceleratorLabel', () => {
   })
   it('labels all modifiers', () => {
     expect(acceleratorLabel('Control+Alt+Shift+Super+num1')).toBe('Ctrl+Alt+Shift+Win+Num 1')
+  })
+})
+
+describe('duplicateBindings', () => {
+  it('returns no actions for the defaults', () => {
+    expect(duplicateBindings(DEFAULT_HOTKEYS)).toEqual([])
+  })
+  it('returns every action that shares a key, case-insensitively', () => {
+    expect(duplicateBindings({ ...DEFAULT_HOTKEYS, back: 'NUM1' })).toEqual(['pin1', 'back'])
   })
 })

@@ -17,3 +17,6 @@ export interface EditorApi {
   getStatus(): Promise<AppStatus>
   onStatus(cb: (status: AppStatus) => void): () => void
 }
+
+export type SpotChoice =
+  { kind: 'existing'; id: string } | { kind: 'new'; name: string; x: number; y: number }

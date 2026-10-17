@@ -186,3 +186,20 @@ export function acceleratorLabel(accelerator: string): string {
     })
     .join('+')
 }
+
+/** Actions whose key is also used by another action (case-insensitive). */
+export function duplicateBindings(bindings: HotkeyBindings): HotkeyAction[] {
+  const firstByKey = new Map<string, HotkeyAction>()
+  const dups = new Set<HotkeyAction>()
+  for (const action of HOTKEY_ACTIONS) {
+    const key = bindings[action].toLowerCase()
+    const first = firstByKey.get(key)
+    if (first) {
+      dups.add(first)
+      dups.add(action)
+    } else {
+      firstByKey.set(key, action)
+    }
+  }
+  return HOTKEY_ACTIONS.filter((a) => dups.has(a))
+}
