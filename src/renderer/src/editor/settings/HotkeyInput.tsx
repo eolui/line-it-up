@@ -6,14 +6,26 @@ interface Props {
   /** Action name, used for the accessible label. */
   label: string
   problem: string | null
+  /** Failure from saving this binding. */
+  error?: string | null
+  /** Non-blocking warning about the chosen key. */
+  warning?: string | null
   onChange: (accelerator: string) => void
 }
 
-export function HotkeyInput({ value, label, problem, onChange }: Props): React.JSX.Element {
+export function HotkeyInput({
+  value,
+  label,
+  problem,
+  error = null,
+  warning = null,
+  onChange
+}: Props): React.JSX.Element {
   const [capturing, setCapturing] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
-  const messageId = useId()
-  const message = hint ?? problem
+  const statusId = useId()
+  const warningId = useId()
+  const status = hint ?? error ?? problem ?? (capturing ? 'Esc cancels' : null)
 
   useEffect(() => {
     if (!capturing) return
@@ -32,14 +44,17 @@ export function HotkeyInput({ value, label, problem, onChange }: Props): React.J
   }
 
   const shown = value ? acceleratorLabel(value) : 'Not set'
+  const describedBy = [status ? statusId : null, warning ? warningId : null]
+    .filter((id): id is string => id !== null)
+    .join(' ')
   return (
     <span className="hotkey">
       <button
         type="button"
-        className={`key${capturing ? ' capturing' : ''}${problem ? ' bad' : ''}`}
-        aria-label={`${label}: ${shown}`}
+        className={`key${capturing ? ' capturing' : ''}${problem || error ? ' bad' : ''}`}
+        aria-label={capturing ? `${label}: press a key, Escape to cancel` : `${label}: ${shown}`}
         aria-pressed={capturing}
-        aria-describedby={message ? messageId : undefined}
+        aria-describedby={describedBy || undefined}
         onClick={() => setCapturing(true)}
         onBlur={stop}
         onKeyDown={(e) => {
@@ -58,11 +73,20 @@ export function HotkeyInput({ value, label, problem, onChange }: Props): React.J
           }
         }}
       >
-        {capturing ? 'Press a key (Esc to cancel)' : shown}
+        {capturing ? 'Press a key...' : shown}
       </button>
-      {message && (
-        <span id={messageId} className="error">
-          {message}
+      {status && (
+        <span
+          id={statusId}
+          className={capturing && !hint ? 'muted' : 'error'}
+          role={error && status === error ? 'alert' : 'status'}
+        >
+          {status}
+        </span>
+      )}
+      {warning && (
+        <span id={warningId} className="warn">
+          {warning}
         </span>
       )}
     </span>

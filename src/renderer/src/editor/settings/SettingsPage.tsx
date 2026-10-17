@@ -1,7 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cleanIpcError } from '@shared/ipc-errors'
-import type { DisplayInfo } from '@shared/displays'
-import { DEFAULT_HOTKEYS, duplicateBindings, HOTKEY_ACTIONS, HOTKEY_LABELS } from '@shared/hotkeys'
+import { displayPositionNames, type DisplayInfo } from '@shared/displays'
+import {
+  DEFAULT_HOTKEYS,
+  duplicateBindings,
+  HOTKEY_ACTIONS,
+  HOTKEY_LABELS,
+  type HotkeyAction
+} from '@shared/hotkeys'
 import { CORNERS, type Corner } from '@shared/panel-bounds'
 import { PANEL_OPACITY_RANGE, PANEL_WIDTH_RANGE, type Settings } from '@shared/settings'
 import type { AppStatus } from '@shared/status'
@@ -23,9 +29,30 @@ const CORNER_LABELS: Record<Corner, string> = {
 
 type CardName = 'hotkeys' | 'panel' | 'library' | 'folders'
 
-/** Keys that stop working in other apps while registered globally. */
+const RISKY_NAMED = new Set([
+  'Space',
+  'Backspace',
+  'Delete',
+  'Enter',
+  'Tab',
+  'Up',
+  'Down',
+  'Left',
+  'Right',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+  'Insert'
+])
+
+/** Keys that type or navigate in other apps, with at most Shift held. */
 function riskyKey(accelerator: string): boolean {
-  return /^(Space|Backspace|Delete|Enter|Tab|[A-Za-z0-9])$/.test(accelerator)
+  if (!accelerator) return false
+  const parts = accelerator.split('+')
+  const key = parts[parts.length - 1]
+  if (parts.slice(0, -1).some((m) => m !== 'Shift')) return false
+  return RISKY_NAMED.has(key) || (key.length === 1 && !/^num/.test(key))
 }
 
 function sameFolder(a: string, b: string): boolean {
@@ -50,6 +77,7 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
   const [width, setWidth] = useState(settings.panel.width)
   const [opacity, setOpacity] = useState(settings.panel.opacity)
   const [errors, setErrors] = useState<Partial<Record<CardName, string>>>({})
+  const [rowError, setRowError] = useState<{ action: HotkeyAction; message: string } | null>(null)
 
   const setError = (card: CardName, message: string | undefined): void =>
     setErrors((prev) => ({ ...prev, [card]: message }))
@@ -65,12 +93,18 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
   }
 
   /** Applies a change to the latest settings and shows a failure inside the given card. */
-  const save = async (card: CardName, change: (s: Settings) => Settings): Promise<void> => {
+  const save = async (
+    card: CardName,
+    change: (s: Settings) => Settings,
+    onError?: (message: string) => void
+  ): Promise<void> => {
     setError(card, undefined)
     try {
       await latest.current.saveSettings(change(current()))
     } catch (err) {
-      setError(card, cleanIpcError(err))
+      const message = cleanIpcError(err)
+      if (onError) onError(message)
+      else setError(card, message)
     }
   }
 
@@ -111,6 +145,7 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
   const panel = (patch: Partial<Settings['panel']>): Promise<void> =>
     save('panel', (s) => ({ ...s, panel: { ...s.panel, ...patch } }))
 
+  const positions = displayPositionNames(displays)
   const failures = new Set(status.hotkeyFailures)
   const duplicates = new Set(duplicateBindings(settings.hotkeys))
 
@@ -171,18 +206,23 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
                           ? 'In use by another app'
                           : null
                     }
-                    onChange={(accelerator) =>
-                      void save('hotkeys', (s) => ({
-                        ...s,
-                        hotkeys: { ...s.hotkeys, [action]: accelerator }
-                      }))
+                    error={rowError?.action === action ? rowError.message : null}
+                    warning={
+                      riskyKey(settings.hotkeys[action])
+                        ? `This key will stop working in other apps while ${
+                            action === 'toggle' ? 'CS2 Lineups is running' : 'the panel is visible'
+                          }.`
+                        : null
                     }
+                    onChange={(accelerator) => {
+                      setRowError(null)
+                      void save(
+                        'hotkeys',
+                        (s) => ({ ...s, hotkeys: { ...s.hotkeys, [action]: accelerator } }),
+                        (message) => setRowError({ action, message })
+                      )
+                    }}
                   />
-                  {riskyKey(settings.hotkeys[action]) && (
-                    <div className="warn">
-                      This key will stop working in other apps while the panel is visible.
-                    </div>
-                  )}
                 </td>
               </tr>
             ))}
@@ -190,7 +230,10 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
         </table>
         <CardError message={errors.hotkeys} />
         <button
-          onClick={() => void save('hotkeys', (s) => ({ ...s, hotkeys: { ...DEFAULT_HOTKEYS } }))}
+          onClick={() => {
+            setRowError(null)
+            void save('hotkeys', (s) => ({ ...s, hotkeys: { ...DEFAULT_HOTKEYS } }))
+          }}
         >
           Reset to defaults
         </button>
@@ -228,9 +271,10 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
             }
           >
             <option value="">Primary display</option>
-            {displays.map((d, i) => (
+            {displays.map((d) => (
               <option key={d.id} value={d.id}>
-                {i + 1}. {d.label} ({d.width}x{d.height}, {Math.round(d.scaleFactor * 100)}%)
+                {positions.get(d.id) ? `${positions.get(d.id)}: ` : ''}
+                {d.label} ({d.width}x{d.height}, {Math.round(d.scaleFactor * 100)}%)
                 {d.primary ? ', primary' : ''}
               </option>
             ))}

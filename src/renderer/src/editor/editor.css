@@ -562,11 +562,13 @@ table.hotkeys td {
 }
 .hotkey {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
 .key {
   min-width: 150px;
+  white-space: nowrap;
   font-family: ui-monospace, Consolas, monospace;
 }
 .key.capturing {
@@ -614,6 +616,7 @@ table.hotkeys td {
   padding: 0;
 }
 .settings .warn {
+  flex-basis: 100%;
   font-size: 12px;
   color: #8a6410;
   margin-top: 2px;
@@ -621,4 +624,11 @@ table.hotkeys td {
 .folders code,
 .settings code.path {
   overflow-wrap: anywhere;
+}
+table.hotkeys td:first-child {
+  white-space: nowrap;
+}
+.hotkey .error,
+.hotkey .muted {
+  max-width: 420px;
 }

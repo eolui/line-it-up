@@ -9,6 +9,8 @@ export function listDisplays(): DisplayInfo[] {
     width: Math.round(d.size.width * d.scaleFactor),
     height: Math.round(d.size.height * d.scaleFactor),
     scaleFactor: d.scaleFactor,
+    x: d.bounds.x,
+    y: d.bounds.y,
     primary: d.id === primaryId
   }))
 }
