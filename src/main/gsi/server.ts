@@ -41,11 +41,17 @@ export async function startGsiServer(opts: GsiServerOptions): Promise<GsiServer>
     }
     req.on('error', () => {})
     const declared = Number(req.headers['content-length'])
-    const reject413 = (): void => {
-      res.writeHead(413, { Connection: 'close' }).end()
-    }
     if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
-      reject413()
+      // Drain the upload first so the client sees the 413 instead of a reset.
+      let answered = false
+      const answer = (): void => {
+        if (answered || res.headersSent) return
+        answered = true
+        res.writeHead(413, { Connection: 'close' }).end()
+      }
+      req.on('end', answer)
+      req.on('aborted', answer)
+      req.on('close', answer)
       req.resume()
       return
     }
