@@ -491,3 +491,95 @@ td.actions > * {
   display: flex;
   gap: 8px;
 }
+.setup .card,
+.settings .card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.setup p,
+.settings p,
+.setup ol,
+.setup ul {
+  margin: 0;
+}
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+  word-break: break-all;
+}
+.dot.inline {
+  display: inline-block;
+  margin: 0 4px 0 0;
+  vertical-align: -1px;
+}
+.notice {
+  background: #fff6e0;
+  border: 1px solid #f0d58a;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.ok {
+  color: var(--ok);
+}
+.map-status {
+  columns: 3;
+  padding-left: 18px;
+}
+table.hotkeys td {
+  padding: 3px 12px 3px 0;
+}
+.hotkey {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.key {
+  min-width: 110px;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.key.capturing {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.key.bad {
+  border-color: var(--danger);
+}
+.folders {
+  margin: 0;
+  padding-left: 18px;
+}
+.folders li {
+  margin: 4px 0;
+}
+.setup .dot,
+.settings .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #9aa4ae;
+}
+.setup .dot.live {
+  background: var(--ok);
+}
+.setup .dot.stale {
+  background: var(--warn);
+}
+.page > p.error {
+  margin: 0 0 12px;
+}
+.map-status {
+  column-gap: 32px;
+}
+.map-status li {
+  break-inside: avoid;
+}
