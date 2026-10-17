@@ -28,7 +28,10 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
   const [error, setError] = useState<string | null>(null)
 
   const reportFallback = (next: string, nextSide: Side): void => {
-    window.api.setFallback(next, nextSide).catch((err) => setError(cleanIpcError(err)))
+    window.api.setFallback(next, nextSide).then(
+      () => setError(null),
+      (err) => setError(cleanIpcError(err))
+    )
   }
   const initialFallback = useRef({
     needed: settings.fallback.map === null,

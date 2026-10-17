@@ -48,7 +48,8 @@ export function useSettings(): [Settings | null, SaveSettings] {
     } catch (err) {
       if (mine === seq.current) {
         try {
-          setSettings(await window.api.getSettings())
+          const fresh = await window.api.getSettings()
+          if (mine === seq.current) setSettings(fresh)
         } catch (refetchErr) {
           console.error('getSettings failed', refetchErr)
         }

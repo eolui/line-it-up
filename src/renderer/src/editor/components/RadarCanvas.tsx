@@ -102,6 +102,9 @@ export function RadarCanvas(props: Props): React.JSX.Element {
       ref={box}
       className={`radar-canvas${props.onEmptyClick ? ' clickable' : ''}`}
       onClick={onBoxClick}
+      onPointerDownCapture={() => {
+        justDragged.current = false
+      }}
     >
       <img src={props.radarUrl} alt="" draggable={false} />
       <div className="pin-layer labels" aria-hidden="true">
@@ -139,7 +142,6 @@ export function RadarCanvas(props: Props): React.JSX.Element {
               aria-pressed={pin.selected === true}
               style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%` }}
               onPointerDown={(e) => {
-                justDragged.current = false
                 if (!props.onPinDrag || e.button !== 0) return
                 const p = pointerPos(e)
                 if (!p) return

@@ -260,6 +260,7 @@ td.actions > * {
 }
 .radar-canvas {
   position: relative;
+  isolation: isolate;
   width: 100%;
   aspect-ratio: 1;
   user-select: none;
