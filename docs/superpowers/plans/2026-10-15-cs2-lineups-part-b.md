@@ -1652,6 +1652,10 @@ git commit -m "Add editor shell, lineup list, radar import and problems list"
 ### Task 16: Lineup form, screenshot picker, spot picker
 
 **Adjustments after Part A reviews:** `SpotPicker` uses the fixed `RadarCanvas` from Task 15 (centered dots). Lineup screenshots in the editor use `object-fit: contain` (4:3 stretched screenshots must not be cropped).
+- `window.api.getPathForFile(file)` returns `''` for files that aren't on disk (e.g., an image dragged from a browser): show "Drag an image file from your computer" instead of calling the API.
+- Refetch recent screenshots when `status.screenshotDirs` changes (the first load can happen before Steam is located); pass the dirs (or a key derived from them) into `ScreenshotPicker` as a dependency.
+- Catch every promise from `window.api.*` and show the cleaned error; never leave a `void` promise that can reject.
+- Thumbnails are JPEG data URLs, cached in main; calling `recentScreenshots()` on focus is cheap.
 
 
 **Files:**
@@ -2385,6 +2389,12 @@ git commit -m "Add landing spots editor"
 ---
 
 ### Task 18: Setup and settings pages
+
+**Adjustments after Part A reviews:**
+- The slider debounce must flush on unmount: if the Settings page unmounts with a pending width/opacity change, save it immediately in the effect cleanup instead of dropping it.
+- Catch every promise from `window.api.*` and `saveSettings(...)`; show the cleaned error inline.
+- `getPathForFile` can return `''`: guard drag-and-drop paths.
+
 
 **Files:**
 - Replace stubs: `src/renderer/src/editor/setup/SetupPage.tsx`, `src/renderer/src/editor/settings/SettingsPage.tsx`
