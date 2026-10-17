@@ -24,6 +24,7 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
   const batchFailed = useRef(false)
   const [addingId, setAddingId] = useState<string | null>(null)
   const [hint, setHint] = useState<string | null>(null)
+  const [focusTick, setFocusTick] = useState(0)
 
   useEffect(() => {
     latestRef.current = data.spots
@@ -97,6 +98,7 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
     if (id === NEW_PIN || addingRef.current) return
     if (newSpot && newSpot.name.trim() !== '') {
       setHint('Add or cancel the new spot first.')
+      setFocusTick((n) => n + 1)
       return
     }
     setError(null)
@@ -155,11 +157,15 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
             setSelected(null)
             setNewSpot({ ...pos, name: newSpot?.name ?? '' })
           }}
-          onPinDrag={(id, pos) => {
-            if (addingRef.current) return
-            if (id === NEW_PIN) setNewSpot((n) => (n ? { ...n, ...pos } : n))
-            else void persist((prev) => prev.map((s) => (s.id === id ? { ...s, ...pos } : s)))
-          }}
+          onPinDrag={
+            adding
+              ? undefined
+              : (id, pos) => {
+                  if (addingRef.current) return
+                  if (id === NEW_PIN) setNewSpot((n) => (n ? { ...n, ...pos } : n))
+                  else void persist((prev) => prev.map((s) => (s.id === id ? { ...s, ...pos } : s)))
+                }
+          }
         />
         <div className="spot-panel">
           {newSpot ? (
@@ -167,6 +173,7 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
               key="new"
               x={newSpot.x}
               y={newSpot.y}
+              focusTick={focusTick}
               name={newSpot.name}
               busy={adding}
               existingNames={spots.filter((s) => s.id !== addingId).map((s) => s.name)}

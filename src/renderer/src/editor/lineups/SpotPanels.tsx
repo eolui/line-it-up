@@ -9,6 +9,8 @@ const sameName = (a: string, b: string): boolean =>
 export function NewSpotPanel(props: {
   x: number
   y: number
+  /** Bump to pull focus back into the name input. */
+  focusTick: number
   name: string
   busy: boolean
   existingNames: string[]
@@ -16,12 +18,12 @@ export function NewSpotPanel(props: {
   onAdd: () => void
   onCancel: () => void
 }): React.JSX.Element {
-  const { x, y } = props
+  const { x, y, focusTick } = props
   const input = useRef<HTMLInputElement>(null)
   // Focus on mount and again whenever the pending pin is placed or moved.
   useEffect(() => {
     input.current?.focus()
-  }, [x, y])
+  }, [x, y, focusTick])
   const empty = props.name.trim() === ''
   const duplicate = !empty && props.existingNames.some((n) => sameName(n, props.name))
   return (
