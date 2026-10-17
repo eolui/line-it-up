@@ -1,21 +1,35 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { cleanIpcError } from '@shared/ipc-errors'
 import { uniqueSlug } from '@shared/slug'
 import type { MapData, Spot } from '@shared/types'
 import { radarUrl } from '@shared/urls'
 import { RadarCanvas, type RadarPin } from '../components/RadarCanvas'
 import { RadarImport } from './RadarImport'
+import { NewSpotPanel, SpotDetail } from './SpotPanels'
 
 const NEW_PIN = '__new__'
 
 export function SpotsEditor({ map, data }: { map: string; data: MapData }): React.JSX.Element {
   const [spots, setSpots] = useState<Spot[]>(data.spots)
   const [selected, setSelected] = useState<string | null>(null)
-  const [draftName, setDraftName] = useState('')
   const [newSpot, setNewSpot] = useState<{ x: number; y: number; name: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  /** Optimistic list, so overlapping saves build on each other. */
+  const spotsRef = useRef(data.spots)
+  /** Last list pushed by main; where the screen lands once every save has settled. */
+  const latestRef = useRef(data.spots)
+  const pending = useRef(0)
+  const addingRef = useRef(false)
 
-  useEffect(() => setSpots(data.spots), [data.spots])
+  useEffect(() => {
+    latestRef.current = data.spots
+    // A push that raced a local save would clobber the newer optimistic state.
+    if (pending.current === 0) {
+      spotsRef.current = data.spots
+      setSpots(data.spots)
+    }
+  }, [data.spots])
 
   const usage = useMemo(() => {
     const counts = new Map<string, number>()
@@ -23,22 +37,29 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
     return counts
   }, [data.lineups])
 
-  const persist = async (next: Spot[]): Promise<boolean> => {
-    const previous = spots
-    setError(null)
+  const persist = async (change: (prev: Spot[]) => Spot[]): Promise<boolean> => {
+    const next = change(spotsRef.current)
+    spotsRef.current = next
     setSpots(next)
+    pending.current += 1
     try {
       await window.api.saveSpots(map, next)
+      setError(null)
       return true
     } catch (err) {
       setError(cleanIpcError(err))
-      setSpots(previous)
       return false
+    } finally {
+      pending.current -= 1
+      if (pending.current === 0) {
+        // Main reloads and pushes before replying, so this is the on-disk state.
+        spotsRef.current = latestRef.current
+        setSpots(latestRef.current)
+      }
     }
   }
 
   const selectedSpot = spots.find((s) => s.id === selected) ?? null
-  const selectedUses = selectedSpot ? (usage.get(selectedSpot.id) ?? 0) : 0
 
   const pins: RadarPin[] = spots.map((s) => ({
     id: s.id,
@@ -50,47 +71,50 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
   if (newSpot) {
     pins.push({
       id: NEW_PIN,
-      label: newSpot.name || 'New spot',
+      label: newSpot.name.trim() || 'New spot',
       x: newSpot.x,
       y: newSpot.y,
       pending: true
     })
   }
 
+  // Clicking an existing pin discards a pending new spot, even if a name was typed.
   const select = (id: string): void => {
     if (id === NEW_PIN) return
+    setError(null)
     setNewSpot(null)
     setSelected(id)
-    setDraftName(spots.find((s) => s.id === id)?.name ?? '')
   }
 
-  const rename = async (): Promise<void> => {
-    const name = draftName.trim()
-    if (!selectedSpot || name === '' || name === selectedSpot.name) return
-    const ok = await persist(spots.map((s) => (s.id === selectedSpot.id ? { ...s, name } : s)))
-    if (!ok) setDraftName(selectedSpot.name)
+  const cancelNew = (): void => {
+    setError(null)
+    setNewSpot(null)
   }
 
   const addNew = async (): Promise<void> => {
-    if (!newSpot || newSpot.name.trim() === '') return
-    const spot: Spot = {
-      id: uniqueSlug(
-        newSpot.name,
-        spots.map((s) => s.id)
-      ),
-      name: newSpot.name.trim(),
-      x: newSpot.x,
-      y: newSpot.y
+    if (!newSpot || addingRef.current) return
+    const name = newSpot.name.trim()
+    if (name === '') return
+    addingRef.current = true
+    setAdding(true)
+    try {
+      const spot: Spot = {
+        id: uniqueSlug(
+          name,
+          spotsRef.current.map((s) => s.id)
+        ),
+        name,
+        x: newSpot.x,
+        y: newSpot.y
+      }
+      if (await persist((prev) => [...prev, spot])) {
+        setNewSpot(null)
+        setSelected(spot.id)
+      }
+    } finally {
+      addingRef.current = false
+      setAdding(false)
     }
-    if (await persist([...spots, spot])) {
-      setNewSpot(null)
-      setSelected(spot.id)
-      setDraftName(spot.name)
-    }
-  }
-
-  const remove = async (spot: Spot): Promise<void> => {
-    if (await persist(spots.filter((s) => s.id !== spot.id))) setSelected(null)
   }
 
   return (
@@ -101,63 +125,44 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
           pins={pins}
           onPinClick={select}
           onEmptyClick={(pos) => {
+            setError(null)
             setSelected(null)
             setNewSpot({ ...pos, name: newSpot?.name ?? '' })
           }}
           onPinDrag={(id, pos) => {
             if (id === NEW_PIN) setNewSpot((n) => (n ? { ...n, ...pos } : n))
-            else void persist(spots.map((s) => (s.id === id ? { ...s, ...pos } : s)))
+            else void persist((prev) => prev.map((s) => (s.id === id ? { ...s, ...pos } : s)))
           }}
         />
         <div className="spot-panel">
           {newSpot ? (
-            <>
-              <h2>New landing spot</h2>
-              <label className="field">
-                <span>Name</span>
-                <input
-                  autoFocus
-                  value={newSpot.name}
-                  placeholder="For example: Jungle"
-                  onChange={(e) => setNewSpot({ ...newSpot, name: e.target.value })}
-                  onKeyDown={(e) => e.key === 'Enter' && void addNew()}
-                />
-              </label>
-              <div className="row">
-                <button
-                  className="primary"
-                  disabled={newSpot.name.trim() === ''}
-                  onClick={() => void addNew()}
-                >
-                  Add spot
-                </button>
-                <button onClick={() => setNewSpot(null)}>Cancel</button>
-              </div>
-            </>
+            <NewSpotPanel
+              key="new"
+              x={newSpot.x}
+              y={newSpot.y}
+              name={newSpot.name}
+              busy={adding}
+              existingNames={spots.map((s) => s.name)}
+              onName={(name) => setNewSpot((n) => (n ? { ...n, name } : n))}
+              onAdd={() => void addNew()}
+              onCancel={cancelNew}
+            />
           ) : selectedSpot ? (
-            <>
-              <h2>{selectedSpot.name}</h2>
-              <label className="field">
-                <span>Name</span>
-                <input
-                  value={draftName}
-                  onChange={(e) => setDraftName(e.target.value)}
-                  onBlur={() => void rename()}
-                  onKeyDown={(e) => e.key === 'Enter' && void rename()}
-                />
-              </label>
-              <p className="muted">
-                Used by {selectedUses} lineup{selectedUses === 1 ? '' : 's'}.
-              </p>
-              <button
-                className="danger"
-                disabled={selectedUses > 0}
-                title={selectedUses > 0 ? 'Delete or move its lineups first' : undefined}
-                onClick={() => void remove(selectedSpot)}
-              >
-                Delete spot
-              </button>
-            </>
+            <SpotDetail
+              key={selectedSpot.id}
+              spot={selectedSpot}
+              uses={usage.get(selectedSpot.id) ?? 0}
+              otherNames={spots.filter((s) => s.id !== selectedSpot.id).map((s) => s.name)}
+              onRename={(name) =>
+                persist((prev) => prev.map((s) => (s.id === selectedSpot.id ? { ...s, name } : s)))
+              }
+              onDelete={() => {
+                const id = selectedSpot.id
+                void persist((prev) => prev.filter((s) => s.id !== id)).then(
+                  (ok) => ok && setSelected((cur) => (cur === id ? null : cur))
+                )
+              }}
+            />
           ) : (
             <p className="muted">
               Click a spot to rename or delete it. Drag a spot to move it. Click empty space on the

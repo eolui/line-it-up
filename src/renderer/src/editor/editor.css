@@ -491,11 +491,16 @@ td.actions > * {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.spot-panel button.danger {
+  align-self: flex-start;
 }
 .spot-panel h2 {
   margin: 0;
 }
-.row {
+.spot-panel .row {
   display: flex;
   gap: 8px;
 }
