@@ -219,7 +219,7 @@ The editor can also edit and delete lineups, rename, move, and delete spots (del
 1. `gsi-server` + `overlay-state` + radar and lineup views, using a hand-made sample library.
 2. Editor: add and edit lineups, spots, the screenshot picker, radar import.
 3. Setup and settings: locator, GSI config install, hotkey rebinding, panel mode and placement.
-4. Packaging: electron-builder portable `.exe`, cross-built on the Mac with `npm run dist:win` (verified to work without Wine). It is unsigned, so SmartScreen warns on first launch.
+4. Packaging: electron-builder `zip` of the app folder (`CS2-Lineups-<version>-win.zip`; unzip and run `cs2-lineups.exe`), cross-built on the Mac with `npm run dist:win` (verified to work without Wine). A zip instead of the portable `.exe` because the portable target re-extracts into the same temp folder on every launch, which breaks a second launch. It is unsigned, so SmartScreen warns on first launch.
 
 ## Out of scope for v1
 

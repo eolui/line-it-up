@@ -97,7 +97,7 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
         data={data}
         lineup={editing}
         defaults={{
-          side: status.game === 'live' ? status.side : fallbackSide,
+          side: side !== 'all' ? side : status.game === 'live' ? status.side : fallbackSide,
           type: type === 'all' ? 'smoke' : type
         }}
         screenshotDirs={status.screenshotDirs}
