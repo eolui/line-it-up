@@ -6,15 +6,19 @@ Game State Integration, which tells the app the current map and your side.
 
 ## Install
 
-1. Copy the release to your PC. Run `CS2 Lineups 0.1.0.exe` (a single portable
-   file, no installer).
-   Windows SmartScreen may warn that the app is unrecognized (it is not code-signed): click
-   **More info**, then **Run anyway**.
-2. The editor window opens. Go to the **Setup** page and follow it:
+1. Copy `CS2-Lineups-0.1.0-win.zip` to your PC and unzip it anywhere, for example to
+   `C:\Games\CS2 Lineups` (not into `Documents\CS2 Lineups`, which holds your lineups). There is no
+   installer; keep the unzipped files together.
+2. Run `cs2-lineups.exe` from that folder. On first launch Windows SmartScreen may warn that the
+   app is unrecognized (it is not code-signed): click **More info**, then **Run anyway**.
+3. The editor window opens. Go to the **Setup** page and follow it:
    - Check that the CS2 folder was found (or choose it).
    - Click **Install game data config**, then restart CS2 once.
    - Add a radar image for each map you play (Setup explains how to export them from CS2).
-3. The app keeps running in the tray when you close the editor. Quit from the tray icon.
+   - In **Settings**, pick the panel mode (overlay or second monitor), display, corner, size and
+     opacity.
+4. The app keeps running in the tray when you close the editor. To quit, right-click the tray icon
+   and choose **Quit CS2 Lineups**.
 
 ## Adding a lineup
 
@@ -22,20 +26,22 @@ Game State Integration, which tells the app the current map and your side.
    **F12** again. Throw it to check it lands.
 2. Alt-tab to the editor, pick the map, click **Add lineup**. The two newest screenshots are already
    filled in as position and aim.
-3. Fill in side, type and throw details, click where it lands on the radar, and save.
+3. Give it a title (saving needs one), fill in side, type and throw details, click where it lands
+   on the radar, and save.
 
-F12 needs the Steam overlay enabled. You can also drag any image into the editor.
+F12 needs the Steam overlay enabled. You can also drag any image into the editor. Screenshots and
+radar images must be PNG or JPEG.
 
 ## In-game hotkeys (defaults)
 
-| Key | Action |
-|---|---|
-| F6 | Show / hide the panel |
-| F7 | Cycle smoke, flash, molly, HE |
-| Num 1-9 | Open a landing spot |
-| Num 0 | Next page of spots |
+| Key           | Action                          |
+| ------------- | ------------------------------- |
+| F6            | Show / hide the panel           |
+| F7            | Cycle smoke, flash, molly, HE   |
+| Num 1-9       | Open a landing spot             |
+| Num 0         | Next page of spots              |
 | Num + / Num - | Other lineups for the same spot |
-| Num . | Back to the radar |
+| Num .         | Back to the radar               |
 
 Numpad keys need Num Lock on. Change any key in **Settings**; avoid keys bound in CS2.
 
@@ -44,7 +50,20 @@ If the panel does not appear over the game, set CS2's display mode to **Fullscre
 ## Your data
 
 Lineups live in `Documents\CS2 Lineups` (changeable in Settings) as plain folders of JSON and
-images. Back them up or share them by zipping that folder.
+images. Back them up or share them by zipping that folder. App settings (hotkeys, panel placement,
+folders) are stored separately in `%APPDATA%\cs2-lineups`.
+
+## First run checklist
+
+Check these the first time you play with the app:
+
+1. The panel shows over CS2 in Fullscreen and in Fullscreen Windowed.
+2. CS2 never loses focus when the panel shows, hides, or changes.
+3. All hotkeys fire while CS2 has focus.
+4. The numpad works normally in other apps while the panel is hidden.
+5. Second-monitor mode works.
+6. The side flips at halftime.
+7. F12 screenshots appear in the editor.
 
 ## Development
 
@@ -54,5 +73,5 @@ npm run dev              # run on macOS/Windows with hot reload
 npm test                 # unit tests
 npm run fake-gsi -- de_mirage T    # send fake game data to the running app
 npm run sample-library -- --use    # generate a sample library and point the app at it
-npm run dist:win         # build the Windows release into dist/
+npm run dist:win         # build the Windows release zip into dist/
 ```

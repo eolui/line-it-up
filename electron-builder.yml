@@ -12,15 +12,21 @@ files:
   - '!vitest.config.{js,ts,mjs,cjs}'
   - '!{.eslintcache,.prettierignore,.prettierrc.yaml,.editorconfig,README.md}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!*.tsbuildinfo'
 asarUnpack:
   - resources/**
 win:
   executableName: cs2-lineups
   signExecutable: false
+  # A zip of the app folder: the portable target extracts to the same %TEMP% folder on every
+  # launch, so a second launch could corrupt the running copy.
   target:
-    - target: portable
+    - target: zip
       arch:
         - x64
-portable:
-  artifactName: ${productName} ${version}.${ext}
+  artifactName: CS2-Lineups-${version}-win.${ext}
+compression: normal
+electronFuses:
+  # ELECTRON_RUN_AS_NODE would otherwise turn the exe into a plain Node runtime.
+  runAsNode: false
 npmRebuild: false

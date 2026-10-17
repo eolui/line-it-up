@@ -3,6 +3,7 @@
   "productName": "CS2 Lineups",
   "version": "0.1.0",
   "description": "Hotkey-driven CS2 utility lineup overlay",
+  "author": "CS2 Lineups",
   "private": true,
   "main": "./out/main/index.js",
   "scripts": {
@@ -19,7 +20,6 @@
     "postinstall": "install-electron && electron-builder install-app-deps"
   },
   "dependencies": {
-    "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0"
   },
   "devDependencies": {
