@@ -12,4 +12,14 @@ describe('cleanIpcError', () => {
     expect(cleanIpcError(new Error('plain'))).toBe('plain')
     expect(cleanIpcError('text')).toBe('text')
   })
+  it('strips any error class prefix', () => {
+    const err = new Error("Error invoking remote method 'a:b': TypeError: bad input")
+    expect(cleanIpcError(err)).toBe('bad input')
+  })
+  it('uses the message of error-like objects', () => {
+    expect(cleanIpcError({ message: 'x' })).toBe('x')
+  })
+  it('stringifies anything else', () => {
+    expect(cleanIpcError(undefined)).toBe('undefined')
+  })
 })

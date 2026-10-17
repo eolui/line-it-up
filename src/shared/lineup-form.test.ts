@@ -37,4 +37,18 @@ describe('lineupFormErrors', () => {
       lineupFormErrors({ ...complete, shots: { position: null, aim: null }, isNew: false })
     ).toEqual([])
   })
+  it('rejects a whitespace-only new spot name', () => {
+    expect(
+      lineupFormErrors({ ...complete, spot: { kind: 'new', name: '   ', x: 0, y: 0 } })
+    ).toEqual(['Name the new landing spot.'])
+  })
+  it('validates a new spot while editing', () => {
+    expect(
+      lineupFormErrors({
+        ...complete,
+        isNew: false,
+        spot: { kind: 'new', name: '', x: 0.1, y: 0.2 }
+      })
+    ).toEqual(['Name the new landing spot.'])
+  })
 })

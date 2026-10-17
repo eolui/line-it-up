@@ -11,4 +11,11 @@ describe('clientToRadar', () => {
     expect(clientToRadar(0, 1000, rect)).toEqual({ x: 0, y: 1 })
     expect(clientToRadar(100 + 400 / 3, 50, rect)).toEqual({ x: 0.3333, y: 0 })
   })
+  it('returns null for a zero-size rect', () => {
+    expect(clientToRadar(5, 5, { left: 0, top: 0, width: 0, height: 10 })).toBeNull()
+    expect(clientToRadar(5, 5, { left: 0, top: 0, width: 10, height: 0 })).toBeNull()
+  })
+  it('returns null for non-finite results', () => {
+    expect(clientToRadar(NaN, 5, rect)).toBeNull()
+  })
 })

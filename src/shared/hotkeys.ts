@@ -192,7 +192,8 @@ export function duplicateBindings(bindings: HotkeyBindings): HotkeyAction[] {
   const firstByKey = new Map<string, HotkeyAction>()
   const dups = new Set<HotkeyAction>()
   for (const action of HOTKEY_ACTIONS) {
-    const key = bindings[action].toLowerCase()
+    const key = (bindings[action] ?? '').trim().toLowerCase()
+    if (key === '') continue
     const first = firstByKey.get(key)
     if (first) {
       dups.add(first)

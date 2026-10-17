@@ -12,9 +12,10 @@ export function clientToRadar(
   clientX: number,
   clientY: number,
   rect: ClientRect
-): { x: number; y: number } {
-  return {
-    x: round4(clamp01((clientX - rect.left) / rect.width)),
-    y: round4(clamp01((clientY - rect.top) / rect.height))
-  }
+): { x: number; y: number } | null {
+  if (!(rect.width > 0) || !(rect.height > 0)) return null
+  const x = round4(clamp01((clientX - rect.left) / rect.width))
+  const y = round4(clamp01((clientY - rect.top) / rect.height))
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null
+  return { x, y }
 }

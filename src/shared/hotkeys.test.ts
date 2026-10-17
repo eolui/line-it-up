@@ -117,4 +117,17 @@ describe('duplicateBindings', () => {
   it('returns every action that shares a key, case-insensitively', () => {
     expect(duplicateBindings({ ...DEFAULT_HOTKEYS, back: 'NUM1' })).toEqual(['pin1', 'back'])
   })
+  it('reports every member of a three-way collision', () => {
+    expect(duplicateBindings({ ...DEFAULT_HOTKEYS, back: 'NUM1', toggle: 'num1' })).toEqual([
+      'toggle',
+      'pin1',
+      'back'
+    ])
+  })
+  it('ignores whitespace differences', () => {
+    expect(duplicateBindings({ ...DEFAULT_HOTKEYS, back: ' num1 ' })).toEqual(['pin1', 'back'])
+  })
+  it('treats empty bindings as unbound', () => {
+    expect(duplicateBindings({ ...DEFAULT_HOTKEYS, back: '', toggle: '  ' })).toEqual([])
+  })
 })

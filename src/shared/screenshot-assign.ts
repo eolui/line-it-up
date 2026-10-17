@@ -5,11 +5,11 @@ export interface ShotAssignment {
   aim: string | null
 }
 
-export const EMPTY_SHOTS: ShotAssignment = { position: null, aim: null }
+export const EMPTY_SHOTS: Readonly<ShotAssignment> = Object.freeze({ position: null, aim: null })
 
 /** Takes screenshots newest first. The older of the two newest is the position shot. */
 export function preassignShots(newestFirst: { path: string }[]): ShotAssignment {
-  if (newestFirst.length === 0) return EMPTY_SHOTS
+  if (newestFirst.length === 0) return { ...EMPTY_SHOTS }
   if (newestFirst.length === 1) return { position: newestFirst[0].path, aim: null }
   return { position: newestFirst[1].path, aim: newestFirst[0].path }
 }
