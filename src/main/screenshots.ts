@@ -27,8 +27,8 @@ export async function listRecentImages(dirs: string[], limit = 20): Promise<Scre
     try {
       entries = await readdir(dir, { withFileTypes: true })
     } catch (err) {
-      if (SKIPPABLE.some((c) => isErrno(err, c))) continue
-      throw err
+      if (!SKIPPABLE.some((c) => isErrno(err, c))) console.error('[screenshots] skipping', dir, err)
+      continue
     }
     const stats = await Promise.all(
       entries

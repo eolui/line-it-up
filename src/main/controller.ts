@@ -120,6 +120,8 @@ export class AppController {
     this.editor.once('ready-to-show', () => this.editor?.show())
     // Resume hotkeys if the editor loses focus while capturing a new one.
     this.editor.on('blur', () => this.setHotkeysSuspended(false))
+    this.editor.webContents.on('render-process-gone', () => this.setHotkeysSuspended(false))
+    this.editor.webContents.on('did-start-loading', () => this.setHotkeysSuspended(false))
     this.tray = createTray({
       onOpenEditor: () => this.openEditor(),
       onTogglePanel: () => this.dispatch({ kind: 'toggle' }),
@@ -127,6 +129,7 @@ export class AppController {
     })
     app.on('will-quit', () => {
       if (this.refreshTimer) clearInterval(this.refreshTimer)
+      this.cancelPreview()
       this.hotkeys.dispose()
       this.tray?.destroy()
       void this.gsi?.close()
@@ -156,12 +159,8 @@ export class AppController {
   }
 
   dispatch(event: OverlayEvent): void {
-    if (event.kind === 'toggle' && this.previewTimer) {
-      // The user's own toggle wins over a pending panel preview.
-      clearTimeout(this.previewTimer)
-      this.previewTimer = null
-      this.previewRestoreHidden = false
-    }
+    // The user's own toggle wins over a pending panel preview.
+    if (event.kind === 'toggle') this.cancelPreview()
     const prev = this.state
     this.state = reduceOverlay(prev, event, this.snapshot)
     if (prev === this.state) return
@@ -194,8 +193,10 @@ export class AppController {
   }
 
   /** Calls are serialized so overlapping saves cannot interleave. */
-  updateSettings(next: Settings): Promise<void> {
-    const run = this.settingsQueue.then(() => this.applySettings(next))
+  updateSettings(next: Settings | ((cur: Settings) => Settings)): Promise<void> {
+    const run = this.settingsQueue.then(() =>
+      this.applySettings(typeof next === 'function' ? next(this.settings) : next)
+    )
     this.settingsQueue = run.catch(() => {})
     return run
   }
@@ -204,19 +205,24 @@ export class AppController {
     const prev = this.settings
     // The GSI port is controller-owned (it may have fallen back); never take it from callers.
     next = { ...next, gsi: prev.gsi }
-    this.settings = next
-    await saveSettings(this.settingsFile, next)
-    if (prev.libraryPath !== next.libraryPath) await this.reloadLibrary()
-    if (prev.cs2Path !== next.cs2Path) await this.refreshGsiConfig()
-    if (prev.panel.mode !== next.panel.mode) {
-      this.dispatch({ kind: 'setVisible', visible: next.panel.mode === 'second-monitor' })
+    try {
+      // Commit only after the file is written, so a failed save leaves the old settings live.
+      await saveSettings(this.settingsFile, next)
+      this.settings = next
+      if (prev.libraryPath !== next.libraryPath) await this.reloadLibrary()
+      if (prev.cs2Path !== next.cs2Path) await this.refreshGsiConfig()
+      if (prev.panel.mode !== next.panel.mode) {
+        this.cancelPreview()
+        this.dispatch({ kind: 'setVisible', visible: next.panel.mode === 'second-monitor' })
+      }
+      this.applyPlacement()
+      this.hotkeys.check(next.hotkeys)
+      this.applyHotkeys()
+      this.pushModel()
+      this.pushStatus()
+    } finally {
+      this.pushSettings()
     }
-    this.applyPlacement()
-    this.hotkeys.check(next.hotkeys)
-    this.applyHotkeys()
-    this.pushModel()
-    this.pushStatus()
-    this.pushSettings()
   }
 
   async installGsiConfig(): Promise<void> {
@@ -357,8 +363,9 @@ export class AppController {
   }
 
   async setFallback(map: string, side: Side): Promise<void> {
-    if (!isValidMapId(map)) throw new Error(`Invalid map id: ${map}`)
-    await this.updateSettings({ ...this.settings, fallback: { map, side } })
+    if (typeof map !== 'string' || !isValidMapId(map)) throw new Error(`Invalid map id: ${map}`)
+    if (side !== 'T' && side !== 'CT') throw new Error(`Invalid side: ${String(side)}`)
+    await this.updateSettings((cur) => ({ ...cur, fallback: { map, side } }))
     if (this.gameStatus !== 'live') this.dispatch({ kind: 'game', map, side })
   }
 
@@ -373,6 +380,12 @@ export class AppController {
       this.applyHotkeys()
       this.pushStatus()
     }
+  }
+
+  private cancelPreview(): void {
+    if (this.previewTimer) clearTimeout(this.previewTimer)
+    this.previewTimer = null
+    this.previewRestoreHidden = false
   }
 
   /** Shows the panel for 5 seconds so placement can be checked. */

@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, utimes, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { listRecentImages, statImage } from './screenshots'
 
 describe('listRecentImages', () => {
@@ -22,6 +22,16 @@ describe('listRecentImages', () => {
     const list = await listRecentImages([a, b, join(a, 'missing')], 2)
     expect(list.map((s) => s.path)).toEqual([join(a, 'two.PNG'), join(b, 'three.jpeg')])
     expect(list[0].mtimeMs).toBe(3_000_000)
+  })
+
+  it('skips a folder that fails unexpectedly', async () => {
+    const a = await mkdtemp(join(tmpdir(), 'shots-'))
+    await writeFile(join(a, 'x.jpg'), 'x')
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const list = await listRecentImages([123 as unknown as string, a])
+    expect(list).toHaveLength(1)
+    expect(spy).toHaveBeenCalled()
+    spy.mockRestore()
   })
 
   it('ignores duplicate folders', async () => {

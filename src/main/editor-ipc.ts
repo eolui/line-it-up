@@ -1,17 +1,44 @@
-import { dialog, ipcMain, type OpenDialogOptions } from 'electron'
+import { isAbsolute } from 'path'
+import { dialog, ipcMain, type IpcMainInvokeEvent, type OpenDialogOptions } from 'electron'
 import { IPC, type SaveLineupRequest, type ScreenshotInfo } from '@shared/ipc'
 import type { Settings } from '@shared/settings'
 import type { Side, Spot } from '@shared/types'
 import type { AppController } from './controller'
 import { listDisplays } from './displays'
-import { imageSize, thumbnailDataUrl, toJpegBuffer, toPngBuffer } from './images'
+import { isValidMapId } from '@shared/maps'
+import { radarPng, thumbnailDataUrl, toJpegBuffer } from './images'
 import { deleteLineup, saveLineupWithSpot, saveRadar, saveSpots } from './library/library'
 import { listRecentImages } from './screenshots'
+import { createThumbnailCache } from './thumbnails'
 import { normalizeSettings } from './settings'
 
 const RECENT_SCREENSHOTS = 20
+const IMAGE_PATH = /\.(png|jpe?g)$/i
+
+function imagePath(value: unknown): string {
+  if (typeof value !== 'string' || !isAbsolute(value) || !IMAGE_PATH.test(value)) {
+    throw new Error('Choose a PNG or JPEG image.')
+  }
+  return value
+}
 
 export function registerEditorIpc(c: AppController): void {
+  const thumbs = createThumbnailCache(thumbnailDataUrl)
+  let recentInFlight: Promise<ScreenshotInfo[]> | null = null
+
+  /** Only the editor's main frame may call these handlers. */
+  const handle = <A extends unknown[], R>(
+    channel: string,
+    fn: (e: IpcMainInvokeEvent, ...args: A) => R | Promise<R>
+  ): void => {
+    ipcMain.handle(channel, (e, ...args) => {
+      if (e.sender !== c.getEditorWindow()?.webContents || e.senderFrame !== e.sender.mainFrame) {
+        throw new Error('Not allowed.')
+      }
+      return fn(e, ...(args as A))
+    })
+  }
+
   const root = (): string => c.currentSettings.libraryPath
 
   const showOpen = async (options: OpenDialogOptions): Promise<string | null> => {
@@ -22,19 +49,19 @@ export function registerEditorIpc(c: AppController): void {
     return result.canceled ? null : (result.filePaths[0] ?? null)
   }
 
-  ipcMain.handle(IPC.libraryGet, () => c.librarySnapshot)
-  ipcMain.handle(IPC.settingsGet, () => c.currentSettings)
+  handle(IPC.libraryGet, () => c.librarySnapshot)
+  handle(IPC.settingsGet, () => c.currentSettings)
 
-  ipcMain.handle(IPC.settingsSave, async (_e, raw: Settings) => {
+  handle(IPC.settingsSave, async (_e, raw: Settings) => {
     await c.updateSettings(normalizeSettings(raw, c.currentSettings))
     return c.currentSettings
   })
 
-  ipcMain.handle(IPC.lineupSave, async (_e, req: SaveLineupRequest) => {
+  handle(IPC.lineupSave, async (_e, req: SaveLineupRequest) => {
     // Convert images before touching the library so a bad image changes nothing.
     const images = {
-      position: req.positionPath ? toJpegBuffer(req.positionPath) : undefined,
-      aim: req.aimPath ? toJpegBuffer(req.aimPath) : undefined
+      position: req.positionPath ? toJpegBuffer(imagePath(req.positionPath)) : undefined,
+      aim: req.aimPath ? toJpegBuffer(imagePath(req.aimPath)) : undefined
     }
     try {
       return await saveLineupWithSpot(root(), req.map, req.lineup, req.spot, images, req.id)
@@ -43,7 +70,7 @@ export function registerEditorIpc(c: AppController): void {
     }
   })
 
-  ipcMain.handle(IPC.lineupDelete, async (_e, map: string, id: string) => {
+  handle(IPC.lineupDelete, async (_e, map: string, id: string) => {
     try {
       await deleteLineup(root(), map, id)
     } finally {
@@ -51,7 +78,7 @@ export function registerEditorIpc(c: AppController): void {
     }
   })
 
-  ipcMain.handle(IPC.spotsSave, async (_e, map: string, spots: Spot[]) => {
+  handle(IPC.spotsSave, async (_e, map: string, spots: Spot[]) => {
     try {
       await saveSpots(root(), map, spots)
     } finally {
@@ -59,43 +86,54 @@ export function registerEditorIpc(c: AppController): void {
     }
   })
 
-  ipcMain.handle(IPC.radarImport, async (_e, map: string, filePath: string) => {
-    const { width, height } = imageSize(filePath)
+  handle(IPC.radarImport, async (_e, map: string, filePath: string) => {
+    if (typeof map !== 'string' || !isValidMapId(map)) throw new Error(`Invalid map id: ${map}`)
+    const { width, height, png } = radarPng(imagePath(filePath))
     if (Math.abs(width - height) > 0.02 * Math.max(width, height)) {
       throw new Error(`Radar images must be square (this one is ${width}x${height}).`)
     }
     try {
-      await saveRadar(root(), map, toPngBuffer(filePath))
+      await saveRadar(root(), map, png)
     } finally {
       await c.reloadLibrary()
     }
   })
 
-  ipcMain.handle(IPC.screenshotsRecent, async (): Promise<ScreenshotInfo[]> => {
+  const loadRecent = async (): Promise<ScreenshotInfo[]> => {
     const files = await listRecentImages(c.screenshotFolders, RECENT_SCREENSHOTS)
     const out: ScreenshotInfo[] = []
     for (const f of files) {
       try {
-        out.push({ ...f, thumbUrl: thumbnailDataUrl(f.path) })
+        const { url, fresh } = thumbs.get(f.path, f.mtimeMs)
+        out.push({ ...f, thumbUrl: url })
+        // Let the main process breathe between fresh decodes.
+        if (fresh) await new Promise((r) => setImmediate(r))
       } catch {
         // unreadable image: leave it out of the picker
       }
     }
     return out
+  }
+
+  handle(IPC.screenshotsRecent, (): Promise<ScreenshotInfo[]> => {
+    recentInFlight ??= loadRecent().finally(() => {
+      recentInFlight = null
+    })
+    return recentInFlight
   })
 
-  ipcMain.handle(IPC.imageThumbnail, (_e, filePath: string) => thumbnailDataUrl(filePath))
+  handle(IPC.imageThumbnail, (_e, filePath: string) => thumbnailDataUrl(imagePath(filePath)))
 
-  ipcMain.handle(IPC.gsiInstall, async () => {
+  handle(IPC.gsiInstall, async () => {
     await c.installGsiConfig()
     return c.status()
   })
 
-  ipcMain.handle(IPC.pickFolder, (_e, title: string) =>
+  handle(IPC.pickFolder, (_e, title: string) =>
     showOpen({ title, properties: ['openDirectory', 'createDirectory'] })
   )
 
-  ipcMain.handle(IPC.pickImage, () =>
+  handle(IPC.pickImage, () =>
     showOpen({
       title: 'Choose an image',
       properties: ['openFile'],
@@ -103,8 +141,8 @@ export function registerEditorIpc(c: AppController): void {
     })
   )
 
-  ipcMain.handle(IPC.displaysList, () => listDisplays())
-  ipcMain.handle(IPC.fallbackSet, (_e, map: string, side: Side) => c.setFallback(map, side))
-  ipcMain.handle(IPC.hotkeysSuspend, (_e, suspended: boolean) => c.setHotkeysSuspended(suspended))
-  ipcMain.handle(IPC.panelPreview, () => c.previewPanel())
+  handle(IPC.displaysList, () => listDisplays())
+  handle(IPC.fallbackSet, (_e, map: string, side: Side) => c.setFallback(map, side))
+  handle(IPC.hotkeysSuspend, (_e, suspended: boolean) => c.setHotkeysSuspended(suspended === true))
+  handle(IPC.panelPreview, () => c.previewPanel())
 }

@@ -17,10 +17,15 @@ export function toPngBuffer(path: string): Buffer {
   return load(path).toPNG()
 }
 
-export function thumbnailDataUrl(path: string, width = 320): string {
-  return load(path).resize({ width, quality: 'good' }).toDataURL()
+/** Loads a radar image once: its size and PNG bytes. */
+export function radarPng(path: string): { width: number; height: number; png: Buffer } {
+  const img = load(path)
+  const { width, height } = img.getSize()
+  return { width, height, png: img.toPNG() }
 }
 
-export function imageSize(path: string): { width: number; height: number } {
-  return load(path).getSize()
+/** Small JPEG thumbnail as a data: URL. */
+export function thumbnailDataUrl(path: string, width = 320): string {
+  const jpeg = load(path).resize({ width, quality: 'good' }).toJPEG(75)
+  return 'data:image/jpeg;base64,' + jpeg.toString('base64')
 }

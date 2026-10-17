@@ -123,8 +123,7 @@ export class HotkeyManager {
   }
 
   dispose(): void {
-    for (const { accelerator } of this.registered.values()) this.tryUnregister(accelerator)
-    this.registered.clear()
+    this.releaseAll()
     this.failed.clear()
   }
 }
