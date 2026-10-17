@@ -28,7 +28,17 @@ export function OverlayApp(): React.JSX.Element | null {
           {model.mapName ?? 'No map'} {'\u00b7'} {model.side}
         </span>
         {model.badge !== 'none' && <span className="badge">{BADGE_TEXT[model.badge]}</span>}
-        <span className="context muted">{context}</span>
+        {context && (
+          <span className="context muted">
+            {context.label && (
+              <>
+                <span className="ctx-label">{context.label}</span>
+                <span className="ctx-sep">{'\u00b7'}</span>
+              </>
+            )}
+            <span className="ctx-count">{context.count}</span>
+          </span>
+        )}
       </header>
       <nav className="types">
         {UTILITY_TYPES.map((t) => (

@@ -20,7 +20,10 @@ export function loadPage(
 
 /** Renderer windows never navigate away; only https links open, in the system browser. */
 export function lockNavigation(win: BrowserWindow): void {
-  win.webContents.on('will-navigate', (e) => e.preventDefault())
+  win.webContents.on('will-navigate', (e, url) => {
+    // Reloads (dev HMR) navigate to the current URL and must pass.
+    if (url !== win.webContents.getURL()) e.preventDefault()
+  })
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https:')) void shell.openExternal(url)
     return { action: 'deny' }

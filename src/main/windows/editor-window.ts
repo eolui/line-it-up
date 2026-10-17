@@ -5,11 +5,6 @@ let quitting = false
 app.on('before-quit', () => {
   quitting = true
 })
-// Windows logoff/shutdown: without this the hide-on-close handler would block it.
-// (session-end is a Windows-only event missing from some typings.)
-;(app as unknown as { on(e: string, cb: () => void): void }).on('session-end', () => {
-  quitting = true
-})
 
 export function createEditorWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -25,6 +20,10 @@ export function createEditorWindow(): BrowserWindow {
       sandbox: true,
       additionalArguments: [windowArg('editor')]
     }
+  })
+  // Windows logoff/shutdown: without this the hide-on-close handler would block it.
+  win.on('session-end', () => {
+    quitting = true
   })
   win.on('close', (e) => {
     if (!quitting) {

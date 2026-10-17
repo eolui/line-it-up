@@ -6,22 +6,24 @@ export interface HintView {
 }
 
 export interface OverlayText {
-  /** Right-aligned header context: page or spot position. Empty when there is none. */
-  context: string
+  /** Right-aligned header context. label (spot name, may be empty) can be truncated; count not. */
+  context: { label: string; count: string } | null
   hints: HintView[]
 }
 
 export function overlayText(model: OverlayModel): OverlayText {
   const { body, hints } = model
-  let context = ''
+  let context: OverlayText['context'] = null
   const list: HintView[] = [{ key: hints.cycleType, label: 'type' }]
 
   if (body.kind === 'radar') {
-    if (body.pageCount > 1) context = `page ${body.page + 1} of ${body.pageCount}`
+    if (body.pageCount > 1) {
+      context = { label: '', count: `page ${body.page + 1} of ${body.pageCount}` }
+    }
     list.push({ key: hints.pins, label: 'open' })
     if (body.pageCount > 1) list.push({ key: hints.nextPage, label: 'more pins' })
   } else if (body.kind === 'lineup') {
-    context = `${body.lineup.spotName} · ${body.index + 1} of ${body.total}`
+    context = { label: body.lineup.spotName, count: `${body.index + 1} of ${body.total}` }
     list.length = 0
     if (body.total > 1) {
       list.push({ key: `${hints.nextLineup}/${hints.prevLineup}`, label: 'other lineups' })

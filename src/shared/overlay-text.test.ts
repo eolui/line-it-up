@@ -39,7 +39,7 @@ const lineup = {
 describe('overlayText', () => {
   it('has no context for a message and only type/hide hints', () => {
     expect(overlayText(model({ kind: 'message', text: 'x' }))).toEqual({
-      context: '',
+      context: null,
       hints: [
         { key: 'F7', label: 'type' },
         { key: 'F6', label: 'hide' }
@@ -49,16 +49,16 @@ describe('overlayText', () => {
 
   it('shows the page and the more-pins hint only with several pages', () => {
     const one = overlayText(model({ kind: 'radar', radarUrl: '', pins: [], page: 0, pageCount: 1 }))
-    expect(one.context).toBe('')
+    expect(one.context).toBeNull()
     expect(one.hints.map((h) => h.label)).toEqual(['type', 'open', 'hide'])
     const two = overlayText(model({ kind: 'radar', radarUrl: '', pins: [], page: 1, pageCount: 2 }))
-    expect(two.context).toBe('page 2 of 2')
+    expect(two.context).toEqual({ label: '', count: 'page 2 of 2' })
     expect(two.hints.map((h) => h.label)).toEqual(['type', 'open', 'more pins', 'hide'])
   })
 
   it('shows spot and position for a lineup, with other-lineups hint only for several', () => {
     const single = overlayText(model({ kind: 'lineup', lineup, index: 0, total: 1 }))
-    expect(single.context).toBe('Window · 1 of 1')
+    expect(single.context).toEqual({ label: 'Window', count: '1 of 1' })
     expect(single.hints).toEqual([
       { key: 'Num .', label: 'back' },
       { key: 'F6', label: 'hide' }

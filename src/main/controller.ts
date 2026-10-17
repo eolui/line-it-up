@@ -186,6 +186,8 @@ export class AppController {
 
   private async applySettings(next: Settings): Promise<void> {
     const prev = this.settings
+    // The GSI port is controller-owned (it may have fallen back); never take it from callers.
+    next = { ...next, gsi: prev.gsi }
     this.settings = next
     await saveSettings(this.settingsFile, next)
     if (prev.libraryPath !== next.libraryPath) await this.reloadLibrary()
@@ -271,12 +273,15 @@ export class AppController {
       console.warn(`[gsi] port ${this.settings.gsi.port} in use, using ${this.gsi.port}`)
       const wasInstalled = this.gsiConfig === 'installed'
       this.settings = { ...this.settings, gsi: { ...this.settings.gsi, port: this.gsi.port } }
-      await saveSettings(this.settingsFile, this.settings)
-      if (wasInstalled && this.cs2Path) {
-        await installGsiConfig(this.cs2Path, this.gsi.port, this.settings.gsi.token)
-        this.restartCs2Needed = true
+      try {
+        await saveSettings(this.settingsFile, this.settings)
+        if (wasInstalled && this.cs2Path) {
+          await installGsiConfig(this.cs2Path, this.gsi.port, this.settings.gsi.token)
+          this.restartCs2Needed = true
+        }
+      } finally {
+        await this.refreshGsiConfig()
       }
-      await this.refreshGsiConfig()
     }
   }
 
