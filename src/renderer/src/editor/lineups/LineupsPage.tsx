@@ -46,6 +46,18 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // The editor stays mounted while hidden, so follow the game's map when it changes. This only
+  // happens in the list (a change made under an open form or spots editor applies on return);
+  // a manual pick stands until the game's map changes again.
+  const liveMap = status.game === 'live' ? status.map : null
+  const followed = useRef(liveMap)
+  useEffect(() => {
+    if (liveMap === null || liveMap === followed.current || mode.kind !== 'list') return
+    followed.current = liveMap
+    setMap(liveMap)
+    setError(null)
+  }, [liveMap, mode.kind])
+
   const mapIds = useMemo(() => {
     const ids = new Set([...KNOWN_MAP_IDS, ...Object.keys(library.maps)])
     if (status.map) ids.add(status.map)
@@ -84,7 +96,10 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
         map={map}
         data={data}
         lineup={editing}
-        defaults={{ side: fallbackSide, type: type === 'all' ? 'smoke' : type }}
+        defaults={{
+          side: status.game === 'live' ? status.side : fallbackSide,
+          type: type === 'all' ? 'smoke' : type
+        }}
         screenshotDirs={status.screenshotDirs}
         onDone={() => setMode({ kind: 'list' })}
       />

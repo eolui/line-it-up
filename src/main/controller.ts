@@ -282,6 +282,15 @@ export class AppController {
     await this.refreshGsiConfig()
   }
 
+  /** Looks for Steam accounts again (new logins since startup), publishing any change. */
+  async refreshScreenshotDirs(): Promise<void> {
+    if (!this.steamPath) return
+    const dirs = await findSteamScreenshotDirs(this.steamPath)
+    if (dirs.join('\n') === this.screenshotDirs.join('\n')) return
+    this.screenshotDirs = dirs
+    this.pushStatus()
+  }
+
   private async refreshGsiConfig(): Promise<void> {
     this.gsiConfig = await gsiConfigStatus(
       this.cs2Path,

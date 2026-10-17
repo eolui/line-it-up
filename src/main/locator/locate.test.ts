@@ -74,10 +74,21 @@ describe('findSteamScreenshotDirs', () => {
     const b = join(steam, 'userdata', '222', '760', 'remote', '730', 'screenshots')
     await mkdir(a, { recursive: true })
     await mkdir(b, { recursive: true })
+    expect((await findSteamScreenshotDirs(steam)).sort()).toEqual([a, b].sort())
+  })
+
+  it('includes accounts whose CS2 folder does not exist yet', async () => {
+    // Steam creates the folder on the account's first CS2 screenshot.
+    const steam = await mkdtemp(join(tmpdir(), 'steam-'))
     await mkdir(join(steam, 'userdata', '333', '760', 'remote', '440', 'screenshots'), {
       recursive: true
     })
-    expect((await findSteamScreenshotDirs(steam)).sort()).toEqual([a, b].sort())
+    await mkdir(join(steam, 'userdata', '444'), { recursive: true })
+    await writeFile(join(steam, 'userdata', 'notes.txt'), '')
+    await mkdir(join(steam, 'userdata', 'anonymous'), { recursive: true })
+    expect((await findSteamScreenshotDirs(steam)).sort()).toEqual(
+      ['333', '444'].map((id) => join(steam, 'userdata', id, '760', 'remote', '730', 'screenshots'))
+    )
   })
 
   it('returns an empty list without a userdata folder', async () => {

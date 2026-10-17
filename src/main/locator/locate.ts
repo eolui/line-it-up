@@ -51,6 +51,10 @@ export async function findCs2Path(steamPath: string): Promise<string | null> {
   return null
 }
 
+/**
+ * The CS2 screenshot folder of every Steam account, whether or not it exists yet: Steam creates it
+ * on the account's first CS2 screenshot, and listing skips missing folders.
+ */
 export async function findSteamScreenshotDirs(steamPath: string): Promise<string[]> {
   let accounts: string[]
   try {
@@ -61,7 +65,7 @@ export async function findSteamScreenshotDirs(steamPath: string): Promise<string
     if (['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM'].some((c) => isErrno(err, c))) return []
     throw err
   }
-  return accounts
-    .map((id) => join(steamPath, 'userdata', id, '760', 'remote', CS2_APP_ID, 'screenshots'))
-    .filter((dir) => existsSync(dir))
+  return accounts.map((id) =>
+    join(steamPath, 'userdata', id, '760', 'remote', CS2_APP_ID, 'screenshots')
+  )
 }

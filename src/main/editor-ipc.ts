@@ -101,6 +101,11 @@ export function registerEditorIpc(c: AppController): void {
   })
 
   const loadRecent = async (): Promise<ScreenshotInfo[]> => {
+    try {
+      await c.refreshScreenshotDirs()
+    } catch (err) {
+      console.error('[screenshots] looking for Steam accounts failed', err)
+    }
     const files = await listRecentImages(c.screenshotFolders, RECENT_SCREENSHOTS)
     const out: ScreenshotInfo[] = []
     for (const f of files) {
