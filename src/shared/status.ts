@@ -19,4 +19,6 @@ export interface AppStatus {
   restartCs2Needed: boolean
   hotkeyFailures: HotkeyAction[]
   panelVisible: boolean
+  /** True once the startup library load and locate steps have finished. */
+  startupComplete: boolean
 }

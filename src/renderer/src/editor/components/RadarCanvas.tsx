@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { clientToRadar } from '@shared/radar-coords'
 
 export interface RadarPin {
@@ -21,52 +21,81 @@ interface Props {
 
 interface Drag {
   id: string
+  pointerId: number
+  startX: number
+  startY: number
+  /** Pin center minus pointer, in radar fractions, at press time. */
+  offX: number
+  offY: number
   x: number
   y: number
   moved: boolean
 }
+
+const DRAG_THRESHOLD_PX = 3
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v))
 
 export function RadarCanvas(props: Props): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const dragRef = useRef<Drag | null>(null)
   const justDragged = useRef(false)
   const onPinDragRef = useRef(props.onPinDrag)
-  onPinDragRef.current = props.onPinDrag
+  useLayoutEffect(() => {
+    onPinDragRef.current = props.onPinDrag
+  })
   const [drag, setDrag] = useState<Drag | null>(null)
-  const dragging = drag !== null
 
-  useEffect(() => {
-    if (!dragging) return
-    const onMove = (e: PointerEvent): void => {
-      const rect = box.current?.getBoundingClientRect()
-      const pos = rect ? clientToRadar(e.clientX, e.clientY, rect) : null
-      if (!pos || !dragRef.current) return
-      dragRef.current = { ...dragRef.current, ...pos, moved: true }
-      setDrag(dragRef.current)
+  const pointerPos = (
+    e: React.PointerEvent | React.MouseEvent
+  ): { x: number; y: number } | null => {
+    const rect = box.current?.getBoundingClientRect()
+    return rect ? clientToRadar(e.clientX, e.clientY, rect) : null
+  }
+
+  const endDrag = (save: boolean): void => {
+    const d = dragRef.current
+    dragRef.current = null
+    setDrag(null)
+    if (save && d?.moved) {
+      justDragged.current = true
+      onPinDragRef.current?.(d.id, { x: d.x, y: d.y })
     }
-    const onUp = (): void => {
-      const d = dragRef.current
-      dragRef.current = null
-      setDrag(null)
-      if (d?.moved) {
-        justDragged.current = true
-        onPinDragRef.current?.(d.id, { x: d.x, y: d.y })
-      }
+  }
+
+  const onPointerMove = (e: React.PointerEvent): void => {
+    const d = dragRef.current
+    if (!d || e.pointerId !== d.pointerId) return
+    if (e.buttons === 0) {
+      endDrag(false)
+      return
     }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-    return () => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
+    if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < DRAG_THRESHOLD_PX) {
+      return
     }
-  }, [dragging])
+    const p = pointerPos(e)
+    if (!p) return
+    dragRef.current = {
+      ...d,
+      x: clamp01(p.x + d.offX),
+      y: clamp01(p.y + d.offY),
+      moved: true
+    }
+    setDrag(dragRef.current)
+  }
 
   const onBoxClick = (e: React.MouseEvent<HTMLDivElement>): void => {
-    if (!props.onEmptyClick || !box.current) return
-    if ((e.target as HTMLElement).closest('.radar-pin')) return
-    const pos = clientToRadar(e.clientX, e.clientY, box.current.getBoundingClientRect())
+    if (justDragged.current) {
+      justDragged.current = false
+      return
+    }
+    if (!props.onEmptyClick) return
+    if ((e.target as HTMLElement).closest('.radar-pin, .pin-label')) return
+    const pos = pointerPos(e)
     if (pos) props.onEmptyClick(pos)
   }
+
+  const at = (pin: RadarPin): { x: number; y: number } =>
+    drag?.id === pin.id && drag.moved ? drag : pin
 
   return (
     <div
@@ -75,14 +104,20 @@ export function RadarCanvas(props: Props): React.JSX.Element {
       onClick={onBoxClick}
     >
       <img src={props.radarUrl} alt="" draggable={false} />
-      <div className="pin-layer labels">
+      <div className="pin-layer labels" aria-hidden="true">
         {props.pins.map((pin) => {
-          const pos = drag?.id === pin.id ? drag : pin
+          const pos = at(pin)
           return (
             <span
               key={pin.id}
+              data-pin-id={pin.id}
               className={pos.x > 0.7 ? 'pin-label label-left' : 'pin-label'}
               style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%` }}
+              onClick={(e) => {
+                e.stopPropagation()
+                justDragged.current = false
+                props.onPinClick?.(pin.id)
+              }}
             >
               {pin.label}
             </span>
@@ -91,7 +126,7 @@ export function RadarCanvas(props: Props): React.JSX.Element {
       </div>
       <div className="pin-layer">
         {props.pins.map((pin) => {
-          const pos = drag?.id === pin.id ? drag : pin
+          const pos = at(pin)
           const cls = ['radar-pin', pin.selected ? 'selected' : '', pin.pending ? 'pending' : '']
             .filter(Boolean)
             .join(' ')
@@ -100,12 +135,37 @@ export function RadarCanvas(props: Props): React.JSX.Element {
               key={pin.id}
               type="button"
               className={cls}
-              title={pin.label}
+              aria-label={pin.label}
+              aria-pressed={pin.selected === true}
               style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%` }}
               onPointerDown={(e) => {
+                justDragged.current = false
                 if (!props.onPinDrag || e.button !== 0) return
-                dragRef.current = { id: pin.id, x: pin.x, y: pin.y, moved: false }
+                const p = pointerPos(e)
+                if (!p) return
+                e.currentTarget.setPointerCapture(e.pointerId)
+                dragRef.current = {
+                  id: pin.id,
+                  pointerId: e.pointerId,
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  offX: pin.x - p.x,
+                  offY: pin.y - p.y,
+                  x: pin.x,
+                  y: pin.y,
+                  moved: false
+                }
                 setDrag(dragRef.current)
+              }}
+              onPointerMove={onPointerMove}
+              onPointerUp={(e) => {
+                if (dragRef.current?.pointerId === e.pointerId) endDrag(true)
+              }}
+              onPointerCancel={(e) => {
+                if (dragRef.current?.pointerId === e.pointerId) endDrag(false)
+              }}
+              onLostPointerCapture={(e) => {
+                if (dragRef.current?.pointerId === e.pointerId) endDrag(false)
               }}
               onClick={(e) => {
                 e.stopPropagation()
@@ -115,7 +175,9 @@ export function RadarCanvas(props: Props): React.JSX.Element {
                 }
                 props.onPinClick?.(pin.id)
               }}
-            />
+            >
+              <span className="pin-dot" />
+            </button>
           )
         })}
       </div>

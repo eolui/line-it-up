@@ -54,7 +54,7 @@ textarea {
   padding: 5px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--card);
   color: var(--text);
 }
 code {
@@ -119,7 +119,7 @@ code {
   background: var(--card);
   border: 1px solid var(--line);
 }
-.dot {
+.status-pill .dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -127,10 +127,10 @@ code {
   flex-shrink: 0;
   background: #9aa4ae;
 }
-.dot.live {
+.status-pill .dot.live {
   background: var(--ok);
 }
-.dot.stale {
+.status-pill .dot.stale {
   background: var(--warn);
 }
 .main {
@@ -282,32 +282,54 @@ td.actions > * {
 }
 .radar-pin {
   position: absolute;
-  width: 14px;
-  height: 14px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   transform: translate(-50%, -50%);
   border: none;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+.radar-pin .pin-dot {
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: #e3e8ec;
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6);
-  cursor: pointer;
-  pointer-events: auto;
+}
+.pin-layer.labels {
+  z-index: 0;
 }
 .pin-label {
   position: absolute;
   transform: translate(11px, -50%);
+  max-width: 30%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 11px;
   color: #fff;
   text-shadow: 0 1px 2px #000;
+  pointer-events: auto;
+  cursor: pointer;
 }
 .pin-label.label-left {
   transform: translate(calc(-100% - 11px), -50%);
 }
-.radar-pin.selected {
+.radar-pin.selected,
+.radar-pin.pending {
+  z-index: 2;
+}
+.radar-pin.selected .pin-dot {
   background: #4a8cff;
   box-shadow: 0 0 0 3px #fff;
 }
-.radar-pin.pending {
+.radar-pin.pending .pin-dot {
   background: #ffb020;
 }

@@ -14,6 +14,10 @@ export function RadarImport({
   const [over, setOver] = useState(false)
 
   const importPath = async (path: string): Promise<void> => {
+    if (!path) {
+      setError('Drag an image file from your computer.')
+      return
+    }
     setBusy(true)
     setError(null)
     try {
@@ -26,8 +30,12 @@ export function RadarImport({
   }
 
   const choose = async (): Promise<void> => {
-    const path = await window.api.pickImage()
-    if (path) await importPath(path)
+    try {
+      const path = await window.api.pickImage()
+      if (path) await importPath(path)
+    } catch (err) {
+      setError(cleanIpcError(err))
+    }
   }
 
   return (
@@ -37,10 +45,14 @@ export function RadarImport({
         e.preventDefault()
         setOver(true)
       }}
-      onDragLeave={() => setOver(false)}
+      onDragLeave={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+        setOver(false)
+      }}
       onDrop={(e) => {
         e.preventDefault()
         setOver(false)
+        if (busy) return
         const file = e.dataTransfer.files[0]
         if (file) void importPath(window.api.getPathForFile(file))
       }}

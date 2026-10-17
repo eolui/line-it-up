@@ -28,7 +28,7 @@ export function EditorApp(): React.JSX.Element {
       !Object.values(library.maps).some((m) => m.radarVersion !== null))
 
   useEffect(() => {
-    if (routed.current || status === null || library === null) return
+    if (routed.current || status === null || library === null || !status.startupComplete) return
     routed.current = true
     if (setupNeeded) setPage('setup')
   }, [status, library, setupNeeded])

@@ -66,6 +66,7 @@ export class AppController {
   private gsiConfig: GsiConfigStatus = 'no-cs2'
   private restartCs2Needed = false
   private gsiError: string | null = null
+  private startupComplete = false
   private loadGeneration = 0
   private settingsQueue: Promise<void> = Promise.resolve()
   private refreshTimer: ReturnType<typeof setInterval> | null = null
@@ -139,6 +140,8 @@ export class AppController {
     await this.step('library', () => this.reloadLibrary())
     if (this.state.visible) showOverlay(this.overlay, this.placement())
     await this.step('locate', () => this.locate())
+    this.startupComplete = true
+    this.pushStatus()
     await this.step('gsi', () => this.startGsi())
     this.refreshTimer = setInterval(() => this.refreshGameStatus(), 15_000)
   }
@@ -246,7 +249,8 @@ export class AppController {
       gsiError: this.gsiError,
       restartCs2Needed: this.restartCs2Needed,
       hotkeyFailures: this.hotkeys.failures(),
-      panelVisible: this.state.visible
+      panelVisible: this.state.visible,
+      startupComplete: this.startupComplete
     }
   }
 

@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { cleanIpcError } from '@shared/ipc-errors'
 import { KNOWN_MAP_IDS, mapDisplayName } from '@shared/maps'
 import type { Settings } from '@shared/settings'
 import type { AppStatus } from '@shared/status'
-import type { LibrarySnapshot, LineupRecord, Side, UtilityType } from '@shared/types'
+import type { LibrarySnapshot, Side, UtilityType } from '@shared/types'
 import { LineupForm } from './LineupForm'
 import { LineupList } from './LineupList'
 import { ProblemsList } from './ProblemsList'
 import { RadarImport } from './RadarImport'
 import { SpotsEditor } from './SpotsEditor'
 
-type Mode = { kind: 'list' } | { kind: 'form'; lineup: LineupRecord | null } | { kind: 'spots' }
+type Mode = { kind: 'list' } | { kind: 'form'; lineupId: string | null } | { kind: 'spots' }
 
 interface Props {
   library: LibrarySnapshot
@@ -24,6 +25,23 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
   const [side, setSide] = useState<Side | 'all'>('all')
   const [type, setType] = useState<UtilityType | 'all'>('all')
   const [mode, setMode] = useState<Mode>({ kind: 'list' })
+  const [error, setError] = useState<string | null>(null)
+
+  const reportFallback = (next: string, nextSide: Side): void => {
+    window.api.setFallback(next, nextSide).catch((err) => setError(cleanIpcError(err)))
+  }
+  const initialFallback = useRef({
+    needed: settings.fallback.map === null,
+    map,
+    side: settings.fallback.side
+  })
+  useEffect(() => {
+    const init = initialFallback.current
+    if (!init.needed) return
+    init.needed = false
+    reportFallback(init.map, init.side)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const mapIds = useMemo(() => {
     const ids = new Set([...KNOWN_MAP_IDS, ...Object.keys(library.maps)])
@@ -35,23 +53,34 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
   const hasRadar = data !== undefined && data.radarVersion !== null
   const fallbackSide = side === 'all' ? settings.fallback.side : side
 
+  const editing =
+    mode.kind === 'form' && mode.lineupId !== null
+      ? (data?.lineups.find((l) => l.id === mode.lineupId) ?? null)
+      : null
+  const formInvalid =
+    mode.kind === 'form' && (!hasRadar || (mode.lineupId !== null && editing === null))
+  useEffect(() => {
+    if (formInvalid) setMode({ kind: 'list' })
+  }, [formInvalid])
+
   const changeMap = (next: string): void => {
     setMap(next)
     setMode({ kind: 'list' })
-    void window.api.setFallback(next, fallbackSide)
+    setError(null)
+    reportFallback(next, fallbackSide)
   }
 
   const changeSide = (next: Side | 'all'): void => {
     setSide(next)
-    if (next !== 'all') void window.api.setFallback(map, next)
+    if (next !== 'all') reportFallback(map, next)
   }
 
-  if (mode.kind === 'form' && data && hasRadar) {
+  if (mode.kind === 'form' && data && hasRadar && !formInvalid) {
     return (
       <LineupForm
         map={map}
         data={data}
-        lineup={mode.lineup}
+        lineup={editing}
         defaults={{ side: fallbackSide, type: type === 'all' ? 'smoke' : type }}
         onDone={() => setMode({ kind: 'list' })}
       />
@@ -86,19 +115,21 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
           </div>
         )}
       </header>
+      {error && <p className="error">{error}</p>}
       {!hasRadar ? (
-        <RadarImport map={map} />
+        <RadarImport key={map} map={map} />
       ) : mode.kind === 'spots' ? (
-        <SpotsEditor map={map} data={data} />
+        <SpotsEditor key={map} map={map} data={data} />
       ) : (
         <LineupList
+          key={map}
           data={data}
           side={side}
           type={type}
           onSide={changeSide}
           onType={setType}
-          onAdd={() => setMode({ kind: 'form', lineup: null })}
-          onEdit={(lineup) => setMode({ kind: 'form', lineup })}
+          onAdd={() => setMode({ kind: 'form', lineupId: null })}
+          onEdit={(lineup) => setMode({ kind: 'form', lineupId: lineup.id })}
         />
       )}
       <ProblemsList

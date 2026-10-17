@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { cleanIpcError } from '@shared/ipc-errors'
 import {
+  CLICK_LABELS,
   MOVEMENT_LABELS,
   SIDES,
   UTILITY_LABELS,
@@ -26,6 +27,7 @@ export function LineupList(props: Props): React.JSX.Element {
   const { data, side, type } = props
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const spotNames = new Map(data.spots.map((s) => [s.id, s.name]))
   const rows = data.lineups.filter(
     (l) => (side === 'all' || l.side === side) && (type === 'all' || l.type === type)
@@ -33,11 +35,13 @@ export function LineupList(props: Props): React.JSX.Element {
 
   const remove = async (id: string): Promise<void> => {
     setError(null)
+    setDeleting(true)
     try {
       await window.api.deleteLineup(data.map, id)
     } catch (err) {
       setError(cleanIpcError(err))
     } finally {
+      setDeleting(false)
       setConfirmId(null)
     }
   }
@@ -86,7 +90,13 @@ export function LineupList(props: Props): React.JSX.Element {
             {rows.map((l) => (
               <tr key={l.id}>
                 <td>
-                  <img className="thumb" src={lineupImageUrl(l, 'aim.jpg')} alt="" />
+                  <img
+                    className="thumb"
+                    src={lineupImageUrl(l, 'aim.jpg')}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
                 </td>
                 <td>{l.title}</td>
                 <td>{l.side}</td>
@@ -94,13 +104,17 @@ export function LineupList(props: Props): React.JSX.Element {
                 <td>{spotNames.get(l.spotId) ?? l.spotId}</td>
                 <td className="muted">
                   {l.jump ? 'Jump, ' : ''}
-                  {MOVEMENT_LABELS[l.movement].toLowerCase()}, {l.click}
+                  {MOVEMENT_LABELS[l.movement].toLowerCase()}, {CLICK_LABELS[l.click].toLowerCase()}
                 </td>
                 <td className="actions">
                   {confirmId === l.id ? (
                     <>
                       <span>Delete?</span>
-                      <button className="danger" onClick={() => void remove(l.id)}>
+                      <button
+                        className="danger"
+                        disabled={deleting}
+                        onClick={() => void remove(l.id)}
+                      >
                         Yes
                       </button>
                       <button onClick={() => setConfirmId(null)}>No</button>
