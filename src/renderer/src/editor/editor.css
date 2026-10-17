@@ -335,11 +335,19 @@ td.actions > * {
   background: #ffb020;
 }
 
+.form-grid-wrap {
+  container-type: inline-size;
+}
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
   gap: 16px;
   align-items: start;
+}
+@container (min-width: 952px) {
+  .form-grid {
+    grid-template-columns: minmax(290px, 1fr) minmax(290px, 1fr) minmax(340px, 1.3fr);
+  }
 }
 .form-fields {
   display: flex;

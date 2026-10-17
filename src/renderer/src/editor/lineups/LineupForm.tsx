@@ -110,90 +110,92 @@ export function LineupForm({
           {lineup ? 'Edit lineup' : 'Add lineup'} - {mapDisplayName(map)}
         </h1>
       </header>
-      <div className="form-grid">
-        <div className="card form-fields">
-          <label className="field">
-            <span>Title</span>
-            <input
-              value={title}
-              placeholder="For example: Window from T spawn"
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </label>
-          <div className="field">
-            <span>Side</span>
-            <Segmented
-              label="Side"
-              options={SIDES}
-              value={side}
-              optionLabel={(s) => s}
-              onChange={setSide}
+      <div className="form-grid-wrap">
+        <div className="form-grid">
+          <div className="card form-fields">
+            <label className="field">
+              <span>Title</span>
+              <input
+                value={title}
+                placeholder="For example: Window from T spawn"
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </label>
+            <div className="field">
+              <span>Side</span>
+              <Segmented
+                label="Side"
+                options={SIDES}
+                value={side}
+                optionLabel={(s) => s}
+                onChange={setSide}
+              />
+            </div>
+            <div className="field">
+              <span>Type</span>
+              <Segmented
+                label="Type"
+                options={UTILITY_TYPES}
+                value={type}
+                optionLabel={(t) => UTILITY_LABELS[t]}
+                onChange={setType}
+              />
+            </div>
+            <div className="field">
+              <span>Movement</span>
+              <Segmented
+                label="Movement"
+                options={MOVEMENTS}
+                value={movement}
+                optionLabel={(m) => MOVEMENT_LABELS[m]}
+                onChange={setMovement}
+              />
+            </div>
+            <label className="check">
+              <input type="checkbox" checked={jump} onChange={(e) => setJump(e.target.checked)} />
+              Jump throw
+            </label>
+            <div className="field">
+              <span>Click</span>
+              <Segmented
+                label="Click"
+                options={CLICKS}
+                value={click}
+                optionLabel={(c) => CLICK_LABELS[c]}
+                onChange={setClick}
+              />
+            </div>
+            <label className="field">
+              <span>Note (optional)</span>
+              <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+            </label>
+          </div>
+          <div className="card">
+            <h2>Screenshots</h2>
+            <ScreenshotPicker
+              shots={shots}
+              onChange={setShots}
+              existing={
+                lineup
+                  ? {
+                      position: lineupImageUrl(lineup, 'position.jpg'),
+                      aim: lineupImageUrl(lineup, 'aim.jpg')
+                    }
+                  : null
+              }
+              autoAssign={lineup === null}
+              screenshotDirs={screenshotDirs}
             />
           </div>
-          <div className="field">
-            <span>Type</span>
-            <Segmented
-              label="Type"
-              options={UTILITY_TYPES}
-              value={type}
-              optionLabel={(t) => UTILITY_LABELS[t]}
-              onChange={setType}
+          <div className="card">
+            <h2>Landing spot</h2>
+            <SpotPicker
+              radarUrl={radarUrl(map, data.radarVersion ?? 0)}
+              spots={data.spots}
+              value={spot}
+              onChange={setSpot}
             />
           </div>
-          <div className="field">
-            <span>Movement</span>
-            <Segmented
-              label="Movement"
-              options={MOVEMENTS}
-              value={movement}
-              optionLabel={(m) => MOVEMENT_LABELS[m]}
-              onChange={setMovement}
-            />
-          </div>
-          <label className="check">
-            <input type="checkbox" checked={jump} onChange={(e) => setJump(e.target.checked)} />
-            Jump throw
-          </label>
-          <div className="field">
-            <span>Click</span>
-            <Segmented
-              label="Click"
-              options={CLICKS}
-              value={click}
-              optionLabel={(c) => CLICK_LABELS[c]}
-              onChange={setClick}
-            />
-          </div>
-          <label className="field">
-            <span>Note (optional)</span>
-            <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
-          </label>
-        </div>
-        <div className="card">
-          <h2>Screenshots</h2>
-          <ScreenshotPicker
-            shots={shots}
-            onChange={setShots}
-            existing={
-              lineup
-                ? {
-                    position: lineupImageUrl(lineup, 'position.jpg'),
-                    aim: lineupImageUrl(lineup, 'aim.jpg')
-                  }
-                : null
-            }
-            autoAssign={lineup === null}
-            screenshotDirs={screenshotDirs}
-          />
-        </div>
-        <div className="card">
-          <h2>Landing spot</h2>
-          <SpotPicker
-            radarUrl={radarUrl(map, data.radarVersion ?? 0)}
-            spots={data.spots}
-            value={spot}
-            onChange={setSpot}
-          />
         </div>
       </div>
       <footer className="form-footer">

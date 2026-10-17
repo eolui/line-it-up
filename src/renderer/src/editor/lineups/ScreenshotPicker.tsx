@@ -42,12 +42,10 @@ export function ScreenshotPicker({
   const [over, setOver] = useState(false)
   const onChangeRef = useRef(onChange)
   const shotsRef = useRef(shots)
-  const existingRef = useRef(existing)
   const autoAssigned = useRef(false)
   useLayoutEffect(() => {
     onChangeRef.current = onChange
     shotsRef.current = shots
-    existingRef.current = existing
   })
 
   const remember = (entries: Record<string, string>): void =>
@@ -93,6 +91,7 @@ export function ScreenshotPicker({
 
   /** Fills `slot`, then moves to the other slot if it has no image yet (new or stored). */
   const assign = (current: ShotAssignment, slot: ShotSlot, path: string, thumb: string): void => {
+    setAddError(null)
     remember({ [path]: thumb })
     const next = assignShot(current, slot, path)
     onChange(next)
@@ -137,7 +136,7 @@ export function ScreenshotPicker({
   }
 
   const now = Date.now()
-  const error = addError ?? loadError
+  const errors = [addError, loadError].filter((e): e is string => e !== null)
 
   return (
     <div
@@ -163,7 +162,7 @@ export function ScreenshotPicker({
               type="button"
               className={`slot${active === slot ? ' active' : ''}`}
               aria-pressed={active === slot}
-              aria-label={slot === 'position' ? 'Position slot' : 'Aim slot'}
+              aria-label={`${slot === 'position' ? 'Position' : 'Aim'} slot${src ? '' : ', empty'}`}
               onClick={() => setActive(slot)}
               onDrop={(e) => {
                 e.preventDefault()
@@ -191,10 +190,14 @@ export function ScreenshotPicker({
           Browse...
         </button>
       </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
+      {errors.length > 0 && (
+        <div role="alert">
+          {errors.map((e) => (
+            <p key={e} className="error">
+              {e}
+            </p>
+          ))}
+        </div>
       )}
       {recent.length === 0 ? (
         <p className="empty">
@@ -211,7 +214,7 @@ export function ScreenshotPicker({
                 key={r.path}
                 type="button"
                 className={`shot${tag ? ' used' : ''}`}
-                aria-label={`Screenshot, ${ago}`}
+                aria-label={`Screenshot, ${ago}${tag ? `, used as ${tag.toLowerCase()}` : ''}`}
                 aria-pressed={tag !== null}
                 onClick={() => assign(shots, active, r.path, r.thumbUrl)}
               >
