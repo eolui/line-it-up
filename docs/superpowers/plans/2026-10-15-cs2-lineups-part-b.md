@@ -2917,6 +2917,12 @@ git commit -m "Add setup and settings pages"
 
 ### Task 19: README, spec touch-ups, release build
 
+**Adjustments after Part B reviews (do these first):**
+- `src/main/windows/editor-window.ts`: size the editor from the display it opens on so the lineup form's three columns fit by default: `width = Math.min(1320, workArea.width - 40)`, `height = Math.min(880, workArea.height - 40)` (use `screen.getPrimaryDisplay().workArea`); keep `minWidth: 900, minHeight: 600`.
+- Packaging must not run inside iCloud-synced folders' heavy IO paths if avoidable: the project is in `~/Documents` (iCloud). Build normally; if `npm run dist:win` stalls in the 7-Zip step for more than ~5 minutes with no CPU progress, stop it and instead zip `dist/win-unpacked` with `ditto -c -k --keepParent` as `dist/CS2-Lineups-0.1.0-win.zip`, and report that.
+- README: the release artifact may be a zip of the app folder (run `cs2-lineups.exe` inside it) rather than a single portable exe; describe whichever was produced.
+
+
 **Files:**
 - Create: `README.md`
 - Modify: `docs/superpowers/specs/2026-10-15-cs2-lineups-design.md` (error table row for invalid `spots.json`)
