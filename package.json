@@ -1,7 +1,7 @@
 {
   "name": "cs2-lineups",
   "productName": "CS2 Lineups",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Hotkey-driven CS2 utility lineup overlay",
   "author": "CS2 Lineups",
   "private": true,
