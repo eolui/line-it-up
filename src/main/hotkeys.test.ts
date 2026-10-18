@@ -26,6 +26,11 @@ class FakeRegistrar implements ShortcutRegistrar {
   }
 }
 
+/** Registered accelerators without modifier variants. */
+function bases(reg: FakeRegistrar): string[] {
+  return [...reg.active.keys()].filter((k) => !k.includes('+'))
+}
+
 function setup() {
   const reg = new FakeRegistrar()
   const fired: HotkeyAction[] = []
@@ -37,13 +42,13 @@ describe('HotkeyManager', () => {
   it('registers only the toggle key while hidden', () => {
     const { reg, mgr } = setup()
     mgr.apply(DEFAULT_HOTKEYS, false)
-    expect([...reg.active.keys()]).toEqual(['F6'])
+    expect(bases(reg)).toEqual(['F6'])
   })
 
   it('registers all keys while visible and fires actions', () => {
     const { reg, fired, mgr } = setup()
     mgr.apply(DEFAULT_HOTKEYS, true)
-    expect(reg.active.size).toBe(HOTKEY_ACTIONS.length)
+    expect(bases(reg)).toHaveLength(HOTKEY_ACTIONS.length)
     reg.press('num3')
     reg.press('F7')
     expect(fired).toEqual(['pin3', 'cycleType'])
@@ -53,7 +58,7 @@ describe('HotkeyManager', () => {
     const { reg, mgr } = setup()
     mgr.apply(DEFAULT_HOTKEYS, true)
     mgr.apply(DEFAULT_HOTKEYS, false)
-    expect([...reg.active.keys()]).toEqual(['F6'])
+    expect(bases(reg)).toEqual(['F6'])
   })
 
   it('records keys owned by another app', () => {
@@ -74,7 +79,7 @@ describe('HotkeyManager', () => {
     const { reg, fired, mgr } = setup()
     mgr.apply(DEFAULT_HOTKEYS, false)
     mgr.apply({ ...DEFAULT_HOTKEYS, toggle: 'F8' }, false)
-    expect([...reg.active.keys()]).toEqual(['F8'])
+    expect(bases(reg)).toEqual(['F8'])
     reg.press('F8')
     expect(fired).toEqual(['toggle'])
   })
@@ -85,7 +90,7 @@ describe('HotkeyManager', () => {
     mgr.apply(DEFAULT_HOTKEYS, false)
     mgr.check(DEFAULT_HOTKEYS)
     expect(mgr.failures()).toEqual(['nextPage'])
-    expect([...reg.active.keys()]).toEqual(['F6'])
+    expect(bases(reg)).toEqual(['F6'])
   })
 
   it('clears a failure once the key registers', () => {
@@ -122,7 +127,7 @@ describe('HotkeyManager', () => {
     reg.throwOn.add('num5')
     mgr.apply(DEFAULT_HOTKEYS, true)
     expect(mgr.failures()).toEqual(['pin5'])
-    expect(reg.active.size).toBe(HOTKEY_ACTIONS.length - 1)
+    expect(bases(reg)).toHaveLength(HOTKEY_ACTIONS.length - 1)
   })
 
   it('logs and swallows errors thrown by the action callback', () => {
@@ -162,7 +167,7 @@ describe('HotkeyManager', () => {
     expect(reg.active.size).toBe(0)
     expect(mgr.failures()).toEqual(['pin5'])
     mgr.apply(DEFAULT_HOTKEYS, true)
-    expect(reg.active.size).toBe(HOTKEY_ACTIONS.length - 1)
+    expect(bases(reg)).toHaveLength(HOTKEY_ACTIONS.length - 1)
   })
 
   it('dispose() clears failures', () => {
@@ -171,5 +176,51 @@ describe('HotkeyManager', () => {
     mgr.apply(DEFAULT_HOTKEYS, true)
     mgr.dispose()
     expect(mgr.failures()).toEqual([])
+  })
+
+  describe('modifier variants', () => {
+    it('registers variants with the base and releases them together', () => {
+      const { reg, mgr } = setup()
+      mgr.apply(DEFAULT_HOTKEYS, true)
+      expect(reg.active.has('Control+F6')).toBe(true)
+      expect(reg.active.has('Shift+F7')).toBe(true)
+      expect(reg.active.has('Control+Shift+F6')).toBe(true)
+      expect(reg.active.has('Control+num1')).toBe(true)
+      expect(reg.active.has('Shift+num1')).toBe(false)
+      mgr.apply(DEFAULT_HOTKEYS, false)
+      expect([...reg.active.keys()].sort()).toEqual(
+        ['F6', 'Control+F6', 'Shift+F6', 'Control+Shift+F6'].sort()
+      )
+      mgr.releaseAll()
+      expect(reg.active.size).toBe(0)
+    })
+
+    it('pressing a variant fires the action', () => {
+      const { reg, fired, mgr } = setup()
+      mgr.apply(DEFAULT_HOTKEYS, true)
+      reg.press('Shift+F6')
+      reg.press('Control+num3')
+      expect(fired).toEqual(['toggle', 'pin3'])
+    })
+
+    it('skips a variant that collides with an explicit binding', () => {
+      const { reg, fired, mgr } = setup()
+      mgr.apply({ ...DEFAULT_HOTKEYS, back: 'control+f6' }, true)
+      expect(mgr.failures()).toEqual([])
+      reg.press('control+f6')
+      expect(fired).toEqual(['back'])
+      expect(reg.active.has('Control+F6')).toBe(false)
+    })
+
+    it('does not report variant failures', () => {
+      const { reg, mgr } = setup()
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      reg.ownedByOthers.add('Shift+F6')
+      mgr.apply(DEFAULT_HOTKEYS, true)
+      mgr.apply(DEFAULT_HOTKEYS, true)
+      expect(mgr.failures()).toEqual([])
+      expect(warn).toHaveBeenCalledTimes(1)
+      warn.mockRestore()
+    })
   })
 })

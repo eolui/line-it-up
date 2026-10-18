@@ -3,6 +3,7 @@ import {
   acceleratorLabel,
   DEFAULT_HOTKEYS,
   duplicateBindings,
+  modifierVariants,
   HOTKEY_ACTIONS,
   hotkeyToEvent,
   keyEventToAccelerator
@@ -129,5 +130,20 @@ describe('duplicateBindings', () => {
   })
   it('treats empty bindings as unbound', () => {
     expect(duplicateBindings({ ...DEFAULT_HOTKEYS, back: '', toggle: '  ' })).toEqual([])
+  })
+})
+
+describe('modifierVariants', () => {
+  it('gives Ctrl, Shift and both for function keys', () => {
+    expect(modifierVariants('F6')).toEqual(['Control+F6', 'Shift+F6', 'Control+Shift+F6'])
+    expect(modifierVariants('F24')).toHaveLength(3)
+  })
+  it('gives only Ctrl for numpad keys', () => {
+    for (const k of ['num0', 'num9', 'numadd', 'numsub', 'nummult', 'numdiv', 'numdec'])
+      expect(modifierVariants(k)).toEqual([`Control+${k}`])
+  })
+  it('gives nothing otherwise', () => {
+    for (const k of ['A', '5', '-', 'Home', 'Up', 'Control+F6', 'Shift+num1', 'F25', ''])
+      expect(modifierVariants(k)).toEqual([])
   })
 })

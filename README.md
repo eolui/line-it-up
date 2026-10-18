@@ -45,7 +45,11 @@ radar images must be PNG or JPEG.
 
 Numpad keys need Num Lock on. Change any key in **Settings**; avoid keys bound in CS2.
 
-If the panel does not appear over the game, set CS2's display mode to **Fullscreen Windowed**.
+Hotkeys also work while you hold Ctrl or Shift (crouch or walk). Numpad keys can't work while Shift
+is held; that's a Windows limitation.
+
+If you play stretched or at a non-native resolution in Fullscreen, the panel can't appear over the
+game. Use second-monitor mode (Settings) or set CS2 to **Fullscreen Windowed**.
 
 ## Your data
 
@@ -59,7 +63,8 @@ Check these the first time you play with the app:
 
 1. The panel shows over CS2 in Fullscreen and in Fullscreen Windowed.
 2. CS2 never loses focus when the panel shows, hides, or changes.
-3. All hotkeys fire while CS2 has focus.
+3. All hotkeys fire while CS2 has focus, including while holding Ctrl or Shift (except Shift with
+   numpad keys).
 4. The numpad works normally in other apps while the panel is hidden.
 5. Second-monitor mode works.
 6. The side flips at halftime.

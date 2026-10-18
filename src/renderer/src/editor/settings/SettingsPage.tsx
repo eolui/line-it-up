@@ -188,7 +188,8 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
         <h2>Hotkeys</h2>
         <p className="muted">
           Pick keys that are not bound in CS2. Numpad keys need Num Lock on. Only the show/hide key
-          is active while the panel is hidden.
+          is active while the panel is hidden. Hotkeys also work while you hold Ctrl or Shift
+          (crouch or walk). Numpad keys can't work while Shift is held; that's a Windows limitation.
         </p>
         <table className="hotkeys">
           <tbody>

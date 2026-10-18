@@ -178,7 +178,9 @@ export function SetupPage({
         <h2>5. Tips</h2>
         <ul>
           <li>
-            If the panel does not show over the game, set CS2's display mode to Fullscreen Windowed.
+            If you play stretched or at a non-native resolution in Fullscreen, the panel can't
+            appear over the game. Use second-monitor mode (Settings) or set CS2 to Fullscreen
+            Windowed.
           </li>
           <li>
             F12 screenshots need the Steam overlay on: Steam, Settings, In Game, Enable the Steam

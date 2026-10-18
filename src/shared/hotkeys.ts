@@ -204,3 +204,18 @@ export function duplicateBindings(bindings: HotkeyBindings): HotkeyAction[] {
   }
   return HOTKEY_ACTIONS.filter((a) => dups.has(a))
 }
+
+const NUMPAD_KEY = /^num([0-9]|add|sub|mult|div|dec)$/i
+const FUNCTION_KEY = /^F([1-9]|1[0-9]|2[0-4])$/i
+
+/**
+ * Extra accelerators that make a plain key keep working while the player holds Ctrl (crouch) or
+ * Shift (walk). Windows needs an exact modifier match for global hotkeys. Shift plus a numpad key
+ * can never fire (Windows turns it into navigation keys), so numpad keys only get Control.
+ */
+export function modifierVariants(accelerator: string): string[] {
+  const key = accelerator.trim()
+  if (FUNCTION_KEY.test(key)) return [`Control+${key}`, `Shift+${key}`, `Control+Shift+${key}`]
+  if (NUMPAD_KEY.test(key)) return [`Control+${key}`]
+  return []
+}
