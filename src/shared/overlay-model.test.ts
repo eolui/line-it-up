@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_HOTKEYS } from './hotkeys'
+import { DEFAULT_HOTKEYS, NUMPAD_HOTKEYS } from './hotkeys'
 import { buildOverlayModel, type OverlayDisplayPrefs } from './overlay-model'
 import type { Spot } from './types'
 import { initialOverlayState, type OverlayState } from './overlay-state'
 import { makeLineup, mirage, snapshotOf } from './test-fixtures'
 
-const prefs: OverlayDisplayPrefs = { opacity: 0.9, hotkeys: DEFAULT_HOTKEYS }
+const prefs: OverlayDisplayPrefs = { opacity: 0.9, aimZoom: 3, hotkeys: DEFAULT_HOTKEYS }
 const snap = snapshotOf(mirage())
 
 function onMirage(overrides: Partial<OverlayState> = {}): OverlayState {
@@ -97,22 +97,39 @@ describe('buildOverlayModel', () => {
     expect(m.hints).toEqual({
       toggle: 'F6',
       cycleType: 'F7',
-      pins: 'Num 1-9',
-      nextPage: 'Num 0',
-      nextLineup: 'Num +',
-      prevLineup: 'Num -',
-      back: 'Num .'
+      pins: 'Alt+1-9',
+      nextPage: 'Alt+0',
+      nextLineup: 'Alt+=',
+      prevLineup: 'Alt+-',
+      back: 'Alt+Backspace'
     })
   })
 
+  it('shows numpad hints for the numpad preset', () => {
+    const numpad = { opacity: 0.9, aimZoom: 3 as const, hotkeys: NUMPAD_HOTKEYS }
+    expect(buildOverlayModel(onMirage(), snap, 'live', numpad).hints.pins).toBe('Num 1-9')
+  })
+
+  it('passes the aim zoom through', () => {
+    expect(buildOverlayModel(onMirage(), snap, 'live', { ...prefs, aimZoom: 4 }).aimZoom).toBe(4)
+  })
+
   it('uses the rebound keys in the pins hint', () => {
-    const rebound = { opacity: 0.9, hotkeys: { ...DEFAULT_HOTKEYS, pin1: 'F1', pin9: 'F9' } }
+    const rebound = {
+      opacity: 0.9,
+      aimZoom: 3 as const,
+      hotkeys: { ...DEFAULT_HOTKEYS, pin1: 'F1', pin9: 'F9' }
+    }
     expect(buildOverlayModel(onMirage(), snap, 'live', rebound).hints.pins).toBe('F1-F9')
   })
 
   it('falls back to full labels when a pin key is not a Num digit', () => {
-    const odd = { opacity: 0.9, hotkeys: { ...DEFAULT_HOTKEYS, pin9: 'numadd' } }
-    expect(buildOverlayModel(onMirage(), snap, 'live', odd).hints.pins).toBe('Num 1-Num +')
+    const odd = {
+      opacity: 0.9,
+      aimZoom: 3 as const,
+      hotkeys: { ...DEFAULT_HOTKEYS, pin9: 'numadd' }
+    }
+    expect(buildOverlayModel(onMirage(), snap, 'live', odd).hints.pins).toBe('Alt+1-Num +')
   })
 
   it('shows the second page of many pins, numbered from 1', () => {

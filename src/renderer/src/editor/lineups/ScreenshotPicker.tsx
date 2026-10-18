@@ -9,6 +9,7 @@ import {
   type ShotSlot
 } from '@shared/screenshot-assign'
 import { timeAgo } from '@shared/time'
+import { AimView } from '../../shared/AimView'
 
 interface Props {
   shots: ShotAssignment
@@ -19,6 +20,8 @@ interface Props {
   autoAssign: boolean
   /** Screenshot folders; the list is refetched when these change. */
   screenshotDirs: string[]
+  /** Magnification of the aim preview, as in the overlay. */
+  aimZoom: number
 }
 
 const SLOT_TITLES: Record<ShotSlot, string> = {
@@ -31,7 +34,8 @@ export function ScreenshotPicker({
   onChange,
   existing,
   autoAssign,
-  screenshotDirs
+  screenshotDirs,
+  aimZoom
 }: Props): React.JSX.Element {
   const [recent, setRecent] = useState<ScreenshotInfo[]>([])
   /** Thumbnails of every path ever assigned, so a slot never loses its preview. */
@@ -173,7 +177,9 @@ export function ScreenshotPicker({
               }}
             >
               <span className="slot-title">{SLOT_TITLES[slot]}</span>
-              {src ? (
+              {src && slot === 'aim' ? (
+                <AimView src={src} zoom={aimZoom} />
+              ) : src ? (
                 <img src={src} alt="" />
               ) : (
                 <span className="slot-empty">Pick a screenshot</span>

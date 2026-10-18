@@ -29,6 +29,7 @@ interface Props {
   lineup: LineupRecord | null
   defaults: { side: Side; type: UtilityType }
   screenshotDirs: string[]
+  aimZoom: number
   onDone: () => void
 }
 
@@ -62,6 +63,7 @@ export function LineupForm({
   lineup,
   defaults,
   screenshotDirs,
+  aimZoom,
   onDone
 }: Props): React.JSX.Element {
   const [title, setTitle] = useState(lineup?.title ?? '')
@@ -185,6 +187,7 @@ export function LineupForm({
               }
               autoAssign={lineup === null}
               screenshotDirs={screenshotDirs}
+              aimZoom={aimZoom}
             />
           </div>
           <div className="card">

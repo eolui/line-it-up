@@ -7,12 +7,19 @@ import {
   duplicateBindings,
   HOTKEY_ACTIONS,
   HOTKEY_LABELS,
+  NUMPAD_HOTKEYS,
   type HotkeyAction,
   type VariantCollision,
   variantCollisions
 } from '@shared/hotkeys'
 import { CORNERS, type Corner } from '@shared/panel-bounds'
-import { PANEL_OPACITY_RANGE, PANEL_WIDTH_RANGE, type Settings } from '@shared/settings'
+import {
+  AIM_ZOOMS,
+  type AimZoom,
+  PANEL_OPACITY_RANGE,
+  PANEL_WIDTH_RANGE,
+  type Settings
+} from '@shared/settings'
 import type { AppStatus } from '@shared/status'
 import type { SaveSettings } from '../hooks'
 import { HotkeyInput } from './HotkeyInput'
@@ -206,10 +213,11 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
       <section className="card">
         <h2>Hotkeys</h2>
         <p className="muted">
-          Pick keys that are not bound in CS2. Numpad keys need Num Lock on. Only the show/hide key
-          is active while the panel is hidden. Function keys and numpad keys also work while you
-          hold Ctrl or Shift (crouch or walk). Num 0-9 and Num . can't work while Shift is held;
-          that's a Windows limitation.
+          Pick keys that are not bound in CS2. The defaults use Alt plus the number row; the numpad
+          preset needs Num Lock on. Only the show/hide key is active while the panel is hidden.
+          Function keys, Alt+number-row keys and numpad keys also work while you hold Ctrl or Shift
+          (crouch or walk). Num 0-9 and Num . can't work while Shift is held; that's a Windows
+          limitation.
         </p>
         <table className="hotkeys">
           <tbody>
@@ -264,14 +272,24 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
           </tbody>
         </table>
         <CardError message={errors.hotkeys} />
-        <button
-          onClick={() => {
-            setRowError(null)
-            void save('hotkeys', (s) => ({ ...s, hotkeys: { ...DEFAULT_HOTKEYS } }))
-          }}
-        >
-          Reset to defaults
-        </button>
+        <div className="button-row">
+          <button
+            onClick={() => {
+              setRowError(null)
+              void save('hotkeys', (s) => ({ ...s, hotkeys: { ...DEFAULT_HOTKEYS } }))
+            }}
+          >
+            Use number-row keys (Alt+1-9, default)
+          </button>
+          <button
+            onClick={() => {
+              setRowError(null)
+              void save('hotkeys', (s) => ({ ...s, hotkeys: { ...NUMPAD_HOTKEYS } }))
+            }}
+          >
+            Use numpad keys
+          </button>
+        </div>
       </section>
 
       <section className="card">
@@ -350,6 +368,19 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
             value={opacity}
             onChange={(e) => setOpacity(Number(e.target.value))}
           />
+        </label>
+        <label className="field">
+          <span>Aim zoom</span>
+          <select
+            value={settings.panel.aimZoom}
+            onChange={(e) => void panel({ aimZoom: Number(e.target.value) as AimZoom })}
+          >
+            {AIM_ZOOMS.map((z) => (
+              <option key={z} value={z}>
+                {z}x
+              </option>
+            ))}
+          </select>
         </label>
         <CardError message={errors.panel} />
         {settings.panel.mode === 'overlay' ? (

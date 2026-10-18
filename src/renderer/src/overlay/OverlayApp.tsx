@@ -50,7 +50,7 @@ export function OverlayApp(): React.JSX.Element | null {
       <main className="body">
         {body.kind === 'message' && <p className="message">{body.text}</p>}
         {body.kind === 'radar' && <RadarView radarUrl={body.radarUrl} pins={body.pins} />}
-        {body.kind === 'lineup' && <LineupView lineup={body.lineup} />}
+        {body.kind === 'lineup' && <LineupView lineup={body.lineup} aimZoom={model.aimZoom} />}
       </main>
       <footer className="keys">
         {hints.map((h) => (

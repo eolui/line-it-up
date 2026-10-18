@@ -2,7 +2,7 @@ import { mkdtemp, readFile, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_HOTKEYS } from '@shared/hotkeys'
+import { DEFAULT_HOTKEYS, NUMPAD_HOTKEYS } from '@shared/hotkeys'
 import { defaultSettings, loadSettings, normalizeSettings, saveSettings } from './settings'
 
 const defaults = defaultSettings({ documentsDir: '/docs', token: 'a'.repeat(32) })
@@ -13,7 +13,14 @@ describe('defaultSettings', () => {
       schemaVersion: 1,
       libraryPath: join('/docs', 'CS2 Lineups'),
       hotkeys: DEFAULT_HOTKEYS,
-      panel: { mode: 'overlay', displayId: null, corner: 'top-right', width: 520, opacity: 0.9 },
+      panel: {
+        mode: 'overlay',
+        displayId: null,
+        corner: 'top-right',
+        width: 520,
+        opacity: 0.9,
+        aimZoom: 3
+      },
       extraScreenshotDirs: [],
       gsi: { port: 31982, token: 'a'.repeat(32) },
       cs2Path: null,
@@ -37,7 +44,14 @@ describe('normalizeSettings', () => {
     const raw = {
       libraryPath: 'D:\\Lineups',
       hotkeys: { toggle: 'F9', pin1: 42 },
-      panel: { mode: 'second-monitor', displayId: 7, corner: 'middle', width: 5000, opacity: 0.5 },
+      panel: {
+        mode: 'second-monitor',
+        displayId: 7,
+        corner: 'middle',
+        width: 5000,
+        opacity: 0.5,
+        aimZoom: 5
+      },
       extraScreenshotDirs: ['C:\\Shots', 3],
       gsi: { port: 80, token: 'zz' },
       cs2Path: 'D:\\CS2',
@@ -52,7 +66,8 @@ describe('normalizeSettings', () => {
         displayId: 7,
         corner: 'top-right',
         width: 1200,
-        opacity: 0.5
+        opacity: 0.5,
+        aimZoom: 3
       },
       extraScreenshotDirs: ['C:\\Shots'],
       gsi: { port: 31982, token: 'a'.repeat(32) },
@@ -91,5 +106,33 @@ describe('load and save', () => {
     await saveSettings(file, changed)
     expect(JSON.parse(await readFile(file, 'utf8'))).toEqual(changed)
     expect(await loadSettings(file, defaults)).toEqual(changed)
+  })
+
+  it('migrates an untouched numpad hotkey set to the new defaults', () => {
+    const out = normalizeSettings({ hotkeys: { ...NUMPAD_HOTKEYS } }, defaults)
+    expect(out.hotkeys).toEqual(DEFAULT_HOTKEYS)
+  })
+
+  it('migrates the numpad set regardless of key case', () => {
+    const shouting = { ...NUMPAD_HOTKEYS, pin1: 'NUM1', toggle: 'f6' }
+    expect(normalizeSettings({ hotkeys: shouting }, defaults).hotkeys).toEqual(DEFAULT_HOTKEYS)
+  })
+
+  it('keeps a customized hotkey set, even a mostly-numpad one', () => {
+    const custom = { ...NUMPAD_HOTKEYS, back: 'F9' }
+    expect(normalizeSettings({ hotkeys: custom }, defaults).hotkeys).toEqual(custom)
+  })
+
+  it('keeps explicitly saved number-row hotkeys', () => {
+    expect(normalizeSettings({ hotkeys: DEFAULT_HOTKEYS }, defaults).hotkeys).toEqual(
+      DEFAULT_HOTKEYS
+    )
+  })
+
+  it('accepts only 2, 3 or 4 as aim zoom', () => {
+    for (const z of [2, 3, 4])
+      expect(normalizeSettings({ panel: { aimZoom: z } }, defaults).panel.aimZoom).toBe(z)
+    for (const z of [1, 5, 2.5, '3', null, undefined])
+      expect(normalizeSettings({ panel: { aimZoom: z } }, defaults).panel.aimZoom).toBe(3)
   })
 })

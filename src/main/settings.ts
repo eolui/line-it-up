@@ -2,17 +2,21 @@ import { readFile } from 'fs/promises'
 import path, { join } from 'path'
 import { isObject } from '@shared/guards'
 import {
+  acceleratorId,
   canonicalAccelerator,
   DEFAULT_HOTKEYS,
   HOTKEY_ACTIONS,
+  NUMPAD_HOTKEYS,
   type HotkeyBindings
 } from '@shared/hotkeys'
 import { isValidMapId } from '@shared/maps'
 import { CORNERS, type Corner } from '@shared/panel-bounds'
 import {
+  AIM_ZOOMS,
   DEFAULT_GSI_PORT,
   PANEL_OPACITY_RANGE,
   PANEL_WIDTH_RANGE,
+  type AimZoom,
   type PanelSettings,
   type Settings
 } from '@shared/settings'
@@ -23,7 +27,14 @@ export function defaultSettings(env: { documentsDir: string; token: string }): S
     schemaVersion: 1,
     libraryPath: join(env.documentsDir, 'CS2 Lineups'),
     hotkeys: { ...DEFAULT_HOTKEYS },
-    panel: { mode: 'overlay', displayId: null, corner: 'top-right', width: 520, opacity: 0.9 },
+    panel: {
+      mode: 'overlay',
+      displayId: null,
+      corner: 'top-right',
+      width: 520,
+      opacity: 0.9,
+      aimZoom: 3
+    },
     extraScreenshotDirs: [],
     gsi: { port: DEFAULT_GSI_PORT, token: env.token },
     cs2Path: null,
@@ -42,6 +53,10 @@ function normalizeHotkeys(raw: unknown, d: HotkeyBindings): HotkeyBindings {
   const out = { ...d }
   for (const action of HOTKEY_ACTIONS)
     out[action] = canonicalAccelerator(str(src[action], d[action]))
+  // Settings saved before the number-row defaults still hold the untouched numpad set: move
+  // them to the new defaults. Any customized set stays as it is.
+  if (HOTKEY_ACTIONS.every((a) => acceleratorId(out[a]) === acceleratorId(NUMPAD_HOTKEYS[a])))
+    return { ...DEFAULT_HOTKEYS }
   return out
 }
 
@@ -57,7 +72,8 @@ function normalizePanel(raw: unknown, d: PanelSettings): PanelSettings {
           : d.displayId,
     corner: CORNERS.includes(src.corner as Corner) ? (src.corner as Corner) : d.corner,
     width: Math.round(clamp(src.width, PANEL_WIDTH_RANGE.min, PANEL_WIDTH_RANGE.max, d.width)),
-    opacity: clamp(src.opacity, PANEL_OPACITY_RANGE.min, PANEL_OPACITY_RANGE.max, d.opacity)
+    opacity: clamp(src.opacity, PANEL_OPACITY_RANGE.min, PANEL_OPACITY_RANGE.max, d.opacity),
+    aimZoom: AIM_ZOOMS.includes(src.aimZoom as AimZoom) ? (src.aimZoom as AimZoom) : d.aimZoom
   }
 }
 

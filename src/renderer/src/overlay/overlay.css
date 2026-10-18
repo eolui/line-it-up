@@ -171,7 +171,7 @@ body,
 }
 .shots {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1.4fr;
   gap: 8px;
   min-height: 0;
 }

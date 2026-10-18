@@ -1,7 +1,14 @@
 import type { LineupView as LineupModel } from '@shared/overlay-model'
+import { AimView } from '../shared/AimView'
 import { CLICK_LABELS, MOVEMENT_LABELS } from '@shared/types'
 
-export function LineupView({ lineup }: { lineup: LineupModel }): React.JSX.Element {
+export function LineupView({
+  lineup,
+  aimZoom
+}: {
+  lineup: LineupModel
+  aimZoom: number
+}): React.JSX.Element {
   return (
     <div className="lineup">
       <h1 className="title">{lineup.title}</h1>
@@ -11,8 +18,8 @@ export function LineupView({ lineup }: { lineup: LineupModel }): React.JSX.Eleme
           <figcaption>Stand here</figcaption>
         </figure>
         <figure>
-          <img src={lineup.aimUrl} alt="" />
-          <figcaption>Aim here</figcaption>
+          <AimView src={lineup.aimUrl} zoom={aimZoom} />
+          <figcaption>Aim here (zoomed {aimZoom}x)</figcaption>
         </figure>
       </div>
       <div className="chips">

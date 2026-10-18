@@ -32,21 +32,28 @@ Game State Integration, which tells the app the current map and your side.
 F12 needs the Steam overlay enabled. You can also drag any image into the editor. Screenshots and
 radar images must be PNG or JPEG.
 
+The aim screenshot is shown zoomed in on your crosshair (always the center of a CS2 screenshot),
+with a marker on the exact aim point and the full screenshot as a small inset. Change the zoom
+(2x, 3x or 4x) in **Settings > Panel > Aim zoom**.
+
 ## In-game hotkeys (defaults)
 
-| Key           | Action                          |
-| ------------- | ------------------------------- |
-| F6            | Show / hide the panel           |
-| F7            | Cycle smoke, flash, molly, HE   |
-| Num 1-9       | Open a landing spot             |
-| Num 0         | Next page of spots              |
-| Num + / Num - | Other lineups for the same spot |
-| Num .         | Back to the radar               |
+| Key            | Action                          |
+| -------------- | ------------------------------- |
+| F6             | Show / hide the panel           |
+| F7             | Cycle smoke, flash, molly, HE   |
+| Alt+1 to Alt+9 | Open a landing spot             |
+| Alt+0          | Next page of spots              |
+| Alt+= / Alt+-  | Other lineups for the same spot |
+| Alt+Backspace  | Back to the radar               |
 
-Numpad keys need Num Lock on. Change any key in **Settings**; avoid keys bound in CS2.
+The defaults use the number row, so no numpad is needed. If you have a numpad, **Settings >
+Hotkeys > Use numpad keys** switches to Num 1-9, Num 0, Num + / Num -, Num . (needs Num Lock on).
+Change any key in **Settings**; avoid keys bound in CS2.
 
-Function keys and numpad keys also work while you hold Ctrl or Shift (crouch or walk). Num 0-9 and
-Num . can't work while Shift is held; that's a Windows limitation.
+Function keys, Alt+number-row keys and numpad keys also work while you hold Ctrl or Shift (crouch
+or walk). With the numpad preset, Num 0-9 and Num . can't work while Shift is held; that's a
+Windows limitation.
 
 If the panel doesn't appear over the game (common when you play stretched or at a non-native
 resolution in Fullscreen), use second-monitor mode (Settings) or set CS2 to **Fullscreen Windowed**.
@@ -64,8 +71,8 @@ Check these the first time you play with the app:
 1. The panel shows over CS2 in Fullscreen (native resolution) and in Fullscreen Windowed.
 2. CS2 never loses focus when the panel shows, hides, or changes.
 3. All hotkeys fire while CS2 has focus, including while holding Ctrl or Shift (except Shift with
-   Num 0-9 and Num .).
-4. The numpad works normally in other apps while the panel is hidden.
+   Num 0-9 and Num . if you use the numpad preset).
+4. Alt+number-row keys (or the numpad) work normally in other apps while the panel is hidden.
 5. Second-monitor mode works.
 6. The side flips at halftime.
 7. F12 screenshots appear in the editor.

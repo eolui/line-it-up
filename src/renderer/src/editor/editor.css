@@ -644,3 +644,8 @@ table.hotkeys td:first-child {
 .hotkey .muted {
   max-width: 420px;
 }
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

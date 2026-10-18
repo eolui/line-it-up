@@ -20,6 +20,7 @@ function model(body: OverlayBody): OverlayModel {
     type: 'smoke',
     badge: 'none',
     opacity: 0.9,
+    aimZoom: 3,
     hints,
     body
   }

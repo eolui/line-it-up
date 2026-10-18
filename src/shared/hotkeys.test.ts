@@ -3,6 +3,7 @@ import {
   acceleratorLabel,
   DEFAULT_HOTKEYS,
   duplicateBindings,
+  NUMPAD_HOTKEYS,
   canonicalAccelerator,
   modifierVariants,
   variantCollisions,
@@ -39,8 +40,17 @@ describe('defaults', () => {
     const keys = HOTKEY_ACTIONS.map((a) => DEFAULT_HOTKEYS[a])
     expect(new Set(keys).size).toBe(HOTKEY_ACTIONS.length)
     expect(DEFAULT_HOTKEYS.toggle).toBe('F6')
-    expect(DEFAULT_HOTKEYS.pin1).toBe('num1')
-    expect(DEFAULT_HOTKEYS.back).toBe('numdec')
+    expect(DEFAULT_HOTKEYS.pin1).toBe('Alt+1')
+    expect(DEFAULT_HOTKEYS.nextPage).toBe('Alt+0')
+    expect(DEFAULT_HOTKEYS.nextLineup).toBe('Alt+=')
+    expect(DEFAULT_HOTKEYS.prevLineup).toBe('Alt+-')
+    expect(DEFAULT_HOTKEYS.back).toBe('Alt+Backspace')
+  })
+  it('keeps the numpad layout as a preset with distinct keys', () => {
+    const keys = HOTKEY_ACTIONS.map((a) => NUMPAD_HOTKEYS[a])
+    expect(new Set(keys).size).toBe(HOTKEY_ACTIONS.length)
+    expect(NUMPAD_HOTKEYS.pin1).toBe('num1')
+    expect(NUMPAD_HOTKEYS.back).toBe('numdec')
   })
 })
 
@@ -118,17 +128,17 @@ describe('duplicateBindings', () => {
     expect(duplicateBindings(DEFAULT_HOTKEYS)).toEqual([])
   })
   it('returns every action that shares a key, case-insensitively', () => {
-    expect(duplicateBindings({ ...DEFAULT_HOTKEYS, back: 'NUM1' })).toEqual(['pin1', 'back'])
+    expect(duplicateBindings({ ...DEFAULT_HOTKEYS, back: 'ALT+1' })).toEqual(['pin1', 'back'])
   })
   it('reports every member of a three-way collision', () => {
-    expect(duplicateBindings({ ...DEFAULT_HOTKEYS, back: 'NUM1', toggle: 'num1' })).toEqual([
+    expect(duplicateBindings({ ...DEFAULT_HOTKEYS, back: 'ALT+1', toggle: 'alt+1' })).toEqual([
       'toggle',
       'pin1',
       'back'
     ])
   })
   it('ignores whitespace differences', () => {
-    expect(duplicateBindings({ ...DEFAULT_HOTKEYS, back: ' num1 ' })).toEqual(['pin1', 'back'])
+    expect(duplicateBindings({ ...DEFAULT_HOTKEYS, back: ' Alt+1 ' })).toEqual(['pin1', 'back'])
   })
   it('treats empty bindings as unbound', () => {
     expect(duplicateBindings({ ...DEFAULT_HOTKEYS, back: '', toggle: '  ' })).toEqual([])
@@ -147,6 +157,18 @@ describe('modifierVariants', () => {
   it('gives all variants for numpad operator keys', () => {
     for (const k of ['numadd', 'numsub', 'nummult', 'numdiv'])
       expect(modifierVariants(k)).toEqual([`Control+${k}`, `Shift+${k}`, `Control+Shift+${k}`])
+  })
+  it('gives Ctrl and Shift variants for Alt plus a digit, =, - or Backspace', () => {
+    for (const k of ['0', '5', '9', '=', '-', 'Backspace'])
+      expect(modifierVariants(`Alt+${k}`)).toEqual([
+        `Control+Alt+${k}`,
+        `Alt+Shift+${k}`,
+        `Control+Alt+Shift+${k}`
+      ])
+  })
+  it('gives nothing for Alt with other keys or extra modifiers', () => {
+    for (const k of ['Alt+A', 'Alt+F6', 'Alt+Space', 'Control+Alt+1', 'Alt+Shift+1', 'Shift+Alt+1'])
+      expect(modifierVariants(k)).toEqual([])
   })
   it('gives nothing otherwise', () => {
     for (const k of ['A', '5', '-', 'Home', 'Up', 'Control+F6', 'Shift+num1', 'F25', ''])

@@ -26,7 +26,27 @@ export const HOTKEY_ACTIONS: readonly HotkeyAction[] = [
 
 export type HotkeyBindings = Record<HotkeyAction, string>
 
+/** For keyboards without a numpad: Alt plus the number row. */
 export const DEFAULT_HOTKEYS: HotkeyBindings = {
+  toggle: 'F6',
+  cycleType: 'F7',
+  pin1: 'Alt+1',
+  pin2: 'Alt+2',
+  pin3: 'Alt+3',
+  pin4: 'Alt+4',
+  pin5: 'Alt+5',
+  pin6: 'Alt+6',
+  pin7: 'Alt+7',
+  pin8: 'Alt+8',
+  pin9: 'Alt+9',
+  nextPage: 'Alt+0',
+  nextLineup: 'Alt+=',
+  prevLineup: 'Alt+-',
+  back: 'Alt+Backspace'
+}
+
+/** The original numpad layout; also offered as a preset in Settings. */
+export const NUMPAD_HOTKEYS: HotkeyBindings = {
   toggle: 'F6',
   cycleType: 'F7',
   pin1: 'num1',
@@ -207,6 +227,7 @@ export function duplicateBindings(bindings: HotkeyBindings): HotkeyAction[] {
 
 const NUMPAD_DIGIT_OR_DECIMAL = /^num([0-9]|dec)$/i
 const NUMPAD_OPERATOR = /^num(add|sub|mult|div)$/i
+const ALT_KEY = /^Alt\+([0-9]|=|-|Backspace)$/i
 const FUNCTION_KEY = /^F([1-9]|1[0-9]|2[0-4])$/i
 
 /**
@@ -214,13 +235,19 @@ const FUNCTION_KEY = /^F([1-9]|1[0-9]|2[0-4])$/i
  * Shift (walk). Windows needs an exact modifier match for global hotkeys. Shift plus numpad
  * digits or the decimal key can never fire (Num Lock makes Windows turn them into navigation
  * keys), so those only get Control. The operator keys (+ - * /) are not affected by Num Lock and
- * get the full set, like function keys.
+ * get the full set, like function keys. Alt plus a digit, = , - or Backspace gets the Ctrl and
+ * Shift variants too (the number-row layout), since Alt alone is not held while crouching.
  */
 export function modifierVariants(accelerator: string): string[] {
   const key = accelerator.trim()
   if (FUNCTION_KEY.test(key) || NUMPAD_OPERATOR.test(key))
     return [`Control+${key}`, `Shift+${key}`, `Control+Shift+${key}`]
   if (NUMPAD_DIGIT_OR_DECIMAL.test(key)) return [`Control+${key}`]
+  const alt = ALT_KEY.exec(key)
+  if (alt) {
+    const k = alt[1]
+    return [`Control+Alt+${k}`, `Alt+Shift+${k}`, `Control+Alt+Shift+${k}`]
+  }
   return []
 }
 

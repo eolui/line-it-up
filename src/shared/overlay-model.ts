@@ -2,6 +2,7 @@ import { acceleratorLabel, type HotkeyBindings } from './hotkeys'
 import { mapDisplayName } from './maps'
 import { reconcileOverlay, type OverlayState } from './overlay-state'
 import { lineupsFor, pageCount, pinSpots, pinsOnPage } from './pins'
+import type { AimZoom } from './settings'
 import type { GameStatus } from './status'
 import {
   UTILITY_LABELS,
@@ -53,12 +54,14 @@ export interface OverlayModel {
   type: UtilityType
   badge: 'none' | 'no-game-data' | 'stale'
   opacity: number
+  aimZoom: AimZoom
   hints: KeyHints
   body: OverlayBody
 }
 
 export interface OverlayDisplayPrefs {
   opacity: number
+  aimZoom: AimZoom
   hotkeys: HotkeyBindings
 }
 
@@ -66,6 +69,15 @@ function pinsHint(h: HotkeyBindings): string {
   const a = acceleratorLabel(h.pin1)
   const b = acceleratorLabel(h.pin9)
   if (/^Num \d$/.test(a) && /^Num \d$/.test(b)) return `Num ${a.slice(4)}-${b.slice(4)}`
+  // Same modifiers and a single key each: "Alt+1-9" reads better than "Alt+1-Alt+9".
+  const pa = a.split('+')
+  const pb = b.split('+')
+  if (
+    pa.length > 1 &&
+    pa.length === pb.length &&
+    pa.slice(0, -1).join('+') === pb.slice(0, -1).join('+')
+  )
+    return `${a}-${pb[pb.length - 1]}`
   return `${a}-${b}`
 }
 
@@ -146,6 +158,7 @@ export function buildOverlayModel(
     type: s.type,
     badge: status === 'never' ? 'no-game-data' : status === 'stale' ? 'stale' : 'none',
     opacity: prefs.opacity,
+    aimZoom: prefs.aimZoom,
     hints: keyHints(prefs.hotkeys),
     body: buildBody(s, snapshot)
   }

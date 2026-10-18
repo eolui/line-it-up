@@ -357,6 +357,7 @@ export class AppController {
     if (!this.overlay || this.overlay.isDestroyed()) return
     const model = buildOverlayModel(this.state, this.snapshot, this.gameStatus, {
       opacity: this.settings.panel.opacity,
+      aimZoom: this.settings.panel.aimZoom,
       hotkeys: this.settings.hotkeys
     })
     this.overlay.webContents.send(IPC.overlayModel, model)

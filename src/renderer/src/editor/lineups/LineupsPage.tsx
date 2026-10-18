@@ -101,6 +101,7 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
           type: type === 'all' ? 'smoke' : type
         }}
         screenshotDirs={status.screenshotDirs}
+        aimZoom={settings.panel.aimZoom}
         onDone={() => setMode({ kind: 'list' })}
       />
     )
