@@ -192,7 +192,7 @@ export function duplicateBindings(bindings: HotkeyBindings): HotkeyAction[] {
   const firstByKey = new Map<string, HotkeyAction>()
   const dups = new Set<HotkeyAction>()
   for (const action of HOTKEY_ACTIONS) {
-    const key = (bindings[action] ?? '').trim().toLowerCase()
+    const key = acceleratorId(bindings[action] ?? '')
     if (key === '') continue
     const first = firstByKey.get(key)
     if (first) {
@@ -205,17 +205,76 @@ export function duplicateBindings(bindings: HotkeyBindings): HotkeyAction[] {
   return HOTKEY_ACTIONS.filter((a) => dups.has(a))
 }
 
-const NUMPAD_KEY = /^num([0-9]|add|sub|mult|div|dec)$/i
+const NUMPAD_DIGIT_OR_DECIMAL = /^num([0-9]|dec)$/i
+const NUMPAD_OPERATOR = /^num(add|sub|mult|div)$/i
 const FUNCTION_KEY = /^F([1-9]|1[0-9]|2[0-4])$/i
 
 /**
  * Extra accelerators that make a plain key keep working while the player holds Ctrl (crouch) or
- * Shift (walk). Windows needs an exact modifier match for global hotkeys. Shift plus a numpad key
- * can never fire (Windows turns it into navigation keys), so numpad keys only get Control.
+ * Shift (walk). Windows needs an exact modifier match for global hotkeys. Shift plus numpad
+ * digits or the decimal key can never fire (Num Lock makes Windows turn them into navigation
+ * keys), so those only get Control. The operator keys (+ - * /) are not affected by Num Lock and
+ * get the full set, like function keys.
  */
 export function modifierVariants(accelerator: string): string[] {
   const key = accelerator.trim()
-  if (FUNCTION_KEY.test(key)) return [`Control+${key}`, `Shift+${key}`, `Control+Shift+${key}`]
-  if (NUMPAD_KEY.test(key)) return [`Control+${key}`]
+  if (FUNCTION_KEY.test(key) || NUMPAD_OPERATOR.test(key))
+    return [`Control+${key}`, `Shift+${key}`, `Control+Shift+${key}`]
+  if (NUMPAD_DIGIT_OR_DECIMAL.test(key)) return [`Control+${key}`]
   return []
+}
+
+const MODIFIER_ALIASES: Record<string, string> = {
+  ctrl: 'Control',
+  control: 'Control',
+  commandorcontrol: 'Control',
+  cmdorctrl: 'Control',
+  cmd: 'Super',
+  command: 'Super',
+  meta: 'Super',
+  super: 'Super',
+  option: 'Alt',
+  alt: 'Alt',
+  shift: 'Shift'
+}
+
+/** Rewrites modifier spellings to one canonical form; the key part is left as is. */
+export function canonicalAccelerator(accelerator: string): string {
+  const parts = accelerator.split('+').map((p) => p.trim())
+  const key = parts.pop() ?? ''
+  const mods = parts.map((m) => MODIFIER_ALIASES[m.toLowerCase()] ?? m)
+  return [...mods, key].join('+')
+}
+
+/** Case-insensitive identity of an accelerator, as the OS sees it. */
+export function acceleratorId(accelerator: string): string {
+  return canonicalAccelerator(accelerator).toLowerCase()
+}
+
+export interface VariantCollision {
+  /** The action whose key this variant belongs to */
+  action: HotkeyAction
+  variant: string
+  /** The action that explicitly binds the variant */
+  owner: HotkeyAction
+}
+
+/** Modifier variants that are skipped because another action explicitly binds them. */
+export function variantCollisions(bindings: HotkeyBindings): VariantCollision[] {
+  const owners = new Map<string, HotkeyAction>()
+  for (const action of HOTKEY_ACTIONS) {
+    const accelerator = bindings[action]
+    if (accelerator && !owners.has(acceleratorId(accelerator)))
+      owners.set(acceleratorId(accelerator), action)
+  }
+  const out: VariantCollision[] = []
+  for (const action of HOTKEY_ACTIONS) {
+    const base = bindings[action]
+    if (!base || owners.get(acceleratorId(base)) !== action) continue
+    for (const variant of modifierVariants(base)) {
+      const owner = owners.get(acceleratorId(variant))
+      if (owner && owner !== action) out.push({ action, variant, owner })
+    }
+  }
+  return out
 }

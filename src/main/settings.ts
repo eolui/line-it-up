@@ -1,7 +1,12 @@
 import { readFile } from 'fs/promises'
 import path, { join } from 'path'
 import { isObject } from '@shared/guards'
-import { DEFAULT_HOTKEYS, HOTKEY_ACTIONS, type HotkeyBindings } from '@shared/hotkeys'
+import {
+  canonicalAccelerator,
+  DEFAULT_HOTKEYS,
+  HOTKEY_ACTIONS,
+  type HotkeyBindings
+} from '@shared/hotkeys'
 import { isValidMapId } from '@shared/maps'
 import { CORNERS, type Corner } from '@shared/panel-bounds'
 import {
@@ -35,7 +40,8 @@ const clamp = (v: unknown, min: number, max: number, d: number): number =>
 function normalizeHotkeys(raw: unknown, d: HotkeyBindings): HotkeyBindings {
   const src = isObject(raw) ? raw : {}
   const out = { ...d }
-  for (const action of HOTKEY_ACTIONS) out[action] = str(src[action], d[action])
+  for (const action of HOTKEY_ACTIONS)
+    out[action] = canonicalAccelerator(str(src[action], d[action]))
   return out
 }
 

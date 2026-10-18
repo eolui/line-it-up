@@ -6,7 +6,7 @@ Game State Integration, which tells the app the current map and your side.
 
 ## Install
 
-1. Copy `CS2-Lineups-0.1.0-win.zip` to your PC and unzip it anywhere, for example to
+1. Copy `CS2-Lineups-<version>-win.zip` to your PC and unzip it anywhere, for example to
    `C:\Games\CS2 Lineups` (not into `Documents\CS2 Lineups`, which holds your lineups). There is no
    installer; keep the unzipped files together.
 2. Run `cs2-lineups.exe` from that folder. On first launch Windows SmartScreen may warn that the
@@ -45,11 +45,11 @@ radar images must be PNG or JPEG.
 
 Numpad keys need Num Lock on. Change any key in **Settings**; avoid keys bound in CS2.
 
-Hotkeys also work while you hold Ctrl or Shift (crouch or walk). Numpad keys can't work while Shift
-is held; that's a Windows limitation.
+Function keys and numpad keys also work while you hold Ctrl or Shift (crouch or walk). Num 0-9 and
+Num . can't work while Shift is held; that's a Windows limitation.
 
-If you play stretched or at a non-native resolution in Fullscreen, the panel can't appear over the
-game. Use second-monitor mode (Settings) or set CS2 to **Fullscreen Windowed**.
+If the panel doesn't appear over the game (common when you play stretched or at a non-native
+resolution in Fullscreen), use second-monitor mode (Settings) or set CS2 to **Fullscreen Windowed**.
 
 ## Your data
 
@@ -61,10 +61,10 @@ folders) are stored separately in `%APPDATA%\cs2-lineups`.
 
 Check these the first time you play with the app:
 
-1. The panel shows over CS2 in Fullscreen and in Fullscreen Windowed.
+1. The panel shows over CS2 in Fullscreen (native resolution) and in Fullscreen Windowed.
 2. CS2 never loses focus when the panel shows, hides, or changes.
 3. All hotkeys fire while CS2 has focus, including while holding Ctrl or Shift (except Shift with
-   numpad keys).
+   Num 0-9 and Num .).
 4. The numpad works normally in other apps while the panel is hidden.
 5. Second-monitor mode works.
 6. The side flips at halftime.

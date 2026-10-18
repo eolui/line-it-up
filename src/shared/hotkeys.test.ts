@@ -3,7 +3,9 @@ import {
   acceleratorLabel,
   DEFAULT_HOTKEYS,
   duplicateBindings,
+  canonicalAccelerator,
   modifierVariants,
+  variantCollisions,
   HOTKEY_ACTIONS,
   hotkeyToEvent,
   keyEventToAccelerator
@@ -138,12 +140,40 @@ describe('modifierVariants', () => {
     expect(modifierVariants('F6')).toEqual(['Control+F6', 'Shift+F6', 'Control+Shift+F6'])
     expect(modifierVariants('F24')).toHaveLength(3)
   })
-  it('gives only Ctrl for numpad keys', () => {
-    for (const k of ['num0', 'num9', 'numadd', 'numsub', 'nummult', 'numdiv', 'numdec'])
+  it('gives only Ctrl for numpad digits and the decimal key', () => {
+    for (const k of ['num0', 'num9', 'numdec'])
       expect(modifierVariants(k)).toEqual([`Control+${k}`])
+  })
+  it('gives all variants for numpad operator keys', () => {
+    for (const k of ['numadd', 'numsub', 'nummult', 'numdiv'])
+      expect(modifierVariants(k)).toEqual([`Control+${k}`, `Shift+${k}`, `Control+Shift+${k}`])
   })
   it('gives nothing otherwise', () => {
     for (const k of ['A', '5', '-', 'Home', 'Up', 'Control+F6', 'Shift+num1', 'F25', ''])
       expect(modifierVariants(k)).toEqual([])
+  })
+})
+
+describe('canonicalAccelerator', () => {
+  it('canonicalizes modifier spellings and keeps the key', () => {
+    expect(canonicalAccelerator('Ctrl+F6')).toBe('Control+F6')
+    expect(canonicalAccelerator('CommandOrControl+a')).toBe('Control+a')
+    expect(canonicalAccelerator('CmdOrCtrl+Shift+num1')).toBe('Control+Shift+num1')
+    expect(canonicalAccelerator('Cmd+X')).toBe('Super+X')
+    expect(canonicalAccelerator('Meta+X')).toBe('Super+X')
+    expect(canonicalAccelerator('Option+X')).toBe('Alt+X')
+    expect(canonicalAccelerator('F6')).toBe('F6')
+    expect(canonicalAccelerator('Control+F6')).toBe('Control+F6')
+  })
+})
+
+describe('variantCollisions', () => {
+  it('reports variants taken by another action', () => {
+    expect(variantCollisions({ ...DEFAULT_HOTKEYS, back: 'ctrl+f6' })).toEqual([
+      { action: 'toggle', variant: 'Control+F6', owner: 'back' }
+    ])
+  })
+  it('reports nothing for the defaults', () => {
+    expect(variantCollisions(DEFAULT_HOTKEYS)).toEqual([])
   })
 })

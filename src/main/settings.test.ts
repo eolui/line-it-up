@@ -27,6 +27,12 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings('x', defaults)).toEqual(defaults)
   })
 
+  it('canonicalizes modifier spellings in hotkeys', () => {
+    const out = normalizeSettings({ hotkeys: { toggle: 'Ctrl+F9', back: 'Cmd+X' } }, defaults)
+    expect(out.hotkeys.toggle).toBe('Control+F9')
+    expect(out.hotkeys.back).toBe('Super+X')
+  })
+
   it('keeps valid fields and replaces invalid ones field by field', () => {
     const raw = {
       libraryPath: 'D:\\Lineups',

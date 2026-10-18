@@ -1,4 +1,5 @@
 import {
+  acceleratorId,
   HOTKEY_ACTIONS,
   modifierVariants,
   type HotkeyAction,
@@ -18,9 +19,9 @@ interface Held {
   variant?: boolean
 }
 
-/** Electron treats accelerators case-insensitively. */
+/** Electron treats accelerators case-insensitively; modifier spellings are canonicalized. */
 function norm(accelerator: string): string {
-  return accelerator.trim().toLowerCase()
+  return acceleratorId(accelerator)
 }
 
 export class HotkeyManager {
@@ -68,8 +69,7 @@ export class HotkeyManager {
       wanted.set(key, { accelerator, action })
     }
 
-    // Modifier variants: skipped when they collide with any explicit binding or an earlier
-    // action's variant.
+    // Modifier variants: skipped when they collide with any explicit binding.
     const explicit = new Set<string>()
     for (const action of HOTKEY_ACTIONS) {
       const accelerator = bindings[action]
@@ -82,7 +82,7 @@ export class HotkeyManager {
       if (!base) continue
       for (const accelerator of modifierVariants(base)) {
         const key = norm(accelerator)
-        if (explicit.has(key) || wanted.has(key)) continue
+        if (explicit.has(key)) continue
         wanted.set(key, { accelerator, action, variant: true })
       }
     }

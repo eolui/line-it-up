@@ -222,5 +222,53 @@ describe('HotkeyManager', () => {
       expect(warn).toHaveBeenCalledTimes(1)
       warn.mockRestore()
     })
+
+    it('does not register a toggle variant that another action binds, even while hidden', () => {
+      const { reg, mgr } = setup()
+      mgr.apply({ ...DEFAULT_HOTKEYS, back: 'Control+F6' }, false)
+      expect(reg.active.has('Control+F6')).toBe(false)
+      expect(reg.active.has('Shift+F6')).toBe(true)
+    })
+
+    it('moves variants when the base changes', () => {
+      const { reg, mgr } = setup()
+      mgr.apply(DEFAULT_HOTKEYS, false)
+      mgr.apply({ ...DEFAULT_HOTKEYS, toggle: 'F8' }, false)
+      expect([...reg.active.keys()].sort()).toEqual(
+        ['F8', 'Control+F8', 'Shift+F8', 'Control+Shift+F8'].sort()
+      )
+    })
+
+    it('hands a variant from one action to another and back', () => {
+      const { reg, fired, mgr } = setup()
+      mgr.apply(DEFAULT_HOTKEYS, true)
+      mgr.apply({ ...DEFAULT_HOTKEYS, toggle: 'F7', cycleType: 'F9' }, true)
+      reg.press('Control+F7')
+      mgr.apply(DEFAULT_HOTKEYS, true)
+      reg.press('Control+F7')
+      expect(fired).toEqual(['toggle', 'cycleType'])
+    })
+
+    it('does not touch the toggle family on show and hide', () => {
+      const log: string[] = []
+      const reg = new FakeRegistrar()
+      const logging: ShortcutRegistrar = {
+        register: (a, cb) => (log.push(`r ${a}`), reg.register(a, cb)),
+        unregister: (a) => (log.push(`u ${a}`), reg.unregister(a))
+      }
+      const mgr = new HotkeyManager(logging, () => {})
+      mgr.apply(DEFAULT_HOTKEYS, false)
+      log.length = 0
+      mgr.apply(DEFAULT_HOTKEYS, true)
+      mgr.apply(DEFAULT_HOTKEYS, false)
+      expect(log.length).toBeGreaterThan(0)
+      expect(log.filter((l) => /F6$/.test(l))).toEqual([])
+    })
+
+    it('canonicalizes modifier spellings when detecting collisions', () => {
+      const { reg, mgr } = setup()
+      mgr.apply({ ...DEFAULT_HOTKEYS, back: 'Ctrl+F6' }, true)
+      expect(reg.active.has('Control+F6')).toBe(false)
+    })
   })
 })

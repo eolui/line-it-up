@@ -2,11 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cleanIpcError } from '@shared/ipc-errors'
 import { displayPositionNames, type DisplayInfo } from '@shared/displays'
 import {
+  acceleratorLabel,
   DEFAULT_HOTKEYS,
   duplicateBindings,
   HOTKEY_ACTIONS,
   HOTKEY_LABELS,
-  type HotkeyAction
+  type HotkeyAction,
+  type VariantCollision,
+  variantCollisions
 } from '@shared/hotkeys'
 import { CORNERS, type Corner } from '@shared/panel-bounds'
 import { PANEL_OPACITY_RANGE, PANEL_WIDTH_RANGE, type Settings } from '@shared/settings'
@@ -53,6 +56,21 @@ function riskyKey(accelerator: string): boolean {
   const key = parts[parts.length - 1]
   if (parts.slice(0, -1).some((m) => m !== 'Shift')) return false
   return RISKY_NAMED.has(key) || (key.length === 1 && !/^num/.test(key))
+}
+
+const FKEYS_WITH_BROWSER_VARIANTS = new Set(['f3', 'f4', 'f5', 'f10'])
+
+function variantNote(collisions: VariantCollision[], action: HotkeyAction): string | null {
+  const mine = collisions.filter((c) => c.action === action)
+  if (mine.length === 0) return null
+  return mine
+    .map((c) => {
+      const mods = c.variant.split('+').slice(0, -1).join('+')
+      return `Won't fire while holding ${acceleratorLabel(mods)}: ${acceleratorLabel(
+        c.variant
+      )} is bound to ${HOTKEY_LABELS[c.owner]}.`
+    })
+    .join(' ')
 }
 
 function sameFolder(a: string, b: string): boolean {
@@ -148,6 +166,7 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
   const positions = displayPositionNames(displays)
   const failures = new Set(status.hotkeyFailures)
   const duplicates = new Set(duplicateBindings(settings.hotkeys))
+  const collisions = variantCollisions(settings.hotkeys)
 
   const chooseLibrary = async (): Promise<void> => {
     setError('library', undefined)
@@ -188,8 +207,9 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
         <h2>Hotkeys</h2>
         <p className="muted">
           Pick keys that are not bound in CS2. Numpad keys need Num Lock on. Only the show/hide key
-          is active while the panel is hidden. Hotkeys also work while you hold Ctrl or Shift
-          (crouch or walk). Numpad keys can't work while Shift is held; that's a Windows limitation.
+          is active while the panel is hidden. Function keys and numpad keys also work while you
+          hold Ctrl or Shift (crouch or walk). Num 0-9 and Num . can't work while Shift is held;
+          that's a Windows limitation.
         </p>
         <table className="hotkeys">
           <tbody>
@@ -209,11 +229,20 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
                     }
                     error={rowError?.action === action ? rowError.message : null}
                     warning={
-                      riskyKey(settings.hotkeys[action])
-                        ? `This key will stop working in other apps while ${
-                            action === 'toggle' ? 'CS2 Lineups is running' : 'the panel is visible'
-                          }.`
-                        : null
+                      [
+                        riskyKey(settings.hotkeys[action])
+                          ? `This key will stop working in other apps while ${
+                              action === 'toggle'
+                                ? 'CS2 Lineups is running'
+                                : 'the panel is visible'
+                            }.`
+                          : null,
+                        FKEYS_WITH_BROWSER_VARIANTS.has(settings.hotkeys[action].toLowerCase())
+                          ? 'Its Ctrl/Shift versions (used by browsers and other apps) are also taken.'
+                          : null
+                      ]
+                        .filter((m): m is string => m !== null)
+                        .join(' ') || null
                     }
                     onChange={(accelerator) => {
                       setRowError(null)
@@ -224,6 +253,9 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
                       )
                     }}
                   />
+                  {variantNote(collisions, action) && (
+                    <p className="muted">{variantNote(collisions, action)}</p>
+                  )}
                 </td>
               </tr>
             ))}

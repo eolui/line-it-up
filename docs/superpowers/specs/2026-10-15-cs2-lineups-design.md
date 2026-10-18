@@ -153,12 +153,16 @@ Rules:
 - Global shortcuts may still reach CS2 as well. The settings screen warns the user to choose keys that are not bound in CS2 (for example numpad buy binds).
 - A key that fails to register (it is owned by another app) shows in red in settings with "in use by another app". The other keys keep working.
 - Numpad keys only fire with Num Lock on. The setup screen says so.
+- **Modifier variants:** Windows `RegisterHotKey` needs an exact modifier match, so a plain `F6` does not fire while the player holds Ctrl (crouch) or Shift (walk). Whenever a base key is registered, its variants are registered too, with the same action. Function keys (`F1`-`F24`) and the numpad operators (`Num +`, `Num -`, `Num *`, `Num /`) get `Ctrl+X`, `Shift+X` and `Ctrl+Shift+X`. `Num 0`-`Num 9` and `Num .` get only `Ctrl+X`: with Shift held, Windows turns them into navigation keys, so `Shift+Num digit` can never fire. Letters, digits, punctuation, navigation keys, and keys that already have a modifier get no variants.
+- A variant is skipped when any action explicitly binds it; settings shows a note on the affected row. A variant that fails to register is logged and never marks the action as failed. Variants follow the base: toggle variants are always registered, navigation variants only while the panel is visible.
+- Accelerators are stored with canonical modifier names (`Control`, `Alt`, `Shift`, `Super`) and compared case-insensitively.
 
 ### Panel placement
 
 - **Overlay mode:** the panel is hidden until the toggle key is pressed. It appears on the chosen display at the chosen corner, size, and opacity.
 - **Second-monitor mode:** the panel is visible on the chosen display at the chosen size.
 - **Exclusive fullscreen:** this mode is expected to work on Windows 10/11 but is not guaranteed. The supported fallback is CS2's "Fullscreen Windowed" display mode, and the setup screen says so.
+- **Stretched or non-native resolution:** the overlay cannot show over exclusive Fullscreen when the game runs stretched or at a non-native resolution. Second-monitor mode or Fullscreen Windowed is required there. Settings and the setup screen say so.
 
 ### Adding a lineup (editor)
 
