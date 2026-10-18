@@ -162,7 +162,7 @@ Rules:
 - **Overlay mode:** the panel is hidden until the toggle key is pressed. It appears on the chosen display at the chosen corner, size, and opacity.
 - **Second-monitor mode:** the panel is visible on the chosen display at the chosen size.
 - **Exclusive fullscreen:** this mode is expected to work on Windows 10/11 but is not guaranteed. The supported fallback is CS2's "Fullscreen Windowed" display mode, and the setup screen says so.
-- **Stretched or non-native resolution:** the overlay cannot show over exclusive Fullscreen when the game runs stretched or at a non-native resolution. Second-monitor mode or Fullscreen Windowed is required there. Settings and the setup screen say so.
+- **Stretched or non-native resolution:** the overlay cannot show over exclusive Fullscreen when the game runs stretched or at a non-native resolution. Second-monitor mode or Fullscreen Windowed is required there. The setup screen and README say so.
 
 ### Adding a lineup (editor)
 

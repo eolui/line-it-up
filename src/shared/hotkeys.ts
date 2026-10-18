@@ -238,11 +238,22 @@ const MODIFIER_ALIASES: Record<string, string> = {
   shift: 'Shift'
 }
 
-/** Rewrites modifier spellings to one canonical form; the key part is left as is. */
+const MODIFIER_ORDER = ['Control', 'Alt', 'Shift', 'Super']
+
+function modifierRank(m: string): number {
+  const i = MODIFIER_ORDER.indexOf(m)
+  return i === -1 ? MODIFIER_ORDER.length : i
+}
+
+/**
+ * Rewrites modifier spellings to one canonical form (deduplicated, ordered Control, Alt, Shift,
+ * Super, like keyEventToAccelerator); the key part is left as is.
+ */
 export function canonicalAccelerator(accelerator: string): string {
   const parts = accelerator.split('+').map((p) => p.trim())
   const key = parts.pop() ?? ''
-  const mods = parts.map((m) => MODIFIER_ALIASES[m.toLowerCase()] ?? m)
+  const mods = [...new Set(parts.map((m) => MODIFIER_ALIASES[m.toLowerCase()] ?? m))]
+  mods.sort((a, b) => modifierRank(a) - modifierRank(b))
   return [...mods, key].join('+')
 }
 

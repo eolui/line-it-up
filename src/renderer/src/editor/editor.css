@@ -635,6 +635,11 @@ table.hotkeys td {
 table.hotkeys td:first-child {
   white-space: nowrap;
 }
+.settings .hotkey .note {
+  flex-basis: 100%;
+  font-size: 12px;
+  margin-top: 2px;
+}
 .hotkey .error,
 .hotkey .muted {
   max-width: 420px;

@@ -270,5 +270,18 @@ describe('HotkeyManager', () => {
       mgr.apply({ ...DEFAULT_HOTKEYS, back: 'Ctrl+F6' }, true)
       expect(reg.active.has('Control+F6')).toBe(false)
     })
+
+    it('does not double-register a hand-edited modifier order across hide and show', () => {
+      const { reg, mgr } = setup()
+      const b = { ...DEFAULT_HOTKEYS, back: 'Shift+Control+F6' }
+      mgr.apply(b, true)
+      mgr.apply(b, false)
+      mgr.apply(b, true)
+      expect(mgr.failures()).toEqual([])
+      const keys = [...reg.active.keys()].map((k) => k.toLowerCase())
+      expect(new Set(keys).size).toBe(keys.length)
+      expect(reg.active.has('Shift+Control+F6')).toBe(true)
+      expect(reg.active.has('Control+Shift+F6')).toBe(false)
+    })
   })
 })

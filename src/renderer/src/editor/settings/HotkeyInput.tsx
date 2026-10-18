@@ -10,6 +10,8 @@ interface Props {
   error?: string | null
   /** Non-blocking warning about the chosen key. */
   warning?: string | null
+  /** Muted informational note under the key. */
+  note?: string | null
   onChange: (accelerator: string) => void
 }
 
@@ -19,12 +21,14 @@ export function HotkeyInput({
   problem,
   error = null,
   warning = null,
+  note = null,
   onChange
 }: Props): React.JSX.Element {
   const [capturing, setCapturing] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
   const statusId = useId()
   const warningId = useId()
+  const noteId = useId()
   const status = hint ?? error ?? problem ?? (capturing ? 'Esc cancels' : null)
 
   useEffect(() => {
@@ -44,7 +48,7 @@ export function HotkeyInput({
   }
 
   const shown = value ? acceleratorLabel(value) : 'Not set'
-  const describedBy = [status ? statusId : null, warning ? warningId : null]
+  const describedBy = [status ? statusId : null, warning ? warningId : null, note ? noteId : null]
     .filter((id): id is string => id !== null)
     .join(' ')
   return (
@@ -86,6 +90,11 @@ export function HotkeyInput({
       {warning && (
         <span id={warningId} className="warn">
           {warning}
+        </span>
+      )}
+      {note && (
+        <span id={noteId} className="muted note">
+          {note}
         </span>
       )}
     </span>

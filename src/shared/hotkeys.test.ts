@@ -162,6 +162,9 @@ describe('canonicalAccelerator', () => {
     expect(canonicalAccelerator('Cmd+X')).toBe('Super+X')
     expect(canonicalAccelerator('Meta+X')).toBe('Super+X')
     expect(canonicalAccelerator('Option+X')).toBe('Alt+X')
+    expect(canonicalAccelerator('Shift+Control+F6')).toBe('Control+Shift+F6')
+    expect(canonicalAccelerator('Super+Shift+Alt+Ctrl+X')).toBe('Control+Alt+Shift+Super+X')
+    expect(canonicalAccelerator('Ctrl+Control+F6')).toBe('Control+F6')
     expect(canonicalAccelerator('F6')).toBe('F6')
     expect(canonicalAccelerator('Control+F6')).toBe('Control+F6')
   })
@@ -175,5 +178,12 @@ describe('variantCollisions', () => {
   })
   it('reports nothing for the defaults', () => {
     expect(variantCollisions(DEFAULT_HOTKEYS)).toEqual([])
+  })
+})
+
+describe('modifier order', () => {
+  it('detects duplicates regardless of modifier order', () => {
+    const b = { ...DEFAULT_HOTKEYS, toggle: 'Control+Shift+F9', back: 'Shift+Control+F9' }
+    expect(duplicateBindings(b)).toEqual(['toggle', 'back'])
   })
 })
