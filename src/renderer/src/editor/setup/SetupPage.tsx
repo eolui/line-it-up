@@ -5,6 +5,7 @@ import type { Settings } from '@shared/settings'
 import type { AppStatus } from '@shared/status'
 import type { LibrarySnapshot } from '@shared/types'
 import type { SaveSettings } from '../hooks'
+import { builtInRadarsLine, radarStatus, type RadarStatus } from './radar-status'
 
 interface Props {
   status: AppStatus
@@ -19,6 +20,12 @@ const GSI_TEXT: Record<AppStatus['gsiConfig'], string> = {
   'not-installed': 'Not installed.',
   outdated: 'Installed, but out of date. Install it again.',
   installed: 'Installed.'
+}
+
+const RADAR_TEXT: Record<RadarStatus, string> = {
+  own: 'your radar',
+  builtin: 'built-in radar',
+  none: 'no radar'
 }
 
 const GAME_TEXT: Record<AppStatus['game'], string> = {
@@ -129,27 +136,31 @@ export function SetupPage({
 
       <section className="card">
         <h2>3. Radar images</h2>
-        <p>
-          Each map needs its radar image once. Radar images come with CS2; this app does not ship
-          any. One way to get them:
-        </p>
-        <ol>
-          <li>
-            Install Source 2 Viewer (a free community tool, not made by Valve) from{' '}
-            <a href="https://valveresourceformat.github.io/" target="_blank" rel="noreferrer">
-              valveresourceformat.github.io
-            </a>
-            .
-          </li>
-          <li>
-            Open <code>game\csgo\pak01_dir.vpk</code> inside your CS2 folder.
-          </li>
-          <li>
-            Find the map's radar image (usually under <code>panorama/images/overheadmaps</code>,
-            named like <code>de_mirage_radar</code>) and export it as PNG.
-          </li>
-          <li>On the Lineups page, pick the map and drop the PNG on it.</li>
-        </ol>
+        <p>{builtInRadarsLine()}</p>
+        <details className="own-radar">
+          <summary>Use your own radar image</summary>
+          <p>To replace a radar, or for a map that isn't built in:</p>
+          <ol>
+            <li>
+              Install Source 2 Viewer (a free community tool, not made by Valve) from{' '}
+              <a href="https://valveresourceformat.github.io/" target="_blank" rel="noreferrer">
+                valveresourceformat.github.io
+              </a>
+              .
+            </li>
+            <li>
+              Open <code>game\csgo\pak01_dir.vpk</code> inside your CS2 folder.
+            </li>
+            <li>
+              Find the map's radar image (usually under <code>panorama/images/overheadmaps</code>,
+              named like <code>de_mirage_radar</code>) and export it as PNG.
+            </li>
+            <li>
+              On the Lineups page, pick the map and drop the PNG on it. A map that already has a
+              radar takes the new one on its Landing spots tab.
+            </li>
+          </ol>
+        </details>
         <p>
           You can also add a callout map image for each map on the Lineups page (Callout map tab).
         </p>
@@ -157,11 +168,9 @@ export function SetupPage({
           {mapIds.map((id) => (
             <li key={id}>
               {mapDisplayName(id)}:{' '}
-              {library.maps[id]?.radarVersion != null ? (
-                <span className="ok">radar added</span>
-              ) : (
-                <span className="muted">no radar</span>
-              )}
+              <span className={radarStatus(library.maps[id]) === 'none' ? 'muted' : 'ok'}>
+                {RADAR_TEXT[radarStatus(library.maps[id])]}
+              </span>
             </li>
           ))}
         </ul>

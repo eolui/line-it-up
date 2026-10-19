@@ -592,6 +592,16 @@ td.actions > * {
 .ok {
   color: var(--ok);
 }
+.own-radar summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.own-radar[open] summary {
+  margin-bottom: 6px;
+}
+.setup .own-radar ol {
+  margin: 4px 0 0;
+}
 .map-status {
   columns: 3;
   column-gap: 32px;

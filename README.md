@@ -14,7 +14,9 @@ Game State Integration, which tells the app the current map and your side.
 3. The editor window opens. Go to the **Setup** page and follow it:
    - Check that the CS2 folder was found (or choose it).
    - Click **Install game data config**, then restart CS2 once.
-   - Add a radar image for each map you play (Setup explains how to export them from CS2).
+   - Radars for Ancient, Anubis, Cache, Dust II, Inferno, Mirage, Nuke, Overpass, Train and
+     Vertigo are built in, so there is nothing to add for those. For other maps, or to replace a
+     radar, see **Use your own radar image** on the Setup page.
    - In **Settings**, pick the panel mode (overlay or second monitor), display, corner, size and
      opacity.
 4. The app keeps running in the tray when you close the editor. To quit, right-click the tray icon
@@ -27,7 +29,7 @@ Game State Integration, which tells the app the current map and your side.
 2. Alt-tab to the editor, pick the map, click **Add lineup**. The two newest screenshots are already
    filled in as position and aim.
 3. Give it a title (saving needs one), fill in side, type and throw details, click where it lands
-   on the radar, and save.
+   on the radar and, optionally, where you throw from, and save.
 
 F12 needs the Steam overlay enabled. You can also drag any image into the editor. Screenshots and
 radar images must be PNG or JPEG.
@@ -42,17 +44,28 @@ The aim screenshot is shown zoomed in on your crosshair (always the center of a 
 with a marker on the exact aim point and the full screenshot as a small inset. Change the zoom
 (2x to 5x) or turn the marker off (to see only your own crosshair) in **Settings > Panel**.
 
+### Several lineups for one spot
+
+With 2 or more lineups for a landing spot, Alt+number first shows where each one is thrown from:
+numbered throw positions on the radar with lines to the landing spot (lineups without a position
+are listed under the radar). Press the number of the one you're standing at. **Alt+0** shows more
+when there are more than 9, and **Alt+Backspace** goes back. A spot with one lineup opens it
+directly.
+
+Set a lineup's throw position in the editor's optional **Thrown from** step; the lineup list tags
+lineups that don't have one.
+
 ## In-game hotkeys (defaults)
 
-| Key            | Action                          |
-| -------------- | ------------------------------- |
-| F6             | Show / hide the panel           |
-| F7             | Cycle smoke, flash, molly, HE   |
-| F8             | Callout map / back to lineups   |
-| Alt+1 to Alt+9 | Open a landing spot             |
-| Alt+0          | Next page of spots              |
-| Alt+= / Alt+-  | Other lineups for the same spot |
-| Alt+Backspace  | Back to the radar               |
+| Key            | Action                                     |
+| -------------- | ------------------------------------------ |
+| F6             | Show / hide the panel                      |
+| F7             | Cycle smoke, flash, molly, HE              |
+| F8             | Callout map / back to lineups              |
+| Alt+1 to Alt+9 | Open a landing spot, then a throw position |
+| Alt+0          | Next page                                  |
+| Alt+= / Alt+-  | Other lineups for the same spot            |
+| Alt+Backspace  | Back                                       |
 
 The defaults use the number row, so no numpad is needed. If you have a numpad, **Settings >
 Hotkeys > Use numpad keys** switches to Num 1-9, Num 0, Num + / Num -, Num . (needs Num Lock on).
@@ -70,6 +83,10 @@ resolution in Fullscreen), use second-monitor mode (Settings) or set CS2 to **Fu
 Lineups live in `Documents\CS2 Lineups` (changeable in Settings) as plain folders of JSON and
 images. Back them up or share them by zipping that folder. App settings (hotkeys, panel placement,
 folders) are stored separately in `%APPDATA%\cs2-lineups`.
+
+Radar images are Valve's, from Counter-Strike 2. When you add the first landing spot on a map that
+uses a built-in radar, the app copies that radar into the map's folder, so a shared lineup folder
+keeps the image its spots were placed on.
 
 ## First run checklist
 
