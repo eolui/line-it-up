@@ -1,5 +1,16 @@
 import { existsSync } from 'fs'
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from 'fs/promises'
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  utimes,
+  writeFile
+} from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -7,7 +18,6 @@ import {
   addSpot,
   deleteLineup,
   loadLibrary,
-  pinBuiltinRadar,
   removeCallouts,
   removeSpot,
   saveCallouts,
@@ -647,33 +657,156 @@ describe('built-in radars', () => {
     expect(m.lineups).toHaveLength(1)
   })
 
-  it('pins the built-in radar once', async () => {
-    expect(await pinBuiltinRadar(root, 'de_mirage', builtins.de_mirage.file)).toBe(true)
-    expect(await readFile(join(root, 'de_mirage', 'radar.png'), 'utf8')).toBe('builtin')
-    expect(await pinBuiltinRadar(root, 'de_mirage', builtins.de_mirage.file)).toBe(false)
+  const radarFile = (): string => join(root, 'de_mirage', 'radar.png')
+  const pin = (): { builtinRadar: string } => ({ builtinRadar: builtins.de_mirage.file })
+  const windowSpot = { id: 'window', name: 'Window', x: 0.5, y: 0.4 }
+  const newSpot = { kind: 'new' as const, name: 'Window', x: 0.5, y: 0.4 }
+  const { spotId: _s, ...fields } = input
+  void _s
+
+  it('pins the built-in radar when a spot list is saved', async () => {
+    await saveSpots(root, 'de_mirage', [windowSpot], pin())
+    expect(await readFile(radarFile(), 'utf8')).toBe('builtin')
     const m = (await loadLibrary(root, builtins)).maps.de_mirage
-    expect(m.radarBuiltIn).toBe(false)
-    expect(m.radarVersion).toEqual(expect.any(Number))
+    expect(m).toMatchObject({ radarBuiltIn: false, spots: [windowSpot] })
+    expect(m.radarVersion).not.toBe(42)
   })
 
-  it('never replaces an own radar when pinning', async () => {
+  it('does not pin for an empty spot list', async () => {
+    await saveSpots(root, 'de_mirage', [], pin())
+    expect(existsSync(radarFile())).toBe(false)
+    expect((await loadLibrary(root, builtins)).maps.de_mirage.radarBuiltIn).toBe(true)
+  })
+
+  it('never touches an own radar', async () => {
     await saveRadar(root, 'de_mirage', Buffer.from('own'))
-    expect(await pinBuiltinRadar(root, 'de_mirage', builtins.de_mirage.file)).toBe(false)
-    expect(await readFile(join(root, 'de_mirage', 'radar.png'), 'utf8')).toBe('own')
+    await saveSpots(root, 'de_mirage', [windowSpot], pin())
+    await saveLineupWithSpot(
+      root,
+      'de_mirage',
+      fields,
+      { ...newSpot, name: 'Short' },
+      { position: IMG, aim: IMG },
+      undefined,
+      undefined,
+      pin()
+    )
+    expect(await readFile(radarFile(), 'utf8')).toBe('own')
+    // A failed write leaves it alone too: only a radar this call pinned is taken back.
+    await expect(
+      saveSpots(root, 'de_mirage', [{ id: 'a', name: '', x: 0, y: 0 }], pin())
+    ).rejects.toThrow()
+    expect(await readFile(radarFile(), 'utf8')).toBe('own')
+  })
+
+  it('takes the pin back when the spot list is rejected', async () => {
+    await expect(
+      saveSpots(root, 'de_mirage', [{ id: 'a', name: '', x: 0, y: 0 }], pin())
+    ).rejects.toThrow('spot 1: name must be a non-empty string')
+    expect(existsSync(radarFile())).toBe(false)
+  })
+
+  it('pins the built-in radar when a lineup adds a new spot', async () => {
+    const saved = await saveLineupWithSpot(
+      root,
+      'de_mirage',
+      fields,
+      newSpot,
+      { position: IMG, aim: IMG },
+      undefined,
+      undefined,
+      pin()
+    )
+    expect(saved.spotId).toBe('window')
+    expect(await readFile(radarFile(), 'utf8')).toBe('builtin')
+    expect((await loadLibrary(root, builtins)).maps.de_mirage).toMatchObject({
+      radarBuiltIn: false,
+      spots: [windowSpot]
+    })
+  })
+
+  it('does not pin for a lineup at an existing spot', async () => {
+    await saveSpots(root, 'de_mirage', [windowSpot])
+    await saveLineupWithSpot(
+      root,
+      'de_mirage',
+      fields,
+      { kind: 'existing', id: 'window' },
+      { position: IMG, aim: IMG },
+      undefined,
+      undefined,
+      pin()
+    )
+    expect(existsSync(radarFile())).toBe(false)
+    expect((await loadLibrary(root, builtins)).maps.de_mirage.radarBuiltIn).toBe(true)
+  })
+
+  it('writes nothing when the lineup with a new spot fails', async () => {
+    await expect(
+      saveLineupWithSpot(
+        root,
+        'de_mirage',
+        fields,
+        newSpot,
+        { position: IMG },
+        undefined,
+        undefined,
+        pin()
+      )
+    ).rejects.toThrow('A new lineup needs both a position and an aim screenshot')
+    expect(existsSync(radarFile())).toBe(false)
+    expect(existsSync(join(root, 'de_mirage', 'spots.json'))).toBe(false)
   })
 
   it('writes nothing when the copy fails', async () => {
+    const missing = { builtinRadar: join(builtinDir, 'missing.png') }
+    await expect(saveSpots(root, 'de_mirage', [windowSpot], missing)).rejects.toThrow()
     await expect(
-      pinBuiltinRadar(root, 'de_mirage', join(builtinDir, 'missing.png'))
+      saveLineupWithSpot(
+        root,
+        'de_mirage',
+        fields,
+        newSpot,
+        { position: IMG, aim: IMG },
+        undefined,
+        undefined,
+        missing
+      )
     ).rejects.toThrow()
     expect(existsSync(join(root, 'de_mirage'))).toBe(false)
   })
 
-  it('rejects a bad map id when pinning', async () => {
-    await expect(pinBuiltinRadar(root, '../x', builtins.de_mirage.file)).rejects.toThrow(
-      'Invalid map id'
-    )
+  it('rejects a bad map id before pinning', async () => {
+    await expect(saveSpots(root, '../x', [windowSpot], pin())).rejects.toThrow('Invalid map id')
+    await expect(
+      saveLineupWithSpot(
+        root,
+        '../x',
+        fields,
+        newSpot,
+        { position: IMG, aim: IMG },
+        undefined,
+        undefined,
+        pin()
+      )
+    ).rejects.toThrow('Invalid map id')
+    expect(await readdir(root)).toEqual([])
   })
+
+  it.skipIf(process.platform === 'win32')(
+    'does not fall back for a radar.png that cannot be read',
+    async () => {
+      await mkdir(join(root, 'de_mirage'))
+      // A link to itself: stat fails with ELOOP, which is not "missing".
+      await symlink('radar.png', radarFile())
+      const snap = await loadLibrary(root, builtins)
+      expect(snap.maps.de_mirage).toMatchObject({ radarVersion: null, radarBuiltIn: false })
+      expect(snap.problems).toContainEqual({
+        path: 'de_mirage/radar.png',
+        message: expect.stringMatching(/^cannot read/)
+      })
+    }
+  )
 
   it('without built-ins, loading works as before', async () => {
     expect((await loadLibrary(root)).maps.de_mirage).toBeUndefined()

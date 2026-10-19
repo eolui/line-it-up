@@ -148,6 +148,7 @@ export class AppController {
     // Load the library before the first show so the panel does not flash "No radar".
     await this.step('radars', async () => {
       this.builtinRadars = await findBuiltinRadars(join(this.resources, 'radars'), KNOWN_MAP_IDS)
+      this.pushStatus()
     })
     await this.step('library', () => this.reloadLibrary())
     if (this.state.visible) showOverlay(this.overlay, this.placement())
@@ -271,7 +272,8 @@ export class AppController {
       restartCs2Needed: this.restartCs2Needed,
       hotkeyFailures: this.hotkeys.failures(),
       panelVisible: this.state.visible,
-      startupComplete: this.startupComplete
+      startupComplete: this.startupComplete,
+      builtinRadarMaps: Object.keys(this.builtinRadars)
     }
   }
 

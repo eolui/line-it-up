@@ -21,4 +21,6 @@ export interface AppStatus {
   panelVisible: boolean
   /** True once the startup library load and locate steps have finished. */
   startupComplete: boolean
+  /** Maps whose radar image ships with the app, as found at startup (empty if none were). */
+  builtinRadarMaps: string[]
 }

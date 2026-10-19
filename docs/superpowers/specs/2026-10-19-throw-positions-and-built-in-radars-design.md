@@ -42,7 +42,7 @@
 
 - `OverlayView` becomes `'radar' | 'throws' | 'lineup'`.
 - `OverlayState` gains `throwPage: number` (default 0, and always 0 outside the throw view). The radar `page` is kept while in the throw and lineup views, so back returns to the same radar page.
-- `OverlayState` gains `lineupId: string | null`: the lineup the lineup view shows (null in the other views), set whenever the lineup view opens or `nextLineup` / `prevLineup` moves. `reconcile` follows it: if an edit reorders the spot (a throw point added, a rename), `lineupIndex` moves to where that lineup now is, so the panel keeps showing it; if it was deleted, the index is clamped as before and `lineupId` becomes the lineup now shown.
+- `OverlayState` gains `lineupId: string | null`: the lineup the lineup view shows (null in the other views), set whenever the lineup view opens or `nextLineup` / `prevLineup` moves. `reconcile` follows it: if an edit reorders the spot (a throw point added, a rename), `lineupIndex` moves to where that lineup now is, so the panel keeps showing it; if it was deleted, the index is wrapped as before (`lineupIndex % count`) and `lineupId` becomes the lineup now shown.
 - `openPin n` in the radar view: the spot's lineup count decides the view. 1 lineup: `view: 'lineup'`, `lineupIndex: 0`. 2 or more: `view: 'throws'`, `throwPage: 0`.
 - `openPin n` in the throw view: entry `throwPage * 9 + (n - 1)` in the spot's order, if it exists, opens with `view: 'lineup'` and that `lineupIndex`.
 - `nextPage` in the throw view pages the throw entries (9 per page, wrapping), like pins in the radar view.
@@ -82,7 +82,7 @@
 - The app looks for the built-in radars once at startup and passes what it found to the library (a `loadLibrary` parameter, not a global), so tests can use a temporary folder.
 - `MapData` gains `radarBuiltIn: boolean`. When `<map>/radar.png` exists it is used as today and `radarBuiltIn` is false. When it is missing and a built-in radar exists for the map, `radarVersion` is the built-in file's version (its mtime) and `radarBuiltIn` is true. A `radar.png` that exists but cannot be read stays a problem, with no fallback.
 - A known map with a built-in radar is in the snapshot even when the library has no folder for it, with no spots and no lineups.
-- Pinning: before an editor write that adds a landing spot (a lineup saved with a new spot, or a non-empty spot list), `pinBuiltinRadar` copies the built-in radar to `<map>/radar.png` when that file is missing, under the library lock with an atomic write. If the copy fails, the spot write does not run. If the spot write then fails, the pinned radar stays, which is harmless because it is the same image.
+- Pinning: `saveLineupWithSpot` (when it adds a new spot) and `saveSpots` (when the list is not empty) take the map's built-in radar file as an option. Inside their library lock, before writing spots, they copy it to `<map>/radar.png` with an atomic write when that file is missing. If the copy fails, nothing is written. If the write after it fails, the call removes the radar only if it pinned it itself, so a failed write still leaves the library as it was; an existing `radar.png` is never touched. The editor passes the built-in radar it found at startup.
 - `saveRadar` (Replace radar) is unchanged and always writes the library's own `radar.png`.
 
 ### URLs and protocol
@@ -98,7 +98,8 @@
 
 - A map using the built-in radar shows it on the Lineups page right away; the radar import prompt only appears for maps with no radar at all (custom or workshop maps).
 - **Replace radar** stays available for every map.
-- Setup page, radar step: "Radars for Ancient, Anubis, Cache, Dust II, Inferno, Mirage, Nuke, Overpass, Train and Vertigo are built in." The Source 2 Viewer steps move under "Use your own radar image", for replacing a radar or for other maps.
+- Setup page, radar step: it names the maps whose built-in radar the app found at startup (the app status carries that list), for example "Radars for Ancient, Anubis, Cache, Dust II, Inferno, Mirage, Nuke, Overpass, Train and Vertigo are built in, so you can add lineups right away." The Source 2 Viewer steps move under a collapsed "Use your own radar image", for replacing a radar or for other maps. If no built-in radar was found, the page says so and shows the Source 2 Viewer steps directly.
+- Setup's per-map status: "radar added" when the map has a `radar.png` in the library (its own, or a pinned copy of the built-in one), "built-in radar" when it uses the built-in one, "no radar" otherwise.
 
 ### Docs
 
@@ -117,7 +118,7 @@
   - reconcile when a spot drops to 1 or 0 lineups, and `throwPage` clamping;
   - cycleType and map/side changes reset to the radar; callouts still block navigation.
 - Model and text: throws body markers and unplaced split per page, header count, hints with and without paging, blank keys dropped.
-- Library: built-in radar used when `radar.png` is missing; own radar wins; a known map without a folder appears; pinning on addSpot, saveLineupWithSpot (new spot) and saveSpots; no pin when `radar.png` exists; a failed copy writes nothing; `radarBuiltIn` flags.
+- Library: built-in radar used when `radar.png` is missing; own radar wins; a known map without a folder appears; pinning in saveLineupWithSpot (new spot) and saveSpots (non-empty list), none for an existing spot or an empty list; no pin when `radar.png` exists, and an own radar is never touched; a failed copy writes nothing; a failed write takes back a radar it pinned; an unreadable `radar.png` is a problem with no fallback; `radarBuiltIn` flags.
 - Protocol path: `builtin` host resolves inside the built-in folder only; `..` and non-PNG rejected.
 - Resources: all 10 built-in radars exist and are square.
 - Visual check with the capture hook: a throw view with 3 placed points (two close together) and 1 unplaced entry, a spot with 1 lineup opening directly, and the editor's throw step. The sample-library script gains throw points for that.

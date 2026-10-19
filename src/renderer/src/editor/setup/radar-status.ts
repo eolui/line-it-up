@@ -1,12 +1,18 @@
-import { KNOWN_MAP_IDS, mapDisplayName } from '@shared/maps'
+import { mapDisplayName } from '@shared/maps'
 import type { MapData } from '@shared/types'
 
-export type RadarStatus = 'own' | 'builtin' | 'none'
+/** library: the map has a radar.png (its own, or a pinned copy of the built-in one). */
+export type RadarStatus = 'library' | 'builtin' | 'none'
 
-/** own: the library's radar.png; builtin: the app's radar; none: the map has no radar yet. */
+export const RADAR_STATUS_TEXT: Record<RadarStatus, string> = {
+  library: 'radar added',
+  builtin: 'built-in radar',
+  none: 'no radar'
+}
+
 export function radarStatus(map: MapData | undefined): RadarStatus {
   if (!map || map.radarVersion === null) return 'none'
-  return map.radarBuiltIn ? 'builtin' : 'own'
+  return map.radarBuiltIn ? 'builtin' : 'library'
 }
 
 /** "A, B and C". */
@@ -15,8 +21,12 @@ export function joinNames(names: readonly string[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }
 
-/** The Setup page's line naming the maps whose radars ship with the app. */
-export function builtInRadarsLine(): string {
-  const names = KNOWN_MAP_IDS.map(mapDisplayName).sort((a, b) => a.localeCompare(b))
+/**
+ * The Setup page's line naming the maps whose radar the app found at startup, or null when it
+ * found none (then the page explains how to export them instead).
+ */
+export function builtInRadarsLine(maps: readonly string[]): string | null {
+  if (maps.length === 0) return null
+  const names = maps.map(mapDisplayName).sort((a, b) => a.localeCompare(b))
   return `Radars for ${joinNames(names)} are built in, so you can add lineups right away.`
 }

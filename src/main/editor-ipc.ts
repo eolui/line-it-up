@@ -9,7 +9,6 @@ import { isValidMapId } from '@shared/maps'
 import { imagePng, radarPng, thumbnailDataUrl, toJpegBuffer } from './images'
 import {
   deleteLineup,
-  pinBuiltinRadar,
   removeCallouts,
   saveCallouts,
   saveLineupWithSpot,
@@ -51,16 +50,10 @@ export function registerEditorIpc(c: AppController): void {
 
   const root = (): string => c.currentSettings.libraryPath
 
-  /**
-   * Before a write adds a landing spot, copies the built-in radar into the library as the map's
-   * radar.png (if it has none), so the spots stay on the image they were placed on. A bad map id
-   * is left to the write, which rejects it.
-   */
-  const pinRadar = async (map: unknown): Promise<void> => {
-    if (typeof map !== 'string' || !isValidMapId(map)) return
-    const builtin = c.builtinRadar(map)
-    if (builtin) await pinBuiltinRadar(root(), map, builtin.file)
-  }
+  /** The map's built-in radar, which a write that adds a landing spot pins into the library. */
+  const pin = (map: unknown): { builtinRadar?: string } => ({
+    builtinRadar: typeof map === 'string' ? c.builtinRadar(map)?.file : undefined
+  })
 
   const showOpen = async (options: OpenDialogOptions): Promise<string | null> => {
     const owner = c.getEditorWindow()
@@ -86,8 +79,16 @@ export function registerEditorIpc(c: AppController): void {
       aim: req.aimPath ? toJpegBuffer(imagePath(req.aimPath)) : undefined
     }
     try {
-      if (req.spot?.kind === 'new') await pinRadar(req.map)
-      return await saveLineupWithSpot(root(), req.map, req.lineup, req.spot, images, req.id)
+      return await saveLineupWithSpot(
+        root(),
+        req.map,
+        req.lineup,
+        req.spot,
+        images,
+        req.id,
+        undefined,
+        pin(req.map)
+      )
     } finally {
       await c.reloadLibrary()
     }
@@ -103,8 +104,7 @@ export function registerEditorIpc(c: AppController): void {
 
   handle(IPC.spotsSave, async (_e, map: string, spots: Spot[]) => {
     try {
-      if (Array.isArray(spots) && spots.length > 0) await pinRadar(map)
-      await saveSpots(root(), map, spots)
+      await saveSpots(root(), map, spots, pin(map))
     } finally {
       await c.reloadLibrary()
     }

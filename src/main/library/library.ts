@@ -22,6 +22,15 @@ export interface LineupImages {
   aim?: Buffer
 }
 
+/** For writes that can add a landing spot to a map that uses its built-in radar. */
+export interface PinOptions {
+  /**
+   * The map's built-in radar image. When the write adds a spot and the map has no radar.png, it is
+   * copied there first, so the spots stay on the image they were placed on.
+   */
+  builtinRadar?: string
+}
+
 const LINEUP_FILE = 'lineup.json'
 const SPOTS_FILE = 'spots.json'
 const RADAR_FILE = 'radar.png'
@@ -515,8 +524,41 @@ export function deleteLineup(root: string, map: string, id: string): Promise<voi
   })
 }
 
-export function saveSpots(root: string, map: string, spots: Spot[]): Promise<void> {
-  return withLock(root, () => saveSpotsUnlocked(root, map, spots))
+/**
+ * Copies the built-in radar to <map>/radar.png when that is missing. Returns whether it did, so a
+ * failed write can take back only a radar it pinned itself. A failed copy writes nothing.
+ */
+async function pinUnlocked(root: string, map: string, source: string): Promise<boolean> {
+  const target = join(root, map, RADAR_FILE)
+  if ((await mtimeOrNull(target)) !== null) return false
+  const png = await readFile(source)
+  await mkdir(join(root, map), { recursive: true })
+  await writeFileAtomic(target, png)
+  return true
+}
+
+const unpin = (root: string, map: string): Promise<void> =>
+  rm(join(root, map, RADAR_FILE), { force: true }).catch(() => {})
+
+/** Replaces the map's spot list; a non-empty list pins the built-in radar first (see PinOptions). */
+export function saveSpots(
+  root: string,
+  map: string,
+  spots: Spot[],
+  options: PinOptions = {}
+): Promise<void> {
+  return withLock(root, async () => {
+    assertMap(map)
+    const adds = Array.isArray(spots) && spots.length > 0
+    const pinned =
+      adds && options.builtinRadar ? await pinUnlocked(root, map, options.builtinRadar) : false
+    try {
+      await saveSpotsUnlocked(root, map, spots)
+    } catch (err) {
+      if (pinned) await unpin(root, map)
+      throw err
+    }
+  })
 }
 
 export function addSpot(
@@ -548,22 +590,6 @@ export function saveRadar(root: string, map: string, png: Buffer): Promise<void>
   })
 }
 
-/**
- * Copies a built-in radar into the library as the map's radar.png, unless it has one. Returns
- * whether it copied. A failed copy writes nothing.
- */
-export function pinBuiltinRadar(root: string, map: string, source: string): Promise<boolean> {
-  return withLock(root, async () => {
-    assertMap(map)
-    const target = join(root, map, RADAR_FILE)
-    if ((await mtimeOrNull(target)) !== null) return false
-    const png = await readFile(source)
-    await mkdir(join(root, map), { recursive: true })
-    await writeFileAtomic(target, png)
-    return true
-  })
-}
-
 export function saveCallouts(root: string, map: string, png: Buffer): Promise<void> {
   return withLock(root, async () => {
     assertMap(map)
@@ -579,7 +605,10 @@ export function removeCallouts(root: string, map: string): Promise<void> {
   })
 }
 
-/** Adds a new spot (if asked) and saves the lineup as one step; a failed save undoes the spot. */
+/**
+ * Adds a new spot (if asked) and saves the lineup as one step. A new spot pins the built-in radar
+ * first (see PinOptions). A failed save undoes the spot and a radar this call pinned.
+ */
 export function saveLineupWithSpot(
   root: string,
   map: string,
@@ -587,7 +616,8 @@ export function saveLineupWithSpot(
   spot: SpotChoice,
   images: LineupImages,
   id?: string,
-  makeId: () => string = randomUUID
+  makeId: () => string = randomUUID,
+  options: PinOptions = {}
 ): Promise<LineupRecord> {
   return withLock(root, async () => {
     assertMap(map)
@@ -601,8 +631,10 @@ export function saveLineupWithSpot(
     } catch (err) {
       if (!isErrno(err, 'ENOENT')) throw err
     }
-    const created = await addSpotUnlocked(root, map, spot)
+    const pinned = options.builtinRadar ? await pinUnlocked(root, map, options.builtinRadar) : false
+    let created: Spot | null = null
     try {
+      created = await addSpotUnlocked(root, map, spot)
       return await saveLineupUnlocked(
         root,
         map,
@@ -612,8 +644,11 @@ export function saveLineupWithSpot(
         makeId
       )
     } catch (err) {
-      if (before === null) await rm(spotsFile, { force: true }).catch(() => {})
-      else await writeFileAtomic(spotsFile, before).catch(() => {})
+      if (created) {
+        if (before === null) await rm(spotsFile, { force: true }).catch(() => {})
+        else await writeFileAtomic(spotsFile, before).catch(() => {})
+      }
+      if (pinned) await unpin(root, map)
       throw err
     }
   })
