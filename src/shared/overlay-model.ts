@@ -55,6 +55,7 @@ export interface OverlayModel {
   badge: 'none' | 'no-game-data' | 'stale'
   opacity: number
   aimZoom: AimZoom
+  aimMarker: boolean
   hints: KeyHints
   body: OverlayBody
 }
@@ -62,6 +63,7 @@ export interface OverlayModel {
 export interface OverlayDisplayPrefs {
   opacity: number
   aimZoom: AimZoom
+  aimMarker: boolean
   hotkeys: HotkeyBindings
 }
 
@@ -159,6 +161,7 @@ export function buildOverlayModel(
     badge: status === 'never' ? 'no-game-data' : status === 'stale' ? 'stale' : 'none',
     opacity: prefs.opacity,
     aimZoom: prefs.aimZoom,
+    aimMarker: prefs.aimMarker,
     hints: keyHints(prefs.hotkeys),
     body: buildBody(s, snapshot)
   }

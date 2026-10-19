@@ -2,7 +2,7 @@ import type { HotkeyBindings } from './hotkeys'
 import type { Corner } from './panel-bounds'
 import type { Side } from './types'
 
-export const AIM_ZOOMS = [2, 3, 4] as const
+export const AIM_ZOOMS = [2, 3, 4, 5] as const
 export type AimZoom = (typeof AIM_ZOOMS)[number]
 
 export type PanelMode = 'overlay' | 'second-monitor'
@@ -18,6 +18,8 @@ export interface PanelSettings {
   opacity: number
   /** Magnification of the aim screenshot in the overlay and editor preview. */
   aimZoom: AimZoom
+  /** Draw a marker on the aim point; off shows only the crosshair in the screenshot. */
+  aimMarker: boolean
 }
 
 export interface Settings {

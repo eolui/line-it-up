@@ -5,7 +5,12 @@ import type { Spot } from './types'
 import { initialOverlayState, type OverlayState } from './overlay-state'
 import { makeLineup, mirage, snapshotOf } from './test-fixtures'
 
-const prefs: OverlayDisplayPrefs = { opacity: 0.9, aimZoom: 3, hotkeys: DEFAULT_HOTKEYS }
+const prefs: OverlayDisplayPrefs = {
+  opacity: 0.9,
+  aimZoom: 3,
+  aimMarker: true,
+  hotkeys: DEFAULT_HOTKEYS
+}
 const snap = snapshotOf(mirage())
 
 function onMirage(overrides: Partial<OverlayState> = {}): OverlayState {
@@ -106,18 +111,23 @@ describe('buildOverlayModel', () => {
   })
 
   it('shows numpad hints for the numpad preset', () => {
-    const numpad = { opacity: 0.9, aimZoom: 3 as const, hotkeys: NUMPAD_HOTKEYS }
+    const numpad = { opacity: 0.9, aimZoom: 3 as const, aimMarker: true, hotkeys: NUMPAD_HOTKEYS }
     expect(buildOverlayModel(onMirage(), snap, 'live', numpad).hints.pins).toBe('Num 1-9')
   })
 
   it('passes the aim zoom through', () => {
     expect(buildOverlayModel(onMirage(), snap, 'live', { ...prefs, aimZoom: 4 }).aimZoom).toBe(4)
+    expect(buildOverlayModel(onMirage(), snap, 'live', { ...prefs, aimZoom: 5 }).aimZoom).toBe(5)
+    expect(
+      buildOverlayModel(onMirage(), snap, 'live', { ...prefs, aimMarker: false }).aimMarker
+    ).toBe(false)
   })
 
   it('uses the rebound keys in the pins hint', () => {
     const rebound = {
       opacity: 0.9,
       aimZoom: 3 as const,
+      aimMarker: true,
       hotkeys: { ...DEFAULT_HOTKEYS, pin1: 'F1', pin9: 'F9' }
     }
     expect(buildOverlayModel(onMirage(), snap, 'live', rebound).hints.pins).toBe('F1-F9')
@@ -127,6 +137,7 @@ describe('buildOverlayModel', () => {
     const odd = {
       opacity: 0.9,
       aimZoom: 3 as const,
+      aimMarker: true,
       hotkeys: { ...DEFAULT_HOTKEYS, pin9: 'numadd' }
     }
     expect(buildOverlayModel(onMirage(), snap, 'live', odd).hints.pins).toBe('Alt+1-Num +')

@@ -33,7 +33,8 @@ export function defaultSettings(env: { documentsDir: string; token: string }): S
       corner: 'top-right',
       width: 520,
       opacity: 0.9,
-      aimZoom: 3
+      aimZoom: 3,
+      aimMarker: true
     },
     extraScreenshotDirs: [],
     gsi: { port: DEFAULT_GSI_PORT, token: env.token },
@@ -73,7 +74,8 @@ function normalizePanel(raw: unknown, d: PanelSettings): PanelSettings {
     corner: CORNERS.includes(src.corner as Corner) ? (src.corner as Corner) : d.corner,
     width: Math.round(clamp(src.width, PANEL_WIDTH_RANGE.min, PANEL_WIDTH_RANGE.max, d.width)),
     opacity: clamp(src.opacity, PANEL_OPACITY_RANGE.min, PANEL_OPACITY_RANGE.max, d.opacity),
-    aimZoom: AIM_ZOOMS.includes(src.aimZoom as AimZoom) ? (src.aimZoom as AimZoom) : d.aimZoom
+    aimZoom: AIM_ZOOMS.includes(src.aimZoom as AimZoom) ? (src.aimZoom as AimZoom) : d.aimZoom,
+    aimMarker: typeof src.aimMarker === 'boolean' ? src.aimMarker : d.aimMarker
   }
 }
 

@@ -382,6 +382,14 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
             ))}
           </select>
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={settings.panel.aimMarker}
+            onChange={(e) => void panel({ aimMarker: e.target.checked })}
+          />
+          Show a marker on the aim point (turn off to see only your crosshair)
+        </label>
         <CardError message={errors.panel} />
         {settings.panel.mode === 'overlay' ? (
           <button

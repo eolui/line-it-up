@@ -4,10 +4,12 @@ import { CLICK_LABELS, MOVEMENT_LABELS } from '@shared/types'
 
 export function LineupView({
   lineup,
-  aimZoom
+  aimZoom,
+  aimMarker
 }: {
   lineup: LineupModel
   aimZoom: number
+  aimMarker: boolean
 }): React.JSX.Element {
   return (
     <div className="lineup">
@@ -18,7 +20,7 @@ export function LineupView({
           <figcaption>Stand here</figcaption>
         </figure>
         <figure>
-          <AimView src={lineup.aimUrl} zoom={aimZoom} />
+          <AimView src={lineup.aimUrl} zoom={aimZoom} marker={aimMarker} />
           <figcaption>Aim here (zoomed {aimZoom}x)</figcaption>
         </figure>
       </div>

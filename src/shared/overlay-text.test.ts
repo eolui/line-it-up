@@ -21,6 +21,7 @@ function model(body: OverlayBody): OverlayModel {
     badge: 'none',
     opacity: 0.9,
     aimZoom: 3,
+    aimMarker: true,
     hints,
     body
   }

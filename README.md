@@ -34,7 +34,7 @@ radar images must be PNG or JPEG.
 
 The aim screenshot is shown zoomed in on your crosshair (always the center of a CS2 screenshot),
 with a marker on the exact aim point and the full screenshot as a small inset. Change the zoom
-(2x, 3x or 4x) in **Settings > Panel > Aim zoom**.
+(2x to 5x) or turn the marker off (to see only your own crosshair) in **Settings > Panel**.
 
 ## In-game hotkeys (defaults)
 

@@ -102,6 +102,7 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
         }}
         screenshotDirs={status.screenshotDirs}
         aimZoom={settings.panel.aimZoom}
+        aimMarker={settings.panel.aimMarker}
         onDone={() => setMode({ kind: 'list' })}
       />
     )

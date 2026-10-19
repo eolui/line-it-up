@@ -22,6 +22,8 @@ interface Props {
   screenshotDirs: string[]
   /** Magnification of the aim preview, as in the overlay. */
   aimZoom: number
+  /** Whether the aim preview draws the aim-point marker, as in the overlay. */
+  aimMarker: boolean
 }
 
 const SLOT_TITLES: Record<ShotSlot, string> = {
@@ -35,7 +37,8 @@ export function ScreenshotPicker({
   existing,
   autoAssign,
   screenshotDirs,
-  aimZoom
+  aimZoom,
+  aimMarker
 }: Props): React.JSX.Element {
   const [recent, setRecent] = useState<ScreenshotInfo[]>([])
   /** Thumbnails of every path ever assigned, so a slot never loses its preview. */
@@ -178,7 +181,7 @@ export function ScreenshotPicker({
             >
               <span className="slot-title">{SLOT_TITLES[slot]}</span>
               {src && slot === 'aim' ? (
-                <AimView src={src} zoom={aimZoom} />
+                <AimView src={src} zoom={aimZoom} marker={aimMarker} />
               ) : src ? (
                 <img src={src} alt="" />
               ) : (
