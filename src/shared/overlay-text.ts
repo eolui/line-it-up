@@ -16,12 +16,24 @@ export function overlayText(model: OverlayModel): OverlayText {
   let context: OverlayText['context'] = null
   const list: HintView[] = [{ key: hints.cycleType, label: 'type' }]
 
+  if (model.callouts) {
+    if (body.kind === 'callouts') context = { label: 'callouts', count: '' }
+    return {
+      context,
+      hints: [
+        { key: hints.callouts, label: 'lineups' },
+        { key: hints.toggle, label: 'hide' }
+      ]
+    }
+  }
+
   if (body.kind === 'radar') {
     if (body.pageCount > 1) {
       context = { label: '', count: `page ${body.page + 1} of ${body.pageCount}` }
     }
     list.push({ key: hints.pins, label: 'open' })
     if (body.pageCount > 1) list.push({ key: hints.nextPage, label: 'more pins' })
+    list.push({ key: hints.callouts, label: 'callouts' })
   } else if (body.kind === 'lineup') {
     context = { label: body.lineup.spotName, count: `${body.index + 1} of ${body.total}` }
     list.length = 0

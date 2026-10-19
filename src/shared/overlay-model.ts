@@ -12,7 +12,7 @@ import {
   type Side,
   type UtilityType
 } from './types'
-import { lineupImageUrl, radarUrl } from './urls'
+import { calloutsUrl, lineupImageUrl, radarUrl } from './urls'
 
 export interface PinView {
   n: number
@@ -35,6 +35,7 @@ export interface LineupView {
 export type OverlayBody =
   | { kind: 'message'; text: string }
   | { kind: 'radar'; radarUrl: string; pins: PinView[]; page: number; pageCount: number }
+  | { kind: 'callouts'; imageUrl: string }
   | { kind: 'lineup'; lineup: LineupView; index: number; total: number }
 
 export interface KeyHints {
@@ -49,6 +50,8 @@ export interface KeyHints {
 }
 
 export interface OverlayModel {
+  /** The callout map is on (even when the body is a message). */
+  callouts: boolean
   visible: boolean
   mapName: string | null
   side: Side
@@ -103,6 +106,12 @@ function buildBody(state: OverlayState, snapshot: LibrarySnapshot): OverlayBody 
   }
   const name = mapDisplayName(state.map)
   const map = snapshot.maps[state.map]
+  if (state.callouts) {
+    if (!map || map.calloutsVersion === null) {
+      return { kind: 'message', text: `No callout map for ${name}. Add one in the editor.` }
+    }
+    return { kind: 'callouts', imageUrl: calloutsUrl(state.map, map.calloutsVersion) }
+  }
   if (!map || map.radarVersion === null) {
     return { kind: 'message', text: `No radar for ${name}. Add one in the editor.` }
   }
@@ -156,6 +165,7 @@ export function buildOverlayModel(
 ): OverlayModel {
   const s = reconcileOverlay(state, snapshot)
   return {
+    callouts: s.callouts,
     visible: s.visible,
     mapName: s.map ? mapDisplayName(s.map) : null,
     side: s.side,

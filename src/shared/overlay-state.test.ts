@@ -39,7 +39,8 @@ describe('reduceOverlay', () => {
       view: 'radar',
       page: 0,
       spotId: null,
-      lineupIndex: 0
+      lineupIndex: 0,
+      callouts: false
     })
   })
 
@@ -241,5 +242,41 @@ describe('reduceOverlay', () => {
         expect(reduceOverlay(s, event, elevenPins)).toBe(s)
       }
     }
+  })
+
+  it('toggles the callout map and keeps the lineup view underneath', () => {
+    let s = reduceOverlay(visibleOnMirage(), { kind: 'openPin', n: 2 }, snap)
+    s = reduceOverlay(s, { kind: 'toggleCallouts' }, snap)
+    expect(s.callouts).toBe(true)
+    expect(s.view).toBe('lineup')
+    s = reduceOverlay(s, { kind: 'toggleCallouts' }, snap)
+    expect(s).toMatchObject({ callouts: false, view: 'lineup', spotId: 'window' })
+  })
+
+  it('ignores the callout toggle while hidden', () => {
+    const s = visibleOnMirage({ visible: false })
+    expect(reduceOverlay(s, { kind: 'toggleCallouts' }, snap)).toBe(s)
+  })
+
+  it('ignores navigation while the callout map shows', () => {
+    const s = visibleOnMirage({ callouts: true })
+    for (const event of [
+      { kind: 'openPin', n: 1 },
+      { kind: 'cycleType' },
+      { kind: 'nextPage' },
+      { kind: 'nextLineup' },
+      { kind: 'prevLineup' },
+      { kind: 'back' }
+    ] as const)
+      expect(reduceOverlay(s, event, snap)).toBe(s)
+  })
+
+  it('keeps the callout map across hide/show and map changes', () => {
+    let s = visibleOnMirage({ callouts: true, view: 'lineup', spotId: 'window' })
+    s = reduceOverlay(s, { kind: 'toggle' }, snap)
+    s = reduceOverlay(s, { kind: 'toggle' }, snap)
+    expect(s.callouts).toBe(true)
+    s = reduceOverlay(s, { kind: 'game', map: 'de_nuke', side: null }, snap)
+    expect(s).toMatchObject({ callouts: true, map: 'de_nuke', view: 'radar', spotId: null })
   })
 })

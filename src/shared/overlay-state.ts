@@ -12,6 +12,8 @@ export interface OverlayState {
   page: number
   spotId: string | null
   lineupIndex: number
+  /** The callout-map image is showing instead of the radar or a lineup. */
+  callouts: boolean
 }
 
 export type OverlayEvent =
@@ -40,7 +42,8 @@ export function initialOverlayState(opts: {
     view: 'radar',
     page: 0,
     spotId: null,
-    lineupIndex: 0
+    lineupIndex: 0,
+    callouts: false
   }
 }
 
@@ -104,6 +107,9 @@ export function reduceOverlay(
   }
 
   if (!state.visible) return state
+  if (event.kind === 'toggleCallouts') return { ...state, callouts: !state.callouts }
+  // The callout map covers the panel, so navigation keys do nothing until it is hidden again.
+  if (state.callouts) return state
   const s = reconcileOverlay(state, snapshot)
   const found = s.map ? snapshot.maps[s.map] : undefined
   const mapData = found && found.radarVersion !== null ? found : undefined
@@ -133,8 +139,6 @@ export function reduceOverlay(
       const step = event.kind === 'nextLineup' ? 1 : -1
       return { ...s, lineupIndex: (((s.lineupIndex + step) % total) + total) % total }
     }
-    case 'toggleCallouts':
-      return s
     case 'back':
       return s.view === 'lineup' ? { ...s, view: 'radar', spotId: null, lineupIndex: 0 } : s
     default: {

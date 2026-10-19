@@ -13,8 +13,9 @@ const hints: KeyHints = {
   back: 'Num .'
 }
 
-function model(body: OverlayBody): OverlayModel {
+function model(body: OverlayBody, callouts = false): OverlayModel {
   return {
+    callouts,
     visible: true,
     mapName: 'Mirage',
     side: 'T',
@@ -53,10 +54,10 @@ describe('overlayText', () => {
   it('shows the page and the more-pins hint only with several pages', () => {
     const one = overlayText(model({ kind: 'radar', radarUrl: '', pins: [], page: 0, pageCount: 1 }))
     expect(one.context).toBeNull()
-    expect(one.hints.map((h) => h.label)).toEqual(['type', 'open', 'hide'])
+    expect(one.hints.map((h) => h.label)).toEqual(['type', 'open', 'callouts', 'hide'])
     const two = overlayText(model({ kind: 'radar', radarUrl: '', pins: [], page: 1, pageCount: 2 }))
     expect(two.context).toEqual({ label: '', count: 'page 2 of 2' })
-    expect(two.hints.map((h) => h.label)).toEqual(['type', 'open', 'more pins', 'hide'])
+    expect(two.hints.map((h) => h.label)).toEqual(['type', 'open', 'more pins', 'callouts', 'hide'])
   })
 
   it('shows spot and position for a lineup, with other-lineups hint only for several', () => {
@@ -68,5 +69,25 @@ describe('overlayText', () => {
     ])
     const many = overlayText(model({ kind: 'lineup', lineup, index: 1, total: 2 }))
     expect(many.hints[0]).toEqual({ key: 'Num +/Num -', label: 'other lineups' })
+  })
+
+  it('shows the callout view with lineups and hide hints', () => {
+    expect(overlayText(model({ kind: 'callouts', imageUrl: 'x' }, true))).toEqual({
+      context: { label: 'callouts', count: '' },
+      hints: [
+        { key: 'F8', label: 'lineups' },
+        { key: 'F6', label: 'hide' }
+      ]
+    })
+  })
+
+  it('keeps the callout hints, without context, when a message replaces the image', () => {
+    expect(overlayText(model({ kind: 'message', text: 'x' }, true))).toEqual({
+      context: null,
+      hints: [
+        { key: 'F8', label: 'lineups' },
+        { key: 'F6', label: 'hide' }
+      ]
+    })
   })
 })

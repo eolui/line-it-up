@@ -172,4 +172,35 @@ describe('buildOverlayModel', () => {
     )
     expect(m.body).toMatchObject({ kind: 'lineup', index: 1, total: 2 })
   })
+
+  it('shows the callout image', () => {
+    const withCallouts = snapshotOf(mirage({ calloutsVersion: 7 }))
+    const m = buildOverlayModel(onMirage({ callouts: true }), withCallouts, 'live', prefs)
+    expect(m.callouts).toBe(true)
+    expect(m.body).toEqual({
+      kind: 'callouts',
+      imageUrl: 'lineup://library/de_mirage/callouts.png?v=7'
+    })
+  })
+
+  it('asks for a callout image when the map has none', () => {
+    const m = buildOverlayModel(onMirage({ callouts: true }), snap, 'live', prefs)
+    expect(m.body).toEqual({
+      kind: 'message',
+      text: 'No callout map for Mirage. Add one in the editor.'
+    })
+  })
+
+  it('shows callouts even without a radar', () => {
+    const s2 = snapshotOf(mirage({ radarVersion: null, calloutsVersion: 3 }))
+    expect(buildOverlayModel(onMirage({ callouts: true }), s2, 'live', prefs).body.kind).toBe(
+      'callouts'
+    )
+  })
+
+  it('waits for CS2 with the callout map on and no map known', () => {
+    const state = initialOverlayState({ visible: true, map: null, side: 'T' })
+    const m = buildOverlayModel({ ...state, callouts: true }, snap, 'never', prefs)
+    expect(m.body.kind).toBe('message')
+  })
 })
