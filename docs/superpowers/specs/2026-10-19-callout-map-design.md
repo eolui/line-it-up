@@ -30,7 +30,7 @@ Let the player flip the panel to a callout map of the current map, using an imag
 - While `callouts` is true, the navigation events (`cycleType`, `openPin`, `nextPage`, `nextLineup`, `prevLineup`, `back`) are ignored. `toggle` (F6) still hides and shows the panel and keeps `callouts` as it was.
 - A map or side change keeps `callouts` as it is (the panel shows the new map's callout map), and resets the lineups view to the radar as before.
 - New model body `{ kind: 'callouts', imageUrl }`. When the map has no callout image the body is the message "No callout map for <Map>. Add one in the editor." When no map is known, the existing "Waiting for CS2" message is shown.
-- Header context while showing callouts: label `callouts` (no count). Footer hints in the callout view: `<toggleCallouts key> lineups`, `<toggle key> hide`. The radar view's hints add `<toggleCallouts key> callouts`.
+- Header context while showing callouts: label `callouts` (no count). Footer hints in the callout view: `<toggleCallouts key> lineups`, `<toggle key> hide`. The radar view's hints add `<toggleCallouts key> callouts`, and so do message bodies while a map is known (no radar, no lineups), so the callout map stays discoverable.
 
 ## Hotkeys
 
@@ -38,6 +38,7 @@ Let the player flip the panel to a callout map of the current map, using an imag
 - Default `F8` in both `DEFAULT_HOTKEYS` and `NUMPAD_HOTKEYS`.
 - It is registered only while the panel is visible, like the other navigation keys.
 - Existing settings without the action get `F8` from the defaults during normalization. The numpad-to-number-row migration still applies, because both preset sets include `F8`.
+- If a saved setting already binds `F8` to another action, that binding is kept and the new action takes the first free key of `F9`, `F11`, `F12` (F10 is skipped). If none is free it stays unbound (blank, shown as "Not set"). Blank bindings count as unbound everywhere: no duplicate warning, nothing registered.
 
 ## Editor
 

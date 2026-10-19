@@ -5,7 +5,13 @@ import type { SpotChoice } from '@shared/ipc'
 import { isValidMapId, KNOWN_MAP_IDS } from '@shared/maps'
 import { slugify, uniqueSlug } from '@shared/slug'
 import type { Lineup, LibrarySnapshot, LineupRecord, MapData, Problem, Spot } from '@shared/types'
-import { isErrno, mtimeOrNull, renameWithRetry, writeFileAtomic } from '../fs-utils'
+import {
+  fileMtimeOrNull,
+  isErrno,
+  mtimeOrNull,
+  renameWithRetry,
+  writeFileAtomic
+} from '../fs-utils'
 import { parseLineup, parseSpotList, parseSpots } from './validate'
 
 export type LineupInput = Omit<Lineup, 'schemaVersion' | 'id'>
@@ -251,12 +257,7 @@ export async function loadLibrary(root: string): Promise<LibrarySnapshot> {
     }
     let calloutsVersion: number | null = null
     try {
-      const file = join(root, map, CALLOUTS_FILE)
-      calloutsVersion = await mtimeOrNull(file)
-      if (calloutsVersion !== null && !(await stat(file)).isFile()) {
-        calloutsVersion = null
-        problems.push({ path: `${map}/${CALLOUTS_FILE}`, message: 'cannot read (not a file)' })
-      }
+      calloutsVersion = await fileMtimeOrNull(join(root, map, CALLOUTS_FILE))
     } catch (err) {
       problems.push({ path: `${map}/${CALLOUTS_FILE}`, message: `cannot read (${errCode(err)})` })
     }

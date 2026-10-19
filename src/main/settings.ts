@@ -45,19 +45,32 @@ export function defaultSettings(env: { documentsDir: string; token: string }): S
 
 const absPath = (v: unknown, d: string | null): string | null =>
   typeof v === 'string' && (path.win32.isAbsolute(v) || path.posix.isAbsolute(v)) ? v : d
-const str = (v: unknown, d: string): string => (typeof v === 'string' && v.trim() !== '' ? v : d)
 const clamp = (v: unknown, min: number, max: number, d: number): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d
+
+/** Function keys offered to a new action whose default is taken (F10 is reserved by Windows). */
+const FALLBACK_HOTKEYS = ['F9', 'F11', 'F12']
 
 function normalizeHotkeys(raw: unknown, d: HotkeyBindings): HotkeyBindings {
   const src = isObject(raw) ? raw : {}
   const out = { ...d }
   for (const action of HOTKEY_ACTIONS)
-    out[action] = canonicalAccelerator(str(src[action], d[action]))
+    out[action] = canonicalAccelerator(
+      typeof src[action] === 'string' ? (src[action] as string) : d[action]
+    )
   // Settings saved before the number-row defaults still hold the untouched numpad set: move
   // them to the new defaults. Any customized set stays as it is.
   if (HOTKEY_ACTIONS.every((a) => acceleratorId(out[a]) === acceleratorId(NUMPAD_HOTKEYS[a])))
     return { ...DEFAULT_HOTKEYS }
+  // An action added after the settings were saved gets its default key, unless another action
+  // already uses it: then take the first free fallback, or stay unbound ('').
+  for (const action of HOTKEY_ACTIONS) {
+    if (typeof src[action] === 'string') continue
+    const taken = (key: string): boolean =>
+      HOTKEY_ACTIONS.some((a) => a !== action && acceleratorId(out[a]) === acceleratorId(key))
+    if (out[action] === '' || !taken(out[action])) continue
+    out[action] = FALLBACK_HOTKEYS.find((k) => !taken(k)) ?? ''
+  }
   return out
 }
 

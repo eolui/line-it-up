@@ -201,6 +201,9 @@ describe('buildOverlayModel', () => {
   it('waits for CS2 with the callout map on and no map known', () => {
     const state = initialOverlayState({ visible: true, map: null, side: 'T' })
     const m = buildOverlayModel({ ...state, callouts: true }, snap, 'never', prefs)
-    expect(m.body.kind).toBe('message')
+    expect(m.body).toEqual({
+      kind: 'message',
+      text: 'Waiting for CS2. You can also pick a map in the editor.'
+    })
   })
 })

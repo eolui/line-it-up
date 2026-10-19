@@ -41,8 +41,19 @@ const lineup = {
 }
 
 describe('overlayText', () => {
-  it('has no context for a message and only type/hide hints', () => {
+  it('has no context for a message; with a map known it also offers the callout map', () => {
     expect(overlayText(model({ kind: 'message', text: 'x' }))).toEqual({
+      context: null,
+      hints: [
+        { key: 'F7', label: 'type' },
+        { key: 'F8', label: 'callouts' },
+        { key: 'F6', label: 'hide' }
+      ]
+    })
+  })
+
+  it('offers no callout hint on a message while no map is known', () => {
+    expect(overlayText({ ...model({ kind: 'message', text: 'x' }), mapName: null })).toEqual({
       context: null,
       hints: [
         { key: 'F7', label: 'type' },

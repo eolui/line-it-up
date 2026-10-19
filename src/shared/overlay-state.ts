@@ -108,7 +108,7 @@ export function reduceOverlay(
 
   if (!state.visible) return state
   if (event.kind === 'toggleCallouts') return { ...state, callouts: !state.callouts }
-  // The callout map covers the panel, so navigation keys do nothing until it is hidden again.
+  // The callout map covers the panel, so navigation keys do nothing until F8 turns it off.
   if (state.callouts) return state
   const s = reconcileOverlay(state, snapshot)
   const found = s.map ? snapshot.maps[s.map] : undefined

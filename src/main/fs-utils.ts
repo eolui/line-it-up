@@ -45,6 +45,19 @@ export async function mtimeOrNull(file: string): Promise<number | null> {
   }
 }
 
+/** mtimeMs of a regular file; null when missing; throws a "not a file" error otherwise. */
+export async function fileMtimeOrNull(file: string): Promise<number | null> {
+  let info
+  try {
+    info = await stat(file)
+  } catch (err) {
+    if (isErrno(err, 'ENOENT')) return null
+    throw err
+  }
+  if (!info.isFile()) throw Object.assign(new Error('not a file'), { code: 'not a file' })
+  return info.mtimeMs
+}
+
 export function isErrno(err: unknown, code: string): boolean {
   return (err as NodeJS.ErrnoException | undefined)?.code === code
 }

@@ -42,6 +42,9 @@ export function overlayText(model: OverlayModel): OverlayText {
     }
     list.push({ key: hints.back, label: 'back' })
   }
+  // With a map known, a message body (no radar, no lineups) still offers the callout map.
+  if (body.kind === 'message' && model.mapName)
+    list.push({ key: hints.callouts, label: 'callouts' })
   list.push({ key: hints.toggle, label: 'hide' })
   return { context, hints: list }
 }

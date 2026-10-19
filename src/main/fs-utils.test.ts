@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { describe, expect, it, vi } from 'vitest'
-import { mtimeOrNull, renameWithRetry, writeFileAtomic } from './fs-utils'
+import { fileMtimeOrNull, mtimeOrNull, renameWithRetry, writeFileAtomic } from './fs-utils'
 
 describe('writeFileAtomic', () => {
   it('writes new files and replaces existing ones without leaving temp files', async () => {
@@ -55,5 +55,15 @@ describe('mtimeOrNull', () => {
     expect(await mtimeOrNull(join(dir, 'nope'))).toBeNull()
     await writeFile(join(dir, 'x'), 'x')
     expect(typeof (await mtimeOrNull(join(dir, 'x')))).toBe('number')
+  })
+})
+
+describe('fileMtimeOrNull', () => {
+  it('returns null when missing, a number for a file, and throws for a directory', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'cs2l-'))
+    expect(await fileMtimeOrNull(join(dir, 'nope'))).toBeNull()
+    await writeFile(join(dir, 'x'), 'x')
+    expect(typeof (await fileMtimeOrNull(join(dir, 'x')))).toBe('number')
+    await expect(fileMtimeOrNull(dir)).rejects.toThrow('not a file')
   })
 })

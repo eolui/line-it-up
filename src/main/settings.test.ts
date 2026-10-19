@@ -2,7 +2,7 @@ import { mkdtemp, readFile, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_HOTKEYS, NUMPAD_HOTKEYS } from '@shared/hotkeys'
+import { DEFAULT_HOTKEYS, duplicateBindings, NUMPAD_HOTKEYS } from '@shared/hotkeys'
 import { defaultSettings, loadSettings, normalizeSettings, saveSettings } from './settings'
 
 const defaults = defaultSettings({ documentsDir: '/docs', token: 'a'.repeat(32) })
@@ -129,6 +129,29 @@ describe('load and save', () => {
   it('still migrates an untouched numpad set that predates the callout map', () => {
     const { toggleCallouts: _omit, ...olderNumpad } = NUMPAD_HOTKEYS
     expect(normalizeSettings({ hotkeys: olderNumpad }, defaults).hotkeys).toEqual(DEFAULT_HOTKEYS)
+  })
+
+  it('does not steal a key an existing binding already uses for the new action', () => {
+    const { toggleCallouts: _omit, ...older } = DEFAULT_HOTKEYS
+    const out = normalizeSettings({ hotkeys: { ...older, back: 'F8' } }, defaults).hotkeys
+    expect(out.back).toBe('F8')
+    expect(out.toggleCallouts).toBe('F9')
+    expect(duplicateBindings(out)).toEqual([])
+  })
+
+  it('skips taken fallback keys, and leaves the action unbound when none is free', () => {
+    const { toggleCallouts: _omit, ...older } = DEFAULT_HOTKEYS
+    const some = normalizeSettings(
+      { hotkeys: { ...older, back: 'F8', nextPage: 'f9' } },
+      defaults
+    ).hotkeys
+    expect(some.toggleCallouts).toBe('F11')
+    const all = normalizeSettings(
+      { hotkeys: { ...older, back: 'F8', nextPage: 'F9', nextLineup: 'F11', prevLineup: 'F12' } },
+      defaults
+    ).hotkeys
+    expect(all.toggleCallouts).toBe('')
+    expect(duplicateBindings(all)).toEqual([])
   })
 
   it('keeps a customized hotkey set, even a mostly-numpad one', () => {

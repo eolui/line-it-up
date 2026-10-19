@@ -62,7 +62,8 @@ export class HotkeyManager {
       if (action !== 'toggle' && !panelVisible) continue
       const accelerator = bindings[action]
       const key = accelerator ? norm(accelerator) : ''
-      if (!key || wanted.has(key)) {
+      if (!key) continue
+      if (wanted.has(key)) {
         this.failed.add(action)
         continue
       }
@@ -131,7 +132,8 @@ export class HotkeyManager {
     for (const action of HOTKEY_ACTIONS) {
       const accelerator = bindings[action]
       const key = accelerator ? norm(accelerator) : ''
-      if (!key || seen.has(key)) {
+      if (!key) continue
+      if (seen.has(key)) {
         this.failed.add(action)
         continue
       }
