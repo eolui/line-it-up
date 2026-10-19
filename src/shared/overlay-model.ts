@@ -1,9 +1,10 @@
 import { acceleratorLabel, type HotkeyBindings } from './hotkeys'
 import { mapDisplayName } from './maps'
 import { reconcileOverlay, type OverlayState } from './overlay-state'
-import { lineupsFor, pageCount, pinSpots, pinsOnPage } from './pins'
+import { pageCount, pinSpots, pinsOnPage } from './pins'
 import type { AimZoom } from './settings'
 import type { GameStatus } from './status'
+import { spotLineups, type ThrowMarker } from './throws'
 import {
   UTILITY_LABELS,
   type Click,
@@ -32,10 +33,27 @@ export interface LineupView {
   aimUrl: string
 }
 
+/** The throw positions of one landing spot with 2 or more lineups, one page at a time. */
+export interface ThrowsBody {
+  kind: 'throws'
+  radarUrl: string
+  /** The landing spot the lines lead to. */
+  spot: { name: string; x: number; y: number }
+  /** Entries on this page that have a throw point; n is 1-9 within the page. */
+  markers: ThrowMarker[]
+  /** Entries on this page without a throw point, listed under the radar. */
+  unplaced: { n: number; label: string }[]
+  page: number
+  pageCount: number
+  /** Lineups at the spot across all pages. */
+  total: number
+}
+
 export type OverlayBody =
   | { kind: 'message'; text: string }
   | { kind: 'radar'; radarUrl: string; pins: PinView[]; page: number; pageCount: number }
   | { kind: 'callouts'; imageUrl: string }
+  | ThrowsBody
   | { kind: 'lineup'; lineup: LineupView; index: number; total: number }
 
 export interface KeyHints {
@@ -117,8 +135,31 @@ function buildBody(state: OverlayState, snapshot: LibrarySnapshot): OverlayBody 
     return { kind: 'message', text: `No radar for ${name}. Add one in the editor.` }
   }
 
+  if (state.view === 'throws' && state.spotId) {
+    const list = spotLineups(map, state.side, state.type, state.spotId)
+    const spot = map.spots.find((s) => s.id === state.spotId)
+    if (list.length >= 2 && spot) {
+      const markers: ThrowMarker[] = []
+      const unplaced: { n: number; label: string }[] = []
+      pinsOnPage(list, state.throwPage).forEach((l, i) => {
+        if (l.from) markers.push({ n: i + 1, label: l.title, x: l.from.x, y: l.from.y })
+        else unplaced.push({ n: i + 1, label: l.title })
+      })
+      return {
+        kind: 'throws',
+        radarUrl: radarUrl(state.map, map.radarVersion),
+        spot: { name: spot.name, x: spot.x, y: spot.y },
+        markers,
+        unplaced,
+        page: state.throwPage,
+        pageCount: pageCount(list.length),
+        total: list.length
+      }
+    }
+  }
+
   if (state.view === 'lineup' && state.spotId) {
-    const list = lineupsFor(map, state.side, state.type, state.spotId)
+    const list = spotLineups(map, state.side, state.type, state.spotId)
     if (list.length > 0) {
       const index = state.lineupIndex
       const l = list[index]

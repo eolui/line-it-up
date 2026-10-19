@@ -13,6 +13,18 @@ const prefs: OverlayDisplayPrefs = {
 }
 const snap = snapshotOf(mirage())
 
+// Window order: w2 (point in band 1), w1 (point in band 5), w3 (no point).
+const threeAtWindow = snapshotOf(
+  mirage({
+    lineups: [
+      makeLineup({ id: 'w1', spotId: 'window', title: 'From spawn', from: { x: 0.5, y: 0.9 } }),
+      makeLineup({ id: 'w2', spotId: 'window', title: 'From top mid', from: { x: 0.6, y: 0.3 } }),
+      makeLineup({ id: 'w3', spotId: 'window', title: 'Mid smoke' }),
+      makeLineup({ id: 'j1', spotId: 'jungle', title: 'Jungle' })
+    ]
+  })
+)
+
 function onMirage(overrides: Partial<OverlayState> = {}): OverlayState {
   return { ...initialOverlayState({ visible: true, map: 'de_mirage', side: 'T' }), ...overrides }
 }
@@ -205,6 +217,113 @@ describe('buildOverlayModel', () => {
       kind: 'message',
       text: 'Waiting for CS2. You can also pick a map in the editor.'
     })
+  })
+})
+
+describe('throw view', () => {
+  it('builds the throws body with markers and unplaced entries', () => {
+    const state = onMirage({ view: 'throws', spotId: 'window' })
+    const m = buildOverlayModel(state, threeAtWindow, 'live', prefs)
+    expect(m.body).toEqual({
+      kind: 'throws',
+      radarUrl: 'lineup://library/de_mirage/radar.png?v=1',
+      spot: { name: 'Window', x: 0.5, y: 0.45 },
+      markers: [
+        { n: 1, label: 'From top mid', x: 0.6, y: 0.3 },
+        { n: 2, label: 'From spawn', x: 0.5, y: 0.9 }
+      ],
+      unplaced: [{ n: 3, label: 'Mid smoke' }],
+      page: 0,
+      pageCount: 1,
+      total: 3
+    })
+  })
+
+  it('numbers the second page from 1', () => {
+    // Ten placed lineups in reading order, then one without a point: page 2 holds P 09 and U.
+    const placed = Array.from({ length: 10 }, (_, i) => {
+      const k = String(i).padStart(2, '0')
+      return makeLineup({
+        id: `p${k}`,
+        spotId: 'window',
+        title: `P ${k}`,
+        from: { x: i / 10, y: 0.1 }
+      })
+    })
+    const big = snapshotOf(
+      mirage({ lineups: [...placed, makeLineup({ id: 'u', spotId: 'window', title: 'U' })] })
+    )
+    const m = buildOverlayModel(
+      onMirage({ view: 'throws', spotId: 'window', throwPage: 1 }),
+      big,
+      'live',
+      prefs
+    )
+    expect(m.body).toEqual({
+      kind: 'throws',
+      radarUrl: 'lineup://library/de_mirage/radar.png?v=1',
+      spot: { name: 'Window', x: 0.5, y: 0.45 },
+      markers: [{ n: 1, label: 'P 09', x: 0.9, y: 0.1 }],
+      unplaced: [{ n: 2, label: 'U' }],
+      page: 1,
+      pageCount: 2,
+      total: 11
+    })
+    const first = buildOverlayModel(
+      onMirage({ view: 'throws', spotId: 'window' }),
+      big,
+      'live',
+      prefs
+    )
+    if (first.body.kind !== 'throws') throw new Error('expected throws')
+    expect(first.body.markers.map((mk) => mk.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    expect(first.body.unplaced).toEqual([])
+  })
+
+  it('clamps a throw page that no longer exists', () => {
+    const m = buildOverlayModel(
+      onMirage({ view: 'throws', spotId: 'window', throwPage: 4 }),
+      threeAtWindow,
+      'live',
+      prefs
+    )
+    expect(m.body).toMatchObject({ kind: 'throws', page: 0, pageCount: 1 })
+  })
+
+  it('shows a spot that is down to one lineup directly', () => {
+    const m = buildOverlayModel(onMirage({ view: 'throws', spotId: 'jungle' }), snap, 'live', prefs)
+    expect(m.body).toMatchObject({ kind: 'lineup', index: 0, total: 1 })
+  })
+
+  it('falls back to the radar when the spot has no lineups', () => {
+    const m = buildOverlayModel(onMirage({ view: 'throws', spotId: 'gone' }), snap, 'live', prefs)
+    expect(m.body.kind).toBe('radar')
+  })
+
+  it('shows the callout map over the throw view', () => {
+    const withCallouts = snapshotOf(mirage({ calloutsVersion: 7 }))
+    const m = buildOverlayModel(
+      onMirage({ view: 'throws', spotId: 'window', callouts: true }),
+      withCallouts,
+      'live',
+      prefs
+    )
+    expect(m.body.kind).toBe('callouts')
+  })
+
+  it('uses spot order in the lineup view', () => {
+    const at = (lineupIndex: number): string => {
+      const m = buildOverlayModel(
+        onMirage({ view: 'lineup', spotId: 'window', lineupIndex }),
+        threeAtWindow,
+        'live',
+        prefs
+      )
+      if (m.body.kind !== 'lineup') throw new Error('expected lineup')
+      expect(m.body.total).toBe(3)
+      return m.body.lineup.title
+    }
+    expect([at(0), at(1), at(2)]).toEqual(['From top mid', 'From spawn', 'Mid smoke'])
   })
 })
 

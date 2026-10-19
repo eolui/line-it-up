@@ -29,6 +29,18 @@ function model(body: OverlayBody, callouts = false): OverlayModel {
   }
 }
 
+function throwsBody(over: { total: number; pageCount: number }): OverlayBody {
+  return {
+    kind: 'throws',
+    radarUrl: '',
+    spot: { name: 'Window', x: 0.5, y: 0.45 },
+    markers: [{ n: 1, label: 'From top mid', x: 0.6, y: 0.3 }],
+    unplaced: [{ n: 2, label: 'Mid smoke' }],
+    page: 0,
+    ...over
+  }
+}
+
 const lineup = {
   title: 't',
   spotName: 'Window',
@@ -80,6 +92,49 @@ describe('overlayText', () => {
     ])
     const many = overlayText(model({ kind: 'lineup', lineup, index: 1, total: 2 }))
     expect(many.hints[0]).toEqual({ key: 'Num +/Num -', label: 'other lineups' })
+  })
+
+  it('shows the spot and lineup count for the throw view, with open, back and callouts', () => {
+    expect(overlayText(model(throwsBody({ total: 3, pageCount: 1 })))).toEqual({
+      context: { label: 'Window', count: '3 lineups' },
+      hints: [
+        { key: 'Num 1-9', label: 'open' },
+        { key: 'Num .', label: 'back' },
+        { key: 'F8', label: 'callouts' },
+        { key: 'F6', label: 'hide' }
+      ]
+    })
+  })
+
+  it('offers more only when the throw view has several pages', () => {
+    const paged = overlayText(model(throwsBody({ total: 11, pageCount: 2 })))
+    expect(paged.context).toEqual({ label: 'Window', count: '11 lineups' })
+    expect(paged.hints).toEqual([
+      { key: 'Num 1-9', label: 'open' },
+      { key: 'Num 0', label: 'more' },
+      { key: 'Num .', label: 'back' },
+      { key: 'F8', label: 'callouts' },
+      { key: 'F6', label: 'hide' }
+    ])
+  })
+
+  it('drops blank keys in the throw view', () => {
+    const blank = model(throwsBody({ total: 3, pageCount: 1 }))
+    blank.hints = { ...hints, back: '' }
+    expect(overlayText(blank).hints.map((h) => h.label)).toEqual(['open', 'callouts', 'hide'])
+    const paged = model(throwsBody({ total: 11, pageCount: 2 }))
+    paged.hints = { ...hints, nextPage: '', pins: ' ' }
+    expect(overlayText(paged).hints.map((h) => h.label)).toEqual(['back', 'callouts', 'hide'])
+  })
+
+  it('keeps the callout hints when the callout map covers the throw view', () => {
+    expect(overlayText(model(throwsBody({ total: 3, pageCount: 1 }), true))).toEqual({
+      context: null,
+      hints: [
+        { key: 'F8', label: 'lineups' },
+        { key: 'F6', label: 'hide' }
+      ]
+    })
   })
 
   it('shows the callout view with lineups and hide hints', () => {

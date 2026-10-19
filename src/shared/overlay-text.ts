@@ -40,6 +40,13 @@ function buildText(model: OverlayModel): OverlayText {
     list.push({ key: hints.pins, label: 'open' })
     if (body.pageCount > 1) list.push({ key: hints.nextPage, label: 'more pins' })
     list.push({ key: hints.callouts, label: 'callouts' })
+  } else if (body.kind === 'throws') {
+    context = { label: body.spot.name, count: `${body.total} lineups` }
+    list.length = 0
+    list.push({ key: hints.pins, label: 'open' })
+    if (body.pageCount > 1) list.push({ key: hints.nextPage, label: 'more' })
+    list.push({ key: hints.back, label: 'back' })
+    list.push({ key: hints.callouts, label: 'callouts' })
   } else if (body.kind === 'lineup') {
     context = { label: body.lineup.spotName, count: `${body.index + 1} of ${body.total}` }
     list.length = 0
