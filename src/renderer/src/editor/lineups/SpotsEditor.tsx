@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { cleanIpcError } from '@shared/ipc-errors'
 import { uniqueSlug } from '@shared/slug'
 import type { MapData, Spot } from '@shared/types'
-import { radarUrl } from '@shared/urls'
+import { mapRadarUrl } from '@shared/urls'
 import { RadarCanvas, type RadarPin } from '../components/RadarCanvas'
 import { RadarImport } from './RadarImport'
 import { NewSpotPanel, SpotDetail } from './SpotPanels'
@@ -147,7 +147,7 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
     <section className="card spots-editor">
       <div className="spots-layout">
         <RadarCanvas
-          radarUrl={radarUrl(map, data.radarVersion ?? 0)}
+          radarUrl={mapRadarUrl(data)}
           pins={pins}
           onPinClick={select}
           onEmptyClick={(pos) => {

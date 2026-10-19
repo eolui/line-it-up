@@ -13,7 +13,7 @@ import {
   type Side,
   type UtilityType
 } from './types'
-import { calloutsUrl, lineupImageUrl, radarUrl } from './urls'
+import { calloutsUrl, lineupImageUrl, mapRadarUrl } from './urls'
 
 export interface PinView {
   n: number
@@ -147,7 +147,7 @@ function buildBody(state: OverlayState, snapshot: LibrarySnapshot): OverlayBody 
       })
       return {
         kind: 'throws',
-        radarUrl: radarUrl(state.map, map.radarVersion),
+        radarUrl: mapRadarUrl(map),
         spot: { name: spot.name, x: spot.x, y: spot.y },
         markers,
         unplaced,
@@ -192,7 +192,7 @@ function buildBody(state: OverlayState, snapshot: LibrarySnapshot): OverlayBody 
   const page = state.page
   return {
     kind: 'radar',
-    radarUrl: radarUrl(state.map, map.radarVersion),
+    radarUrl: mapRadarUrl(map),
     pins: pinsOnPage(all, page).map((s, i) => ({ n: i + 1, name: s.name, x: s.x, y: s.y })),
     page,
     pageCount: pages

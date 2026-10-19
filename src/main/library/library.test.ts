@@ -1,3 +1,4 @@
+import { existsSync } from 'fs'
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -6,6 +7,7 @@ import {
   addSpot,
   deleteLineup,
   loadLibrary,
+  pinBuiltinRadar,
   removeCallouts,
   removeSpot,
   saveCallouts,
@@ -15,6 +17,7 @@ import {
   saveSpots,
   type LineupInput
 } from './library'
+import type { BuiltinRadars } from './builtin-radars'
 
 let root: string
 const IMG = Buffer.from('fake-jpeg')
@@ -79,7 +82,10 @@ describe('loadLibrary', () => {
 
   it('has a null radarVersion without radar.png', async () => {
     await saveSpots(root, 'de_mirage', [])
-    expect((await loadLibrary(root)).maps.de_mirage.radarVersion).toBeNull()
+    expect((await loadLibrary(root)).maps.de_mirage).toMatchObject({
+      radarVersion: null,
+      radarBuiltIn: false
+    })
   })
 
   it('reports a spots.json with another schemaVersion', async () => {
@@ -570,6 +576,111 @@ describe('callouts', () => {
     expect(snap.problems).toContainEqual({
       path: 'de_mirage/callouts.png',
       message: expect.stringMatching(/^cannot read/)
+    })
+  })
+})
+
+describe('built-in radars', () => {
+  let builtinDir: string
+  let builtins: BuiltinRadars
+
+  beforeEach(async () => {
+    builtinDir = await mkdtemp(join(tmpdir(), 'cs2builtin-'))
+    const file = join(builtinDir, 'de_mirage.png')
+    await writeFile(file, 'builtin')
+    builtins = { de_mirage: { file, version: 42 } }
+  })
+
+  afterEach(async () => {
+    await rm(builtinDir, { recursive: true, force: true })
+  })
+
+  it('falls back to the built-in radar when the map folder has no radar.png', async () => {
+    await saveCallouts(root, 'de_mirage', Buffer.from('png'))
+    const m = (await loadLibrary(root, builtins)).maps.de_mirage
+    expect(m).toMatchObject({ radarVersion: 42, radarBuiltIn: true })
+    expect(m.calloutsVersion).toEqual(expect.any(Number))
+  })
+
+  it('lists a built-in map that has no folder', async () => {
+    expect(await loadLibrary(root, builtins)).toEqual({
+      maps: {
+        de_mirage: {
+          map: 'de_mirage',
+          radarVersion: 42,
+          radarBuiltIn: true,
+          calloutsVersion: null,
+          spots: [],
+          lineups: []
+        }
+      },
+      problems: []
+    })
+  })
+
+  it('lists built-in maps before the library folder exists', async () => {
+    const snap = await loadLibrary(join(root, 'not-yet'), builtins)
+    expect(snap.maps.de_mirage).toMatchObject({ radarBuiltIn: true, spots: [] })
+  })
+
+  it('lists no built-in maps when the library folder cannot be read', async () => {
+    const file = join(root, 'afile')
+    await writeFile(file, 'x')
+    const snap = await loadLibrary(file, builtins)
+    expect(snap.maps).toEqual({})
+    expect(snap.problems).toHaveLength(1)
+  })
+
+  it('prefers the own radar', async () => {
+    await saveRadar(root, 'de_mirage', Buffer.from('own'))
+    const m = (await loadLibrary(root, builtins)).maps.de_mirage
+    expect(m.radarBuiltIn).toBe(false)
+    expect(m.radarVersion).not.toBe(42)
+  })
+
+  it('loads spots and lineups of a map that uses the built-in radar', async () => {
+    await saveSpots(root, 'de_mirage', [{ id: 'window', name: 'Window', x: 0.5, y: 0.4 }])
+    await saveLineup(root, 'de_mirage', input, { position: IMG, aim: IMG })
+    const m = (await loadLibrary(root, builtins)).maps.de_mirage
+    expect(m).toMatchObject({ radarBuiltIn: true, radarVersion: 42 })
+    expect(m.spots).toHaveLength(1)
+    expect(m.lineups).toHaveLength(1)
+  })
+
+  it('pins the built-in radar once', async () => {
+    expect(await pinBuiltinRadar(root, 'de_mirage', builtins.de_mirage.file)).toBe(true)
+    expect(await readFile(join(root, 'de_mirage', 'radar.png'), 'utf8')).toBe('builtin')
+    expect(await pinBuiltinRadar(root, 'de_mirage', builtins.de_mirage.file)).toBe(false)
+    const m = (await loadLibrary(root, builtins)).maps.de_mirage
+    expect(m.radarBuiltIn).toBe(false)
+    expect(m.radarVersion).toEqual(expect.any(Number))
+  })
+
+  it('never replaces an own radar when pinning', async () => {
+    await saveRadar(root, 'de_mirage', Buffer.from('own'))
+    expect(await pinBuiltinRadar(root, 'de_mirage', builtins.de_mirage.file)).toBe(false)
+    expect(await readFile(join(root, 'de_mirage', 'radar.png'), 'utf8')).toBe('own')
+  })
+
+  it('writes nothing when the copy fails', async () => {
+    await expect(
+      pinBuiltinRadar(root, 'de_mirage', join(builtinDir, 'missing.png'))
+    ).rejects.toThrow()
+    expect(existsSync(join(root, 'de_mirage'))).toBe(false)
+  })
+
+  it('rejects a bad map id when pinning', async () => {
+    await expect(pinBuiltinRadar(root, '../x', builtins.de_mirage.file)).rejects.toThrow(
+      'Invalid map id'
+    )
+  })
+
+  it('without built-ins, loading works as before', async () => {
+    expect((await loadLibrary(root)).maps.de_mirage).toBeUndefined()
+    await saveCallouts(root, 'de_mirage', Buffer.from('png'))
+    expect((await loadLibrary(root)).maps.de_mirage).toMatchObject({
+      radarVersion: null,
+      radarBuiltIn: false
     })
   })
 })

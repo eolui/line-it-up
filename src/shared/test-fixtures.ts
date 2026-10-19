@@ -30,6 +30,7 @@ export function mirage(overrides: Partial<MapData> = {}): MapData {
   return {
     map: 'de_mirage',
     radarVersion: 1,
+    radarBuiltIn: false,
     calloutsVersion: null,
     spots: MIRAGE_SPOTS,
     lineups: [

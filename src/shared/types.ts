@@ -70,8 +70,10 @@ export interface LineupRecord extends Lineup {
 
 export interface MapData {
   map: string
-  /** mtimeMs of radar.png, or null when the map has no radar. */
+  /** mtimeMs of the radar image (radar.png, or the built-in one), or null when there is none. */
   radarVersion: number | null
+  /** True when radarVersion belongs to the app's built-in radar, not the library's radar.png. */
+  radarBuiltIn: boolean
   /** mtimeMs of callouts.png, or null when the map has no callout image. */
   calloutsVersion: number | null
   spots: Spot[]

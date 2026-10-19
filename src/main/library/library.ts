@@ -12,6 +12,7 @@ import {
   renameWithRetry,
   writeFileAtomic
 } from '../fs-utils'
+import type { BuiltinRadars } from './builtin-radars'
 import { parseLineup, parseSpotList, parseSpots } from './validate'
 
 export type LineupInput = Omit<Lineup, 'schemaVersion' | 'id'>
@@ -228,7 +229,14 @@ async function readLineups(
   return lineups.sort((a, b) => a.title.localeCompare(b.title))
 }
 
-export async function loadLibrary(root: string): Promise<LibrarySnapshot> {
+/**
+ * Reads the library. A known map without its own radar.png uses its built-in radar, and a map
+ * with a built-in radar is listed even when the library has no folder for it yet.
+ */
+export async function loadLibrary(
+  root: string,
+  builtins: BuiltinRadars = {}
+): Promise<LibrarySnapshot> {
   const maps: Record<string, MapData> = {}
   const problems: Problem[] = []
   const listing = await listDir(root)
@@ -250,11 +258,17 @@ export async function loadLibrary(root: string): Promise<LibrarySnapshot> {
     const map = entry.name
     const spots = await readSpots(root, map, problems)
     let radarVersion: number | null = null
+    let radarFailed = false
     try {
       radarVersion = await mtimeOrNull(join(root, map, RADAR_FILE))
     } catch (err) {
+      radarFailed = true
       problems.push({ path: `${map}/${RADAR_FILE}`, message: `cannot read (${errCode(err)})` })
     }
+    // The built-in radar stands in only for a radar.png that is missing, not one that failed.
+    const builtin = Object.hasOwn(builtins, map) ? builtins[map] : undefined
+    const radarBuiltIn = radarVersion === null && !radarFailed && builtin !== undefined
+    if (radarBuiltIn) radarVersion = builtin.version
     let calloutsVersion: number | null = null
     try {
       calloutsVersion = await fileMtimeOrNull(join(root, map, CALLOUTS_FILE))
@@ -264,9 +278,21 @@ export async function loadLibrary(root: string): Promise<LibrarySnapshot> {
     maps[map] = {
       map,
       radarVersion,
+      radarBuiltIn,
       calloutsVersion,
       spots,
       lineups: await readLineups(root, map, spots, problems)
+    }
+  }
+  for (const [map, b] of Object.entries(builtins)) {
+    if (Object.hasOwn(maps, map) || !isValidMapId(map)) continue
+    maps[map] = {
+      map,
+      radarVersion: b.version,
+      radarBuiltIn: true,
+      calloutsVersion: null,
+      spots: [],
+      lineups: []
     }
   }
   return { maps, problems }
@@ -519,6 +545,22 @@ export function saveRadar(root: string, map: string, png: Buffer): Promise<void>
     assertMap(map)
     await mkdir(join(root, map), { recursive: true })
     await writeFileAtomic(join(root, map, RADAR_FILE), png)
+  })
+}
+
+/**
+ * Copies a built-in radar into the library as the map's radar.png, unless it has one. Returns
+ * whether it copied. A failed copy writes nothing.
+ */
+export function pinBuiltinRadar(root: string, map: string, source: string): Promise<boolean> {
+  return withLock(root, async () => {
+    assertMap(map)
+    const target = join(root, map, RADAR_FILE)
+    if ((await mtimeOrNull(target)) !== null) return false
+    const png = await readFile(source)
+    await mkdir(join(root, map), { recursive: true })
+    await writeFileAtomic(target, png)
+    return true
   })
 }
 

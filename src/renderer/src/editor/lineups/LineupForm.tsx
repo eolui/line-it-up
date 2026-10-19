@@ -20,7 +20,7 @@ import {
   type ThrowPoint,
   type UtilityType
 } from '@shared/types'
-import { lineupImageUrl, radarUrl } from '@shared/urls'
+import { lineupImageUrl, mapRadarUrl } from '@shared/urls'
 import { ScreenshotPicker } from './ScreenshotPicker'
 import { SpotPicker } from './SpotPicker'
 import { landingPoint } from './throw-point'
@@ -89,7 +89,7 @@ export function LineupForm({
 
   const errors = lineupFormErrors({ title, spot, shots, isNew: lineup === null })
   const landing = landingPoint(spot, data.spots)
-  const radar = radarUrl(map, data.radarVersion ?? 0)
+  const radar = mapRadarUrl(data)
 
   const save = async (): Promise<void> => {
     setAttempted(true)

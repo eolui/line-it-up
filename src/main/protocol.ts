@@ -1,7 +1,7 @@
 import { net, protocol } from 'electron'
 import { pathToFileURL } from 'url'
 import { LINEUP_SCHEME } from '@shared/urls'
-import { resolveLineupUrl } from './protocol-path'
+import { resolveLineupUrl, type LineupRoots } from './protocol-path'
 
 /** Must run before app 'ready'. */
 export function registerLineupScheme(): void {
@@ -10,9 +10,9 @@ export function registerLineupScheme(): void {
   ])
 }
 
-export function handleLineupProtocol(getRoot: () => string): void {
+export function handleLineupProtocol(getRoots: () => LineupRoots): void {
   protocol.handle(LINEUP_SCHEME, async (request) => {
-    const file = resolveLineupUrl(getRoot(), request.url)
+    const file = resolveLineupUrl(getRoots(), request.url)
     if (!file || !/\.(png|jpe?g)$/i.test(file)) return new Response('Not found', { status: 404 })
     try {
       return await net.fetch(pathToFileURL(file).toString())

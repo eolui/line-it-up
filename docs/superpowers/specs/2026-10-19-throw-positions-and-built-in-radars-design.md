@@ -73,22 +73,22 @@
 ### Images
 
 - `resources/radars/<map>.png` for the 10 maps, Valve's radar images exported from CS2 (`panorama/images/overheadmaps`) with Source 2 Viewer. Each is square (the radar import rule) and stored as PNG.
-- They ship outside the asar (electron-builder `extraResources`, at `process.resourcesPath/radars` when packaged and `resources/radars` in development).
+- They ship unpacked from the asar through the existing `asarUnpack: resources/**` rule in `electron-builder.yml`, and are found under the app's `resources/radars` folder: `<project>/resources/radars` in development and `resources/app.asar.unpacked/resources/radars` when packaged (`resourcesDir` in `src/main/resources-dir.ts` maps the app path to it). A missing or empty folder means no built-in radars, and every map behaves as before.
 - A test checks that all 10 files exist and are square PNGs, so a release can't ship with one missing.
 - Multi-level maps keep a single image (lower Nuke and so on are marked on it), as before.
 
 ### Library
 
-- The library is given the built-in radars folder when it starts (a parameter, not a global), so tests can use a temporary folder.
-- `MapData` gains `radarBuiltIn: boolean`. When `<map>/radar.png` exists it is used as today and `radarBuiltIn` is false. When it is missing and a built-in radar exists for the map, `radarVersion` is the built-in file's version (its mtime) and `radarBuiltIn` is true.
+- The app looks for the built-in radars once at startup and passes what it found to the library (a `loadLibrary` parameter, not a global), so tests can use a temporary folder.
+- `MapData` gains `radarBuiltIn: boolean`. When `<map>/radar.png` exists it is used as today and `radarBuiltIn` is false. When it is missing and a built-in radar exists for the map, `radarVersion` is the built-in file's version (its mtime) and `radarBuiltIn` is true. A `radar.png` that exists but cannot be read stays a problem, with no fallback.
 - A known map with a built-in radar is in the snapshot even when the library has no folder for it, with no spots and no lineups.
-- Pinning: `addSpot`, `saveLineupWithSpot` (when it adds a new spot) and `saveSpots` (when the result is not empty) first copy the built-in radar to `<map>/radar.png` when that file is missing, under the same library lock and with an atomic write. If the copy fails, the spot write fails with the error and nothing is written.
+- Pinning: before an editor write that adds a landing spot (a lineup saved with a new spot, or a non-empty spot list), `pinBuiltinRadar` copies the built-in radar to `<map>/radar.png` when that file is missing, under the library lock with an atomic write. If the copy fails, the spot write does not run. If the spot write then fails, the pinned radar stays, which is harmless because it is the same image.
 - `saveRadar` (Replace radar) is unchanged and always writes the library's own `radar.png`.
 
 ### URLs and protocol
 
 - `radarUrl(map, version, builtIn)` returns `lineup://library/<map>/radar.png?v=<version>` as today, or `lineup://builtin/radars/<map>.png?v=<version>` for a built-in radar.
-- The `lineup://` handler serves the `builtin` host from the built-in radars folder only, with the same path checks (no `..`, PNG only).
+- The `lineup://` handler serves the `builtin` host from the built-in radars folder only (`radars/<file>.png` under the resources folder, nothing else there), with the same path checks (no `..`, PNG only).
 
 ### Maps
 

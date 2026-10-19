@@ -64,6 +64,20 @@ describe('buildOverlayModel', () => {
     })
   })
 
+  it('uses the built-in radar url for a map without its own radar', () => {
+    const builtIn = snapshotOf(mirage({ radarVersion: 42, radarBuiltIn: true }))
+    expect(buildOverlayModel(onMirage(), builtIn, 'live', prefs).body).toMatchObject({
+      kind: 'radar',
+      radarUrl: 'lineup://builtin/radars/de_mirage.png?v=42'
+    })
+    const throws = onMirage({ view: 'throws', spotId: 'window' })
+    const builtInThree = snapshotOf({ ...threeAtWindow(), radarVersion: 42, radarBuiltIn: true })
+    expect(buildOverlayModel(throws, builtInThree, 'live', prefs).body).toMatchObject({
+      kind: 'throws',
+      radarUrl: 'lineup://builtin/radars/de_mirage.png?v=42'
+    })
+  })
+
   it('clamps a page that no longer exists', () => {
     const m = buildOverlayModel(onMirage({ page: 3 }), snap, 'live', prefs)
     expect(m.body).toMatchObject({ kind: 'radar', page: 0 })

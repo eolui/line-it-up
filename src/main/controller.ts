@@ -1,7 +1,8 @@
+import { join } from 'path'
 import { app, BrowserWindow, globalShortcut, ipcMain, type Tray } from 'electron'
 import { hotkeyToEvent } from '@shared/hotkeys'
 import { IPC } from '@shared/ipc'
-import { isValidMapId } from '@shared/maps'
+import { isValidMapId, KNOWN_MAP_IDS } from '@shared/maps'
 import { buildOverlayModel } from '@shared/overlay-model'
 import {
   initialOverlayState,
@@ -18,9 +19,11 @@ import { startGsiServer, type GsiServer } from './gsi/server'
 import { GameTracker } from './gsi/tracker'
 import { registerEditorIpc } from './editor-ipc'
 import { HotkeyManager, type ShortcutRegistrar } from './hotkeys'
+import { findBuiltinRadars, type BuiltinRadar, type BuiltinRadars } from './library/builtin-radars'
 import { loadLibrary } from './library/library'
 import { findCs2Path, findSteamPath, findSteamScreenshotDirs } from './locator/locate'
 import { handleLineupProtocol } from './protocol'
+import { resourcesDir } from './resources-dir'
 import { saveSettings } from './settings'
 import { createTray } from './tray'
 import { createEditorWindow } from './windows/editor-window'
@@ -73,6 +76,9 @@ export class AppController {
   private hotkeysSuspended = false
   private previewTimer: ReturnType<typeof setTimeout> | null = null
   private previewRestoreHidden = false
+  private readonly resources = resourcesDir(app.getAppPath())
+  /** The app's radar images, found at startup; empty when the folder is missing. */
+  private builtinRadars: BuiltinRadars = {}
 
   constructor(
     private readonly settingsFile: string,
@@ -96,6 +102,10 @@ export class AppController {
     return this.snapshot
   }
 
+  builtinRadar(map: string): BuiltinRadar | undefined {
+    return Object.hasOwn(this.builtinRadars, map) ? this.builtinRadars[map] : undefined
+  }
+
   get cs2Path(): string | null {
     return this.settings.cs2Path ?? this.detectedCs2Path
   }
@@ -105,7 +115,7 @@ export class AppController {
   }
 
   async start(): Promise<void> {
-    handleLineupProtocol(() => this.settings.libraryPath)
+    handleLineupProtocol(() => ({ library: this.settings.libraryPath, builtin: this.resources }))
     ipcMain.on(IPC.overlayReady, () => this.pushModel())
     registerEditorIpc(this)
 
@@ -136,6 +146,9 @@ export class AppController {
     })
 
     // Load the library before the first show so the panel does not flash "No radar".
+    await this.step('radars', async () => {
+      this.builtinRadars = await findBuiltinRadars(join(this.resources, 'radars'), KNOWN_MAP_IDS)
+    })
     await this.step('library', () => this.reloadLibrary())
     if (this.state.visible) showOverlay(this.overlay, this.placement())
     await this.step('locate', () => this.locate())
@@ -185,7 +198,7 @@ export class AppController {
 
   async reloadLibrary(): Promise<void> {
     const generation = ++this.loadGeneration
-    const snapshot = await loadLibrary(this.settings.libraryPath)
+    const snapshot = await loadLibrary(this.settings.libraryPath, this.builtinRadars)
     if (generation !== this.loadGeneration) return // a newer load superseded this one
     this.snapshot = snapshot
     // Drop views that no longer exist (deleted lineups, fewer pages) so hotkeys match the screen.
