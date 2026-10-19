@@ -18,6 +18,7 @@ export interface LineupImages {
 const LINEUP_FILE = 'lineup.json'
 const SPOTS_FILE = 'spots.json'
 const RADAR_FILE = 'radar.png'
+const CALLOUTS_FILE = 'callouts.png'
 const IMAGE_FILES = ['position.jpg', 'aim.jpg'] as const
 const CREATE_ATTEMPTS = 5
 
@@ -248,7 +249,24 @@ export async function loadLibrary(root: string): Promise<LibrarySnapshot> {
     } catch (err) {
       problems.push({ path: `${map}/${RADAR_FILE}`, message: `cannot read (${errCode(err)})` })
     }
-    maps[map] = { map, radarVersion, spots, lineups: await readLineups(root, map, spots, problems) }
+    let calloutsVersion: number | null = null
+    try {
+      const file = join(root, map, CALLOUTS_FILE)
+      calloutsVersion = await mtimeOrNull(file)
+      if (calloutsVersion !== null && !(await stat(file)).isFile()) {
+        calloutsVersion = null
+        problems.push({ path: `${map}/${CALLOUTS_FILE}`, message: 'cannot read (not a file)' })
+      }
+    } catch (err) {
+      problems.push({ path: `${map}/${CALLOUTS_FILE}`, message: `cannot read (${errCode(err)})` })
+    }
+    maps[map] = {
+      map,
+      radarVersion,
+      calloutsVersion,
+      spots,
+      lineups: await readLineups(root, map, spots, problems)
+    }
   }
   return { maps, problems }
 }
@@ -500,6 +518,21 @@ export function saveRadar(root: string, map: string, png: Buffer): Promise<void>
     assertMap(map)
     await mkdir(join(root, map), { recursive: true })
     await writeFileAtomic(join(root, map, RADAR_FILE), png)
+  })
+}
+
+export function saveCallouts(root: string, map: string, png: Buffer): Promise<void> {
+  return withLock(root, async () => {
+    assertMap(map)
+    await mkdir(join(root, map), { recursive: true })
+    await writeFileAtomic(join(root, map, CALLOUTS_FILE), png)
+  })
+}
+
+export function removeCallouts(root: string, map: string): Promise<void> {
+  return withLock(root, async () => {
+    assertMap(map)
+    await rm(join(root, map, CALLOUTS_FILE), { force: true })
   })
 }
 

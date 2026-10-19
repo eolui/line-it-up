@@ -6,7 +6,9 @@ import {
   addSpot,
   deleteLineup,
   loadLibrary,
+  removeCallouts,
   removeSpot,
+  saveCallouts,
   saveLineup,
   saveLineupWithSpot,
   saveRadar,
@@ -489,5 +491,36 @@ describe('spots', () => {
     await expect(saveSpots(root, 'de_mirage', [{ id: 'a', name: '', x: 0, y: 0 }])).rejects.toThrow(
       'spot 1: name must be a non-empty string'
     )
+  })
+})
+
+describe('callouts', () => {
+  it('reports no callouts when the file is missing', async () => {
+    await saveRadar(root, 'de_mirage', Buffer.from('png'))
+    expect((await loadLibrary(root)).maps.de_mirage.calloutsVersion).toBeNull()
+  })
+  it('saves, loads and removes callouts', async () => {
+    await saveCallouts(root, 'de_nuke', Buffer.from('png'))
+    const snap = await loadLibrary(root)
+    expect(snap.maps.de_nuke.calloutsVersion).toEqual(expect.any(Number))
+    expect(snap.maps.de_nuke.radarVersion).toBeNull()
+    await removeCallouts(root, 'de_nuke')
+    expect((await loadLibrary(root)).maps.de_nuke.calloutsVersion).toBeNull()
+  })
+  it('removing missing callouts is not an error', async () => {
+    await expect(removeCallouts(root, 'de_inferno')).resolves.toBeUndefined()
+  })
+  it('rejects bad map ids', async () => {
+    await expect(saveCallouts(root, '../x', Buffer.from('png'))).rejects.toThrow('Invalid map id')
+    await expect(removeCallouts(root, '../x')).rejects.toThrow('Invalid map id')
+  })
+  it('reports an unreadable callouts file as a problem', async () => {
+    await mkdir(join(root, 'de_mirage', 'callouts.png'), { recursive: true })
+    const snap = await loadLibrary(root)
+    expect(snap.maps.de_mirage.calloutsVersion).toBeNull()
+    expect(snap.problems).toContainEqual({
+      path: 'de_mirage/callouts.png',
+      message: expect.stringMatching(/^cannot read/)
+    })
   })
 })

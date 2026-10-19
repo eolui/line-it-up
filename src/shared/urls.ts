@@ -5,6 +5,10 @@ export function radarUrl(map: string, version: number): string {
   return `${BASE}/${encodeURIComponent(map)}/radar.png?v=${Math.floor(version)}`
 }
 
+export function calloutsUrl(map: string, version: number): string {
+  return `${BASE}/${encodeURIComponent(map)}/callouts.png?v=${Math.floor(version)}`
+}
+
 export function lineupImageUrl(
   lineup: { map: string; folder: string; imagesVersion: number },
   file: 'position.jpg' | 'aim.jpg'

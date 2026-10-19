@@ -64,6 +64,8 @@ export interface MapData {
   map: string
   /** mtimeMs of radar.png, or null when the map has no radar. */
   radarVersion: number | null
+  /** mtimeMs of callouts.png, or null when the map has no callout image. */
+  calloutsVersion: number | null
   spots: Spot[]
   lineups: LineupRecord[]
 }
