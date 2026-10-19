@@ -121,6 +121,16 @@ describe('load and save', () => {
     expect(normalizeSettings({ hotkeys: shouting }, defaults).hotkeys).toEqual(DEFAULT_HOTKEYS)
   })
 
+  it('gives settings saved before the callout map an F8 binding', () => {
+    const { toggleCallouts: _omit, ...older } = DEFAULT_HOTKEYS
+    expect(normalizeSettings({ hotkeys: older }, defaults).hotkeys.toggleCallouts).toBe('F8')
+  })
+
+  it('still migrates an untouched numpad set that predates the callout map', () => {
+    const { toggleCallouts: _omit, ...olderNumpad } = NUMPAD_HOTKEYS
+    expect(normalizeSettings({ hotkeys: olderNumpad }, defaults).hotkeys).toEqual(DEFAULT_HOTKEYS)
+  })
+
   it('keeps a customized hotkey set, even a mostly-numpad one', () => {
     const custom = { ...NUMPAD_HOTKEYS, back: 'F9' }
     expect(normalizeSettings({ hotkeys: custom }, defaults).hotkeys).toEqual(custom)

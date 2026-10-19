@@ -5,6 +5,7 @@ import { overlayText } from './overlay-text'
 const hints: KeyHints = {
   toggle: 'F6',
   cycleType: 'F7',
+  callouts: 'F8',
   pins: 'Num 1-9',
   nextPage: 'Num 0',
   nextLineup: 'Num +',

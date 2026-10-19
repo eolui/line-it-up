@@ -4,11 +4,19 @@ export type PinAction =
   'pin1' | 'pin2' | 'pin3' | 'pin4' | 'pin5' | 'pin6' | 'pin7' | 'pin8' | 'pin9'
 
 export type HotkeyAction =
-  'toggle' | 'cycleType' | PinAction | 'nextPage' | 'nextLineup' | 'prevLineup' | 'back'
+  | 'toggle'
+  | 'cycleType'
+  | 'toggleCallouts'
+  | PinAction
+  | 'nextPage'
+  | 'nextLineup'
+  | 'prevLineup'
+  | 'back'
 
 export const HOTKEY_ACTIONS: readonly HotkeyAction[] = [
   'toggle',
   'cycleType',
+  'toggleCallouts',
   'pin1',
   'pin2',
   'pin3',
@@ -30,6 +38,7 @@ export type HotkeyBindings = Record<HotkeyAction, string>
 export const DEFAULT_HOTKEYS: HotkeyBindings = {
   toggle: 'F6',
   cycleType: 'F7',
+  toggleCallouts: 'F8',
   pin1: 'Alt+1',
   pin2: 'Alt+2',
   pin3: 'Alt+3',
@@ -49,6 +58,7 @@ export const DEFAULT_HOTKEYS: HotkeyBindings = {
 export const NUMPAD_HOTKEYS: HotkeyBindings = {
   toggle: 'F6',
   cycleType: 'F7',
+  toggleCallouts: 'F8',
   pin1: 'num1',
   pin2: 'num2',
   pin3: 'num3',
@@ -67,6 +77,7 @@ export const NUMPAD_HOTKEYS: HotkeyBindings = {
 export const HOTKEY_LABELS: Record<HotkeyAction, string> = {
   toggle: 'Show / hide panel',
   cycleType: 'Cycle utility type',
+  toggleCallouts: 'Show / hide callout map',
   pin1: 'Open pin 1',
   pin2: 'Open pin 2',
   pin3: 'Open pin 3',
@@ -98,6 +109,8 @@ export function hotkeyToEvent(action: HotkeyAction): OverlayEvent {
       return { kind: 'toggle' }
     case 'cycleType':
       return { kind: 'cycleType' }
+    case 'toggleCallouts':
+      return { kind: 'toggleCallouts' }
     case 'nextPage':
       return { kind: 'nextPage' }
     case 'nextLineup':

@@ -102,8 +102,8 @@ describe('HotkeyManager', () => {
       expect(all).toContain(a)
     for (const a of ['Control+Alt+Backspace', 'Alt+Shift+=', 'Control+Alt+Shift+-'])
       expect(all).toContain(a)
-    // 13 Alt actions x 4 keys, plus F7 and F6 with 4 keys each
-    expect(all).toHaveLength(13 * 4 + 2 * 4)
+    // 13 Alt actions x 4 keys, plus F6, F7 and F8 with 4 keys each
+    expect(all).toHaveLength(13 * 4 + 3 * 4)
   })
 
   it('clears a failure once the key registers', () => {

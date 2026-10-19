@@ -19,6 +19,7 @@ export type OverlayEvent =
   | { kind: 'setVisible'; visible: boolean }
   | { kind: 'game'; map: string | null; side: Side | null }
   | { kind: 'cycleType' }
+  | { kind: 'toggleCallouts' }
   | { kind: 'openPin'; n: number }
   | { kind: 'nextPage' }
   | { kind: 'nextLineup' }
@@ -132,6 +133,8 @@ export function reduceOverlay(
       const step = event.kind === 'nextLineup' ? 1 : -1
       return { ...s, lineupIndex: (((s.lineupIndex + step) % total) + total) % total }
     }
+    case 'toggleCallouts':
+      return s
     case 'back':
       return s.view === 'lineup' ? { ...s, view: 'radar', spotId: null, lineupIndex: 0 } : s
     default: {

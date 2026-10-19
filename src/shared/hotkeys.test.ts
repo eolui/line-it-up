@@ -54,6 +54,15 @@ describe('defaults', () => {
   })
 })
 
+describe('callout map hotkey', () => {
+  it('binds the callout map to F8 in both presets', () => {
+    expect(DEFAULT_HOTKEYS.toggleCallouts).toBe('F8')
+    expect(NUMPAD_HOTKEYS.toggleCallouts).toBe('F8')
+    expect(hotkeyToEvent('toggleCallouts')).toEqual({ kind: 'toggleCallouts' })
+    expect(modifierVariants('F8')).toEqual(['Control+F8', 'Shift+F8', 'Control+Shift+F8'])
+  })
+})
+
 describe('hotkeyToEvent', () => {
   it('maps pin actions to openPin with the number', () => {
     expect(hotkeyToEvent('pin7')).toEqual({ kind: 'openPin', n: 7 })

@@ -102,6 +102,7 @@ describe('buildOverlayModel', () => {
     expect(m.hints).toEqual({
       toggle: 'F6',
       cycleType: 'F7',
+      callouts: 'F8',
       pins: 'Alt+1-9',
       nextPage: 'Alt+0',
       nextLineup: 'Alt+=',

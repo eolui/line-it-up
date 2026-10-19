@@ -40,6 +40,7 @@ export type OverlayBody =
 export interface KeyHints {
   toggle: string
   cycleType: string
+  callouts: string
   pins: string
   nextPage: string
   nextLineup: string
@@ -87,6 +88,7 @@ function keyHints(h: HotkeyBindings): KeyHints {
   return {
     toggle: acceleratorLabel(h.toggle),
     cycleType: acceleratorLabel(h.cycleType),
+    callouts: acceleratorLabel(h.toggleCallouts),
     pins: pinsHint(h),
     nextPage: acceleratorLabel(h.nextPage),
     nextLineup: acceleratorLabel(h.nextLineup),
