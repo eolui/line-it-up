@@ -46,6 +46,41 @@ describe('parseLineup', () => {
   })
 })
 
+describe('parseLineup from', () => {
+  it('has no from when the key is absent', () => {
+    const r = parseLineup(good)
+    expect(r.ok).toBe(true)
+    expect(r.ok && 'from' in r.value).toBe(false)
+  })
+
+  it('keeps a valid from and drops its unknown fields', () => {
+    const r = parseLineup({ ...good, from: { x: 0.25, y: 0.75, z: 1 } })
+    expect(r).toEqual({ ok: true, value: { ...good, from: { x: 0.25, y: 0.75 } } })
+  })
+
+  it('accepts from on the edges of the radar', () => {
+    const r = parseLineup({ ...good, from: { x: 0, y: 1 } })
+    expect(r.ok && r.value.from).toEqual({ x: 0, y: 1 })
+  })
+
+  it.each([
+    ['not an object', 'mid'],
+    ['null', null],
+    ['a list', [0.2, 0.3]],
+    ['missing x', { y: 0.2 }],
+    ['missing y', { x: 0.2 }],
+    ['out of range', { x: 1.2, y: 0.5 }],
+    ['negative', { x: 0.5, y: -0.1 }],
+    ['not finite', { x: Number.NaN, y: 0.5 }],
+    ['a string coordinate', { x: '0.5', y: 0.5 }]
+  ])('rejects from that is %s', (_label, from) => {
+    expect(parseLineup({ ...good, from })).toEqual({
+      ok: false,
+      error: 'from must be an object with x and y between 0 and 1'
+    })
+  })
+})
+
 describe('parseSpots', () => {
   it('accepts a valid spots file', () => {
     const spots = [{ id: 'window', name: 'Window', x: 0.5, y: 0.25 }]

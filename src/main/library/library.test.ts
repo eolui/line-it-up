@@ -316,6 +316,55 @@ describe('saveLineup', () => {
       'Lineup not found'
     )
   })
+
+  it('saves, loads, moves and clears a throw point', async () => {
+    await mirageWithWindow()
+    const from = { x: 0.3, y: 0.6 }
+    const saved = await saveLineup(
+      root,
+      'de_mirage',
+      { ...input, from },
+      { position: IMG, aim: IMG }
+    )
+    expect(saved.from).toEqual(from)
+    const file = join(root, 'de_mirage', 'lineups', saved.folder, 'lineup.json')
+    expect(JSON.parse(await readFile(file, 'utf8')).from).toEqual(from)
+    let snap = await loadLibrary(root)
+    expect(snap.maps.de_mirage.lineups[0].from).toEqual(from)
+
+    await saveLineup(root, 'de_mirage', { ...input, from: { x: 0.7, y: 0.2 } }, {}, saved.id)
+    snap = await loadLibrary(root)
+    expect(snap.maps.de_mirage.lineups[0].from).toEqual({ x: 0.7, y: 0.2 })
+
+    await saveLineup(root, 'de_mirage', input, {}, saved.id)
+    snap = await loadLibrary(root)
+    expect(snap.maps.de_mirage.lineups[0].from).toBeUndefined()
+    expect('from' in JSON.parse(await readFile(file, 'utf8'))).toBe(false)
+  })
+
+  it('rejects an invalid throw point without writing', async () => {
+    await mirageWithWindow()
+    await expect(
+      saveLineup(root, 'de_mirage', { ...input, from: { x: 2, y: 0 } }, { position: IMG, aim: IMG })
+    ).rejects.toThrow('from must be an object with x and y between 0 and 1')
+    expect(await readdir(join(root, 'de_mirage'))).not.toContain('lineups')
+  })
+
+  it('reports a lineup.json with an invalid throw point', async () => {
+    await mirageWithWindow()
+    const saved = await saveLineup(root, 'de_mirage', input, { position: IMG, aim: IMG })
+    const file = join(root, 'de_mirage', 'lineups', saved.folder, 'lineup.json')
+    const json = JSON.parse(await readFile(file, 'utf8'))
+    await writeFile(file, JSON.stringify({ ...json, from: { x: 0.5 } }))
+    const snap = await loadLibrary(root)
+    expect(snap.maps.de_mirage.lineups).toEqual([])
+    expect(snap.problems).toEqual([
+      {
+        path: `de_mirage/lineups/${saved.folder}/lineup.json`,
+        message: 'from must be an object with x and y between 0 and 1'
+      }
+    ])
+  })
 })
 
 describe('deleteLineup', () => {

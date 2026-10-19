@@ -39,6 +39,12 @@ export interface Spot {
   y: number
 }
 
+/** A point on the radar, as fractions (0-1) of the image width and height. */
+export interface ThrowPoint {
+  x: number
+  y: number
+}
+
 export interface Lineup {
   schemaVersion: 1
   id: string
@@ -50,6 +56,8 @@ export interface Lineup {
   jump: boolean
   click: Click
   note: string
+  /** Where the player stands to throw; absent when not set. */
+  from?: ThrowPoint
 }
 
 export interface LineupRecord extends Lineup {

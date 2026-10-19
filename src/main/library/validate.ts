@@ -9,6 +9,7 @@ import {
   type Movement,
   type Side,
   type Spot,
+  type ThrowPoint,
   type UtilityType
 } from '@shared/types'
 
@@ -22,6 +23,10 @@ function nonEmpty(v: unknown): v is string {
 
 function oneOf<T extends string>(v: unknown, options: readonly T[]): v is T {
   return typeof v === 'string' && (options as readonly string[]).includes(v)
+}
+
+function inUnitRange(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1
 }
 
 export function parseLineup(data: unknown): Result<Lineup> {
@@ -40,6 +45,14 @@ export function parseLineup(data: unknown): Result<Lineup> {
   // A missing note key is treated as an empty note; a present non-string note is an error.
   const note = data.note === undefined ? '' : data.note
   if (typeof note !== 'string') return fail('note must be a string')
+  // A missing from means no throw point; a present one must be a point on the radar.
+  let from: ThrowPoint | undefined
+  if (data.from !== undefined) {
+    if (!isObject(data.from) || !inUnitRange(data.from.x) || !inUnitRange(data.from.y)) {
+      return fail('from must be an object with x and y between 0 and 1')
+    }
+    from = { x: data.from.x, y: data.from.y }
+  }
   return {
     ok: true,
     value: {
@@ -52,13 +65,10 @@ export function parseLineup(data: unknown): Result<Lineup> {
       movement: data.movement,
       jump: data.jump,
       click: data.click,
-      note
+      note,
+      ...(from ? { from } : {})
     }
   }
-}
-
-function inUnitRange(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1
 }
 
 export function parseSpotList(list: unknown): Result<Spot[]> {
