@@ -4,13 +4,18 @@ import { KNOWN_MAP_IDS, mapDisplayName } from '@shared/maps'
 import type { Settings } from '@shared/settings'
 import type { AppStatus } from '@shared/status'
 import type { LibrarySnapshot, Side, UtilityType } from '@shared/types'
+import { CalloutMapPanel } from './CalloutMapPanel'
 import { LineupForm } from './LineupForm'
 import { LineupList } from './LineupList'
 import { ProblemsList } from './ProblemsList'
 import { RadarImport } from './RadarImport'
 import { SpotsEditor } from './SpotsEditor'
 
-type Mode = { kind: 'list' } | { kind: 'form'; lineupId: string | null } | { kind: 'spots' }
+type Mode =
+  | { kind: 'list' }
+  | { kind: 'form'; lineupId: string | null }
+  | { kind: 'spots' }
+  | { kind: 'callouts' }
 
 interface Props {
   library: LibrarySnapshot
@@ -119,25 +124,31 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
             </option>
           ))}
         </select>
-        {hasRadar && (
-          <div className="tabs">
-            <button
-              className={mode.kind === 'list' ? 'on' : ''}
-              onClick={() => setMode({ kind: 'list' })}
-            >
-              Lineups ({data.lineups.length})
-            </button>
-            <button
-              className={mode.kind === 'spots' ? 'on' : ''}
-              onClick={() => setMode({ kind: 'spots' })}
-            >
-              Landing spots ({data.spots.length})
-            </button>
-          </div>
-        )}
+        <div className="tabs">
+          <button
+            className={mode.kind === 'list' ? 'on' : ''}
+            onClick={() => setMode({ kind: 'list' })}
+          >
+            Lineups{data ? ` (${data.lineups.length})` : ''}
+          </button>
+          <button
+            className={mode.kind === 'spots' ? 'on' : ''}
+            onClick={() => setMode({ kind: 'spots' })}
+          >
+            Landing spots{data ? ` (${data.spots.length})` : ''}
+          </button>
+          <button
+            className={mode.kind === 'callouts' ? 'on' : ''}
+            onClick={() => setMode({ kind: 'callouts' })}
+          >
+            Callout map
+          </button>
+        </div>
       </header>
       {error && <p className="error">{error}</p>}
-      {!hasRadar ? (
+      {mode.kind === 'callouts' ? (
+        <CalloutMapPanel key={map} map={map} data={data} />
+      ) : !hasRadar ? (
         <RadarImport key={map} map={map} />
       ) : mode.kind === 'spots' ? (
         <SpotsEditor key={map} map={map} data={data} />

@@ -18,6 +18,8 @@ export const IPC = {
   lineupDelete: 'lineup:delete',
   spotsSave: 'spots:save',
   radarImport: 'radar:import',
+  calloutsImport: 'callouts:import',
+  calloutsRemove: 'callouts:remove',
   screenshotsRecent: 'screenshots:recent',
   imageThumbnail: 'image:thumbnail',
   gsiInstall: 'gsi:install',
@@ -71,6 +73,8 @@ export interface EditorApi {
   deleteLineup(map: string, id: string): Promise<void>
   saveSpots(map: string, spots: Spot[]): Promise<void>
   importRadar(map: string, filePath: string): Promise<void>
+  importCallouts(map: string, filePath: string): Promise<void>
+  removeCallouts(map: string): Promise<void>
   recentScreenshots(): Promise<ScreenshotInfo[]>
   thumbnail(filePath: string): Promise<string>
   installGsiConfig(): Promise<AppStatus>

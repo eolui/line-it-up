@@ -150,6 +150,9 @@ export function SetupPage({
           </li>
           <li>On the Lineups page, pick the map and drop the PNG on it.</li>
         </ol>
+        <p>
+          You can also add a callout map image for each map on the Lineups page (Callout map tab).
+        </p>
         <ul className="map-status">
           {mapIds.map((id) => (
             <li key={id}>

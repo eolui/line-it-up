@@ -53,6 +53,13 @@ const radar = png(512, 512, (x, y) => {
   const shade = 40 + Math.round((x + y) / 32)
   return grid ? [90, 98, 106] : [shade, shade + 6, shade + 12]
 })
+const callouts = png(640, 400, (x, y) => {
+  const grid = x % 40 === 0 || y % 40 === 0
+  const box = (x0, y0, x1, y1) => x >= x0 && x < x1 && y >= y0 && y < y1
+  if (box(80, 60, 200, 140) || box(300, 200, 460, 300)) return [200, 120, 60]
+  if (box(480, 80, 580, 160)) return [70, 150, 110]
+  return grid ? [190, 195, 200] : [225, 228, 230]
+})
 const shot = (r, g, b) =>
   png(320, 180, (x, y) =>
     Math.abs(x - 160) < 2 || Math.abs(y - 90) < 2 ? [255, 255, 255] : [r, g, b]
@@ -95,6 +102,7 @@ const root = join(userDataDir(), 'sample-library')
 const mapDir = join(root, 'de_mirage')
 mkdirSync(join(mapDir, 'lineups'), { recursive: true })
 writeFileSync(join(mapDir, 'radar.png'), radar)
+writeFileSync(join(mapDir, 'callouts.png'), callouts)
 writeFileSync(
   join(mapDir, 'spots.json'),
   JSON.stringify({ schemaVersion: 1, spots }, null, 2) + '\n'

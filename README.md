@@ -32,6 +32,12 @@ Game State Integration, which tells the app the current map and your side.
 F12 needs the Steam overlay enabled. You can also drag any image into the editor. Screenshots and
 radar images must be PNG or JPEG.
 
+### Callout maps
+
+Optionally add a callout map image (a picture of the map with its callout names) for any map:
+on the Lineups page, open the **Callout map** tab and drop or choose an image. In game, press
+**F8** to flip the panel to it, and **F8** again to go back to the lineups.
+
 The aim screenshot is shown zoomed in on your crosshair (always the center of a CS2 screenshot),
 with a marker on the exact aim point and the full screenshot as a small inset. Change the zoom
 (2x to 5x) or turn the marker off (to see only your own crosshair) in **Settings > Panel**.
@@ -42,6 +48,7 @@ with a marker on the exact aim point and the full screenshot as a small inset. C
 | -------------- | ------------------------------- |
 | F6             | Show / hide the panel           |
 | F7             | Cycle smoke, flash, molly, HE   |
+| F8             | Callout map / back to lineups   |
 | Alt+1 to Alt+9 | Open a landing spot             |
 | Alt+0          | Next page of spots              |
 | Alt+= / Alt+-  | Other lineups for the same spot |

@@ -13,6 +13,11 @@ export function toJpegBuffer(path: string, maxWidth = 1600, quality = 85): Buffe
   return img.toJPEG(quality)
 }
 
+/** Loads an image once and returns its PNG bytes. */
+export function imagePng(path: string): Buffer {
+  return load(path).toPNG()
+}
+
 /** Loads a radar image once: its size and PNG bytes. */
 export function radarPng(path: string): { width: number; height: number; png: Buffer } {
   const img = load(path)

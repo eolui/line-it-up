@@ -6,8 +6,15 @@ import type { Side, Spot } from '@shared/types'
 import type { AppController } from './controller'
 import { listDisplays } from './displays'
 import { isValidMapId } from '@shared/maps'
-import { radarPng, thumbnailDataUrl, toJpegBuffer } from './images'
-import { deleteLineup, saveLineupWithSpot, saveRadar, saveSpots } from './library/library'
+import { imagePng, radarPng, thumbnailDataUrl, toJpegBuffer } from './images'
+import {
+  deleteLineup,
+  removeCallouts,
+  saveCallouts,
+  saveLineupWithSpot,
+  saveRadar,
+  saveSpots
+} from './library/library'
 import { listRecentImages } from './screenshots'
 import { createThumbnailCache } from './thumbnails'
 import { normalizeSettings } from './settings'
@@ -95,6 +102,25 @@ export function registerEditorIpc(c: AppController): void {
     }
     try {
       await saveRadar(root(), map, png)
+    } finally {
+      await c.reloadLibrary()
+    }
+  })
+
+  handle(IPC.calloutsImport, async (_e, map: string, filePath: string) => {
+    if (typeof map !== 'string' || !isValidMapId(map)) throw new Error(`Invalid map id: ${map}`)
+    const png = imagePng(imagePath(filePath))
+    try {
+      await saveCallouts(root(), map, png)
+    } finally {
+      await c.reloadLibrary()
+    }
+  })
+
+  handle(IPC.calloutsRemove, async (_e, map: string) => {
+    if (typeof map !== 'string' || !isValidMapId(map)) throw new Error(`Invalid map id: ${map}`)
+    try {
+      await removeCallouts(root(), map)
     } finally {
       await c.reloadLibrary()
     }
