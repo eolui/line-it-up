@@ -152,6 +152,94 @@ body,
     display: none;
   }
 }
+.throws {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.throw-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.throw-lines line {
+  stroke: rgba(227, 232, 236, 0.85);
+  stroke-width: 2px;
+  stroke-dasharray: 4 3;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8));
+}
+.throw-target {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 3px solid #f0a64a;
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 2px rgba(0, 0, 0, 0.6);
+}
+/* Placed by ThrowsView (side, shift and width); font size and line height match it. */
+.pin-label.throw-label {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  line-height: 14px;
+}
+.pin-label.throw-label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container (max-height: 220px) {
+  .pin-label.throw-label {
+    display: none;
+  }
+}
+.pin-dot.throw-chip {
+  width: auto;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  white-space: nowrap;
+}
+.unplaced {
+  flex-shrink: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 4px 12px;
+}
+.unplaced li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.unplaced-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.unplaced .muted {
+  flex-shrink: 0;
+}
+.pin-dot.inline {
+  position: static;
+  flex-shrink: 0;
+  transform: none;
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+}
 .lineup {
   display: grid;
   grid-template-rows: auto minmax(0, max-content) auto auto;

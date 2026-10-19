@@ -5,6 +5,7 @@ import { UTILITY_LABELS, UTILITY_TYPES } from '@shared/types'
 import { CalloutsView } from './CalloutsView'
 import { LineupView } from './LineupView'
 import { RadarView } from './RadarView'
+import { ThrowsView } from './ThrowsView'
 
 const BADGE_TEXT = { 'no-game-data': 'no game data', stale: 'CS2 not sending data' } as const
 
@@ -54,6 +55,7 @@ export function OverlayApp(): React.JSX.Element | null {
         {body.kind === 'message' && <p className="message">{body.text}</p>}
         {body.kind === 'radar' && <RadarView radarUrl={body.radarUrl} pins={body.pins} />}
         {body.kind === 'callouts' && <CalloutsView imageUrl={body.imageUrl} />}
+        {body.kind === 'throws' && <ThrowsView body={body} />}
         {body.kind === 'lineup' && (
           <LineupView lineup={body.lineup} aimZoom={model.aimZoom} aimMarker={model.aimMarker} />
         )}

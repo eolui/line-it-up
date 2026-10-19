@@ -79,23 +79,37 @@ const spots = [
   { id: 'palace', name: 'Palace', x: 0.3, y: 0.05 }
 ]
 
+// `from` is the optional throw point. Window has four lineups for the throw view: two close
+// together (they share one chip), one apart, and one without a point.
 const lineups = [
   ...spots.map((s, i) => ({
     spotId: s.id,
     title: `${s.name} smoke`,
     side: 'T',
     type: 'smoke',
-    color: [60 + i * 15, 80, 120]
+    color: [60 + i * 15, 80, 120],
+    ...(s.id === 'window' ? { from: { x: 0.62, y: 0.32 } } : {})
   })),
   {
     spotId: 'window',
     title: 'Window from top mid',
     side: 'T',
     type: 'smoke',
-    color: [140, 70, 70]
+    color: [140, 70, 70],
+    from: { x: 0.63, y: 0.33 }
   },
   { spotId: 'ct', title: 'CT pop flash', side: 'T', type: 'flash', color: [150, 150, 60] },
-  { spotId: 'short', title: 'Short molly', side: 'CT', type: 'molly', color: [170, 90, 40] }
+  { spotId: 'short', title: 'Short molly', side: 'CT', type: 'molly', color: [170, 90, 40] },
+  // Appended so the ids of the lineups above stay the same.
+  {
+    spotId: 'window',
+    title: 'Window from spawn',
+    side: 'T',
+    type: 'smoke',
+    color: [70, 140, 90],
+    from: { x: 0.85, y: 0.36 }
+  },
+  { spotId: 'window', title: 'Window from palace', side: 'T', type: 'smoke', color: [90, 90, 150] }
 ]
 
 const root = join(userDataDir(), 'sample-library')
@@ -125,7 +139,8 @@ lineups.forEach((l, i) => {
     movement: 'stand',
     jump: i % 2 === 0,
     click: 'left',
-    note: i % 3 === 0 ? 'Sample note: line the crosshair up with the corner.' : ''
+    note: i % 3 === 0 ? 'Sample note: line the crosshair up with the corner.' : '',
+    ...(l.from ? { from: l.from } : {})
   }
   writeFileSync(join(dir, 'lineup.json'), JSON.stringify(lineup, null, 2) + '\n')
 })
