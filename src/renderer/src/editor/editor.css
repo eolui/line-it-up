@@ -330,6 +330,10 @@ td.actions > * {
 .radar-pin.pending {
   z-index: 2;
 }
+.radar-canvas.passive-pins .radar-pin,
+.radar-canvas.passive-pins .pin-label {
+  pointer-events: none;
+}
 .radar-line {
   position: absolute;
   inset: 0;

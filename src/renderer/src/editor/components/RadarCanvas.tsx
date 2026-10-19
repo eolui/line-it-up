@@ -19,6 +19,11 @@ interface Props {
   onPinDrag?: (id: string, pos: { x: number; y: number }) => void
   /** A dashed line under the pins, for example from a throw point to its landing spot. */
   line?: { from: { x: number; y: number }; to: { x: number; y: number } }
+  /**
+   * Pins and labels only show: a click on one counts as a click on the radar at that point, so
+   * onEmptyClick can place something on or right next to a pin.
+   */
+  passivePins?: boolean
 }
 
 const pct = (v: number): string => `${v * 100}%`
@@ -104,7 +109,7 @@ export function RadarCanvas(props: Props): React.JSX.Element {
   return (
     <div
       ref={box}
-      className={`radar-canvas${props.onEmptyClick ? ' clickable' : ''}`}
+      className={`radar-canvas${props.onEmptyClick ? ' clickable' : ''}${props.passivePins ? ' passive-pins' : ''}`}
       onClick={onBoxClick}
       onPointerDownCapture={() => {
         justDragged.current = false
@@ -154,6 +159,7 @@ export function RadarCanvas(props: Props): React.JSX.Element {
               className={cls}
               aria-label={pin.label}
               aria-pressed={pin.selected === true}
+              tabIndex={props.passivePins ? -1 : undefined}
               style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%` }}
               onPointerDown={(e) => {
                 if (!props.onPinDrag || e.button !== 0) return

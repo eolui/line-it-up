@@ -7,7 +7,7 @@ export interface Box {
 }
 
 export interface LabelInput {
-  /** Chip centre in px. */
+  /** Chip centre in px (already kept inside the radar, see clampChip). */
   cx: number
   cy: number
   /** Chip width in px; wider when it holds several numbers. */
@@ -17,12 +17,12 @@ export interface LabelInput {
   h: number
 }
 
+export type LabelSide = 'right' | 'left' | 'above' | 'below'
+
 export interface LabelPlacement {
-  side: 'right' | 'left'
-  /** Vertical shift of the label centre from the chip centre, in px. */
-  dy: number
-  /** Width the label may use; longer text ends in an ellipsis. */
-  maxWidth: number
+  side: LabelSide
+  /** Where the label goes; a box narrower than the label's text means it ends in an ellipsis. */
+  box: Box
 }
 
 export const CHIP_H = 22
@@ -30,6 +30,22 @@ export const CHIP_H = 22
 export const LABEL_GAP = 4
 /** Labels right of this fraction of the radar prefer the left side, like landing pins. */
 const LEFT_FROM = 0.7
+/** A label cut shorter than this is not worth showing. */
+const MIN_LABEL_PX = 40
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
+
+/** Moves a chip's centre so the whole chip stays inside the radar. */
+export function clampChip(
+  cx: number,
+  cy: number,
+  chipW: number,
+  size: number
+): { cx: number; cy: number } {
+  const hw = Math.min(chipW / 2, size / 2)
+  const hh = Math.min(CHIP_H / 2, size / 2)
+  return { cx: clamp(cx, hw, size - hw), cy: clamp(cy, hh, size - hh) }
+}
 
 /** Overlap area; boxes that only touch (within half a pixel) do not overlap. */
 function overlap(a: Box, b: Box): number {
@@ -44,52 +60,99 @@ function outside(b: Box, size: number): number {
 }
 
 /**
- * Places each chip's label beside it, in chip order, so labels stay inside the radar and do not
- * cover chips, obstacles (the landing target) or labels placed before them. Tries the preferred
- * side, then the other side, then shifts of one and two lines; takes the first spot that is
- * clear and not shortened, else the spot with the least overlap and shortening.
+ * The same label beside its chip, cut short of the first box in its way (a chip, the target or a
+ * label placed before it), or null when that leaves too little or nothing is in the way.
+ */
+function trimmed(p: LabelPlacement, blockers: Box[]): LabelPlacement | null {
+  const { box } = p
+  const inRow = blockers.filter(
+    (o) => Math.min(box.y + box.h, o.y + o.h) - Math.max(box.y, o.y) > 0.5
+  )
+  if (p.side === 'right') {
+    const start = box.x
+    if (inRow.some((o) => o.x <= start && o.x + o.w > start)) return null
+    const end = Math.min(box.x + box.w, ...inRow.filter((o) => o.x > start).map((o) => o.x - 2))
+    const w = end - start
+    return w >= MIN_LABEL_PX && w < box.w ? { side: 'right', box: { ...box, w } } : null
+  }
+  if (p.side === 'left') {
+    const end = box.x + box.w
+    if (inRow.some((o) => o.x < end && o.x + o.w >= end)) return null
+    const start = Math.max(box.x, ...inRow.filter((o) => o.x + o.w < end).map((o) => o.x + o.w + 2))
+    const w = end - start
+    return w >= MIN_LABEL_PX && w < box.w ? { side: 'left', box: { ...box, x: start, w } } : null
+  }
+  return null
+}
+
+/** The spots tried for one label, in order of preference. */
+function candidates(l: LabelInput, size: number, lineH: number): LabelPlacement[] {
+  const off = l.chipW / 2 + LABEL_GAP
+  const [pref, other] = l.cx > size * LEFT_FROM ? ['left', 'right'] : ['right', 'left']
+  const beside = (side: string, dy: number): LabelPlacement => {
+    const room = side === 'right' ? size - (l.cx + off) : l.cx - off
+    const w = clamp(l.w, 0, Math.max(0, room))
+    // Beside the chip, the label slides up or down to stay inside the radar.
+    const y = l.h >= size ? 0 : clamp(l.cy + dy - l.h / 2, 0, size - l.h)
+    const x = side === 'right' ? l.cx + off : l.cx - off - w
+    return { side: side as LabelSide, box: { x, y, w, h: l.h } }
+  }
+  const stacked = (side: 'above' | 'below'): LabelPlacement => {
+    const w = Math.min(l.w, size)
+    const x = clamp(l.cx - w / 2, 0, size - w)
+    const y = side === 'above' ? l.cy - CHIP_H / 2 - LABEL_GAP - l.h : l.cy + CHIP_H / 2 + LABEL_GAP
+    return { side, box: { x, y, w, h: l.h } }
+  }
+  const shifted = (n: number): LabelPlacement[] => [
+    beside(pref, n * lineH),
+    beside(pref, -n * lineH),
+    beside(other, n * lineH),
+    beside(other, -n * lineH)
+  ]
+  return [
+    beside(pref, 0),
+    beside(other, 0),
+    ...shifted(1),
+    stacked('above'),
+    stacked('below'),
+    ...shifted(2)
+  ]
+}
+
+/**
+ * Places each chip's label, in chip order, beside the chip (sliding up or down to stay inside the
+ * radar), then shifted by one line, then above or below it, then shifted by two lines; beside the
+ * chip it may also be cut short of what is in its way. Takes the first spot that is clear and not
+ * shortened, otherwise the least shortened clear one. A label with no clear spot of at least
+ * MIN_LABEL_PX is left out (null): covering a chip, the landing target or another label, or
+ * running off the radar, would mislead more than the number alone.
  */
 export function placeThrowLabels(
   labels: LabelInput[],
   size: number,
   lineH: number,
   obstacles: Box[] = []
-): LabelPlacement[] {
-  const chipBoxes = labels.map((l) => ({
-    x: l.cx - l.chipW / 2,
-    y: l.cy - CHIP_H / 2,
-    w: l.chipW,
-    h: CHIP_H
-  }))
+): (LabelPlacement | null)[] {
+  const covers = [
+    ...labels.map((l) => ({ x: l.cx - l.chipW / 2, y: l.cy - CHIP_H / 2, w: l.chipW, h: CHIP_H })),
+    ...obstacles
+  ]
   const placed: Box[] = []
-  const levels = [[0], [lineH, -lineH], [2 * lineH, -2 * lineH]]
   return labels.map((l) => {
-    const off = l.chipW / 2 + LABEL_GAP
-    const sides =
-      l.cx > size * LEFT_FROM ? (['left', 'right'] as const) : (['right', 'left'] as const)
-    let best: { p: LabelPlacement; box: Box; cost: number } | null = null
-    for (const dys of levels) {
-      for (const side of sides) {
-        for (const dy of dys) {
-          const room = side === 'right' ? size - (l.cx + off) : l.cx - off
-          const w = Math.max(0, Math.min(l.w, room))
-          const box = {
-            x: side === 'right' ? l.cx + off : l.cx - off - w,
-            y: l.cy + dy - l.h / 2,
-            w,
-            h: l.h
-          }
-          let cost = (l.w - w) * l.h + outside(box, size)
-          for (const o of [...chipBoxes, ...obstacles, ...placed]) cost += overlap(box, o)
-          if (!best || cost < best.cost) best = { p: { side, dy, maxWidth: w }, box, cost }
-          if (cost === 0) break
-        }
-        if (best?.cost === 0) break
-      }
-      if (best?.cost === 0) break
+    const blockers = [...covers, ...placed]
+    let best: { p: LabelPlacement; cost: number } | null = null
+    for (const p of candidates(l, size, lineH).flatMap((c) => [c, trimmed(c, blockers)])) {
+      if (!p) continue
+      const stub = p.box.w < Math.min(l.w, MIN_LABEL_PX)
+      let cover = outside(p.box, size)
+      for (const o of blockers) cover += overlap(p.box, o)
+      if (cover > 0 || stub) continue
+      const cost = (l.w - p.box.w) * l.h
+      if (!best || cost < best.cost) best = { p, cost }
+      if (cost === 0) break
     }
-    // The loops always try at least one spot, so best is set.
-    placed.push(best!.box)
-    return best!.p
+    if (!best) return null
+    placed.push(best.p.box)
+    return best.p
   })
 }

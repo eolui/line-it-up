@@ -159,6 +159,10 @@ body,
   display: flex;
   flex-direction: column;
 }
+/* ThrowsView switches to the text list before the radar gets this small. */
+.throws .radar-wrap {
+  min-height: 96px;
+}
 .throw-lines {
   position: absolute;
   inset: 0;
@@ -184,7 +188,8 @@ body,
     0 0 0 2px rgba(0, 0, 0, 0.6),
     inset 0 0 0 2px rgba(0, 0, 0, 0.6);
 }
-/* Placed by ThrowsView (side, shift and width); font size and line height match it. */
+/* Placed by ThrowsView (box and side); font size and line height match its constants. Unlike
+   landing-pin labels these stay at every radar size: small panels get the text list instead. */
 .pin-label.throw-label {
   display: flex;
   flex-direction: column;
@@ -192,13 +197,9 @@ body,
   line-height: 14px;
 }
 .pin-label.throw-label > span {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-@container (max-height: 220px) {
-  .pin-label.throw-label {
-    display: none;
-  }
 }
 .pin-dot.throw-chip {
   width: auto;
@@ -207,38 +208,53 @@ body,
   border-radius: 11px;
   white-space: nowrap;
 }
-.unplaced {
-  flex-shrink: 0;
+/* Row sizes match throws-layout.ts, which also sets the columns. The list shrinks and clips,
+   never overruns. */
+.throw-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
   list-style: none;
-  margin: 0;
+  margin: 4px 0 0;
   padding: 0 4px;
   font-size: 12px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 4px 12px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 17px;
+  gap: 1px 12px;
+  align-content: start;
 }
-.unplaced li {
+.throw-list.compact {
+  flex: 1 1 auto;
+  margin-top: 0;
+}
+.throw-list li {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
   white-space: nowrap;
 }
-.unplaced-label {
-  min-width: 0;
+.entry-label {
+  flex: 0 1 auto;
+  min-width: 40px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.unplaced .muted {
-  flex-shrink: 0;
+/* In a narrow column "no position" gives way before the title does. */
+.throw-list .no-position {
+  flex: 0 3 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pin-dot.inline {
   position: static;
   flex-shrink: 0;
   transform: none;
-  width: 18px;
-  height: 18px;
-  font-size: 11px;
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
 }
 .lineup {
   display: grid;

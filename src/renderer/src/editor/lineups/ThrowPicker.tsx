@@ -18,6 +18,8 @@ export function ThrowPicker({ radarUrl, landing, value, onChange }: Props): Reac
         radarUrl={radarUrl}
         pins={throwPins(landing, value)}
         line={landing && value ? { from: value, to: landing } : undefined}
+        // The throw point can go on or right next to the landing spot, or under a label.
+        passivePins
         onEmptyClick={(pos) => onChange(pos)}
       />
       <div className="throw-picker-foot">
