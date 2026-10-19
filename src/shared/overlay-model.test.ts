@@ -3,7 +3,7 @@ import { DEFAULT_HOTKEYS, NUMPAD_HOTKEYS } from './hotkeys'
 import { buildOverlayModel, pinsHint, type OverlayDisplayPrefs } from './overlay-model'
 import type { Spot } from './types'
 import { initialOverlayState, type OverlayState } from './overlay-state'
-import { makeLineup, mirage, snapshotOf } from './test-fixtures'
+import { makeLineup, mirage, snapshotOf, threeAtWindow } from './test-fixtures'
 
 const prefs: OverlayDisplayPrefs = {
   opacity: 0.9,
@@ -13,17 +13,8 @@ const prefs: OverlayDisplayPrefs = {
 }
 const snap = snapshotOf(mirage())
 
-// Window order: w2 (point in band 1), w1 (point in band 5), w3 (no point).
-const threeAtWindow = snapshotOf(
-  mirage({
-    lineups: [
-      makeLineup({ id: 'w1', spotId: 'window', title: 'From spawn', from: { x: 0.5, y: 0.9 } }),
-      makeLineup({ id: 'w2', spotId: 'window', title: 'From top mid', from: { x: 0.6, y: 0.3 } }),
-      makeLineup({ id: 'w3', spotId: 'window', title: 'Mid smoke' }),
-      makeLineup({ id: 'j1', spotId: 'jungle', title: 'Jungle' })
-    ]
-  })
-)
+// Window's spot order: w2, w1, w3 (see threeAtWindow).
+const threeSnap = snapshotOf(threeAtWindow())
 
 function onMirage(overrides: Partial<OverlayState> = {}): OverlayState {
   return { ...initialOverlayState({ visible: true, map: 'de_mirage', side: 'T' }), ...overrides }
@@ -223,7 +214,7 @@ describe('buildOverlayModel', () => {
 describe('throw view', () => {
   it('builds the throws body with markers and unplaced entries', () => {
     const state = onMirage({ view: 'throws', spotId: 'window' })
-    const m = buildOverlayModel(state, threeAtWindow, 'live', prefs)
+    const m = buildOverlayModel(state, threeSnap, 'live', prefs)
     expect(m.body).toEqual({
       kind: 'throws',
       radarUrl: 'lineup://library/de_mirage/radar.png?v=1',
@@ -283,7 +274,7 @@ describe('throw view', () => {
   it('clamps a throw page that no longer exists', () => {
     const m = buildOverlayModel(
       onMirage({ view: 'throws', spotId: 'window', throwPage: 4 }),
-      threeAtWindow,
+      threeSnap,
       'live',
       prefs
     )
@@ -311,11 +302,25 @@ describe('throw view', () => {
     expect(m.body.kind).toBe('callouts')
   })
 
+  it('keeps showing the open lineup after an edit reorders the spot', () => {
+    // Showing w1 "From spawn" at index 1; the edit moves its throw point to the top of the radar.
+    const state = onMirage({ view: 'lineup', spotId: 'window', lineupIndex: 1, lineupId: 'w1' })
+    const edited = snapshotOf({
+      ...threeAtWindow(),
+      lineups: threeAtWindow().lineups.map((l) =>
+        l.id === 'w1' ? { ...l, from: { x: 0.5, y: 0.05 } } : l
+      )
+    })
+    const m = buildOverlayModel(state, edited, 'live', prefs)
+    expect(m.body).toMatchObject({ kind: 'lineup', index: 0, total: 3 })
+    expect(m.body.kind === 'lineup' && m.body.lineup.title).toBe('From spawn')
+  })
+
   it('uses spot order in the lineup view', () => {
     const at = (lineupIndex: number): string => {
       const m = buildOverlayModel(
         onMirage({ view: 'lineup', spotId: 'window', lineupIndex }),
-        threeAtWindow,
+        threeSnap,
         'live',
         prefs
       )

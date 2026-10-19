@@ -42,7 +42,9 @@ export function spotLineups(
   type: UtilityType,
   spotId: string
 ): LineupRecord[] {
-  return lineupsFor(map, side, type, spotId).sort(byThrowOrder)
+  return lineupsFor(map, side, type)
+    .filter((l) => l.spotId === spotId)
+    .sort(byThrowOrder)
 }
 
 /** Groups markers so numbers never cover each other; chips form in marker order. */

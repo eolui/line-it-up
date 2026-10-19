@@ -3,18 +3,14 @@ import type { LineupRecord, MapData, Side, Spot, UtilityType } from './types'
 export const PINS_PER_PAGE = 9
 export const ROW_BANDS = 6
 
+/** The lineups for a side and type, in library order; spotLineups orders one spot's lineups. */
 export function lineupsFor(
   map: MapData | undefined,
   side: Side,
-  type: UtilityType,
-  spotId?: string
+  type: UtilityType
 ): LineupRecord[] {
   if (!map) return []
-  return map.lineups
-    .filter(
-      (l) => l.side === side && l.type === type && (spotId === undefined || l.spotId === spotId)
-    )
-    .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
+  return map.lineups.filter((l) => l.side === side && l.type === type)
 }
 
 /** The row band (0 to ROW_BANDS - 1) of a radar y fraction, for reading order. */

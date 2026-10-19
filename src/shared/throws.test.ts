@@ -109,6 +109,17 @@ describe('throwChips', () => {
     ])
   })
 
+  it('joins a chip only within the gap of its first point, not of a later member', () => {
+    // 0.52 is 0.02 from the chip at 0.50 and joins it; 0.54 is 0.02 from 0.52 but 0.04 from 0.50.
+    const chips = throwChips([
+      { n: 1, label: 'A', x: 0.5, y: 0.5 },
+      { n: 2, label: 'B', x: 0.52, y: 0.5 },
+      { n: 3, label: 'C', x: 0.54, y: 0.5 }
+    ])
+    expect(chips.map((c) => c.ns)).toEqual([[1, 2], [3]])
+    expect(chips.map((c) => c.x)).toEqual([0.5, 0.54])
+  })
+
   it('returns no chips for no markers', () => {
     expect(throwChips([])).toEqual([])
   })

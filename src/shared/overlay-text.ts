@@ -41,7 +41,8 @@ function buildText(model: OverlayModel): OverlayText {
     if (body.pageCount > 1) list.push({ key: hints.nextPage, label: 'more pins' })
     list.push({ key: hints.callouts, label: 'callouts' })
   } else if (body.kind === 'throws') {
-    context = { label: body.spot.name, count: `${body.total} lineups` }
+    const page = body.pageCount > 1 ? ` \u00b7 page ${body.page + 1} of ${body.pageCount}` : ''
+    context = { label: body.spot.name, count: `${body.total} lineups${page}` }
     list.length = 0
     list.push({ key: hints.pins, label: 'open' })
     if (body.pageCount > 1) list.push({ key: hints.nextPage, label: 'more' })

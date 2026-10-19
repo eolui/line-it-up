@@ -29,7 +29,7 @@ function model(body: OverlayBody, callouts = false): OverlayModel {
   }
 }
 
-function throwsBody(over: { total: number; pageCount: number }): OverlayBody {
+function throwsBody(over: { total: number; pageCount: number; page?: number }): OverlayBody {
   return {
     kind: 'throws',
     radarUrl: '',
@@ -106,9 +106,24 @@ describe('overlayText', () => {
     })
   })
 
+  it('shows the throw page in the header only with several pages', () => {
+    expect(overlayText(model(throwsBody({ total: 3, pageCount: 1 }))).context).toEqual({
+      label: 'Window',
+      count: '3 lineups'
+    })
+    expect(overlayText(model(throwsBody({ total: 11, pageCount: 2 }))).context).toEqual({
+      label: 'Window',
+      count: '11 lineups \u00b7 page 1 of 2'
+    })
+    expect(overlayText(model(throwsBody({ total: 11, pageCount: 2, page: 1 }))).context).toEqual({
+      label: 'Window',
+      count: '11 lineups \u00b7 page 2 of 2'
+    })
+  })
+
   it('offers more only when the throw view has several pages', () => {
     const paged = overlayText(model(throwsBody({ total: 11, pageCount: 2 })))
-    expect(paged.context).toEqual({ label: 'Window', count: '11 lineups' })
+    expect(paged.context?.label).toBe('Window')
     expect(paged.hints).toEqual([
       { key: 'Num 1-9', label: 'open' },
       { key: 'Num 0', label: 'more' },

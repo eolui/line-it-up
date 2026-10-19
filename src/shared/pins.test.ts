@@ -4,9 +4,10 @@ import { makeLineup, mirage } from './test-fixtures'
 import type { Spot } from './types'
 
 describe('lineupsFor', () => {
-  it('filters by side, type and spot, sorted by title', () => {
-    const titles = lineupsFor(mirage(), 'T', 'smoke', 'window').map((l) => l.title)
-    expect(titles).toEqual(['Window from spawn', 'Window from top mid'])
+  it('filters by side and type and keeps library order (spotLineups orders a spot)', () => {
+    expect(lineupsFor(mirage(), 'T', 'smoke').map((l) => l.id)).toEqual(['jungle-1', 'w2', 'w1'])
+    expect(lineupsFor(mirage(), 'T', 'flash').map((l) => l.id)).toEqual(['ct-flash'])
+    expect(lineupsFor(mirage(), 'CT', 'smoke').map((l) => l.id)).toEqual(['short-ct'])
   })
   it('returns an empty list for a missing map', () => {
     expect(lineupsFor(undefined, 'T', 'smoke')).toEqual([])

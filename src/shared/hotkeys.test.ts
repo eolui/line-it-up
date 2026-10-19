@@ -8,6 +8,7 @@ import {
   modifierVariants,
   variantCollisions,
   HOTKEY_ACTIONS,
+  HOTKEY_LABELS,
   hotkeyToEvent,
   keyEventToAccelerator
 } from './hotkeys'
@@ -216,5 +217,21 @@ describe('modifier order', () => {
   it('detects duplicates regardless of modifier order', () => {
     const b = { ...DEFAULT_HOTKEYS, toggle: 'Control+Shift+F9', back: 'Shift+Control+F9' }
     expect(duplicateBindings(b)).toEqual(['toggle', 'back'])
+  })
+})
+
+describe('HOTKEY_LABELS', () => {
+  it('names the number keys for both views they open', () => {
+    expect(HOTKEY_ACTIONS.filter((a) => a.startsWith('pin')).map((a) => HOTKEY_LABELS[a])).toEqual(
+      Array.from({ length: 9 }, (_, i) => `Open number ${i + 1}`)
+    )
+    expect(HOTKEY_LABELS.nextPage).toBe('Next page')
+    expect(HOTKEY_LABELS.back).toBe('Back')
+  })
+
+  it('labels every action, each differently', () => {
+    const labels = HOTKEY_ACTIONS.map((a) => HOTKEY_LABELS[a])
+    expect(labels.every((l) => l.trim() !== '')).toBe(true)
+    expect(new Set(labels).size).toBe(labels.length)
   })
 })

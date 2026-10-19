@@ -41,14 +41,15 @@
 ### Overlay state
 
 - `OverlayView` becomes `'radar' | 'throws' | 'lineup'`.
-- `OverlayState` gains `throwPage: number` (default 0). The radar `page` is kept while in the throw and lineup views, so back returns to the same radar page.
+- `OverlayState` gains `throwPage: number` (default 0, and always 0 outside the throw view). The radar `page` is kept while in the throw and lineup views, so back returns to the same radar page.
+- `OverlayState` gains `lineupId: string | null`: the lineup the lineup view shows (null in the other views), set whenever the lineup view opens or `nextLineup` / `prevLineup` moves. `reconcile` follows it: if an edit reorders the spot (a throw point added, a rename), `lineupIndex` moves to where that lineup now is, so the panel keeps showing it; if it was deleted, the index is clamped as before and `lineupId` becomes the lineup now shown.
 - `openPin n` in the radar view: the spot's lineup count decides the view. 1 lineup: `view: 'lineup'`, `lineupIndex: 0`. 2 or more: `view: 'throws'`, `throwPage: 0`.
 - `openPin n` in the throw view: entry `throwPage * 9 + (n - 1)` in the spot's order, if it exists, opens with `view: 'lineup'` and that `lineupIndex`.
 - `nextPage` in the throw view pages the throw entries (9 per page, wrapping), like pins in the radar view.
 - `back` in the lineup view: if the spot has 2 or more lineups, go to the throw view with `throwPage` set to the page that holds the current lineup; otherwise go to the radar. `back` in the throw view: go to the radar (radar `page` kept).
 - `nextLineup` / `prevLineup`: unchanged, but in the new order.
 - `cycleType`, map or side changes, and `callouts` behave as today (cycleType and map/side changes go to the radar view and reset `throwPage`).
-- `reconcile`: in the throw view, if the spot now has 0 lineups go to the radar; if it has exactly 1, show it in the lineup view; clamp `throwPage` to the last page. The lineup view rules stay as they are.
+- `reconcile`: in the throw view, if the spot now has 0 lineups go to the radar; if it has exactly 1, show it in the lineup view; clamp `throwPage` to the last page. The lineup view rules stay as they are, plus `lineupId` above. In both views a `spotId` that is not in the map's spots counts as 0 lineups.
 
 ### Overlay model and text
 
@@ -57,8 +58,8 @@
   - `unplaced`: `{ n, label }` for the entries on this page without one.
   - `n` is 1–9 within the page.
 - The radar shows the landing spot as a highlighted target, each marker as a numbered dot with a line to the landing spot, and the `unplaced` entries as a numbered list under the radar ("4 Mid smoke · no position").
-- Markers closer than 0.03 (in radar fractions) to an earlier marker on the page join that marker's chip, which holds all their numbers ("1 2") at the first marker's point, so numbers never cover each other. Chips form in entry order.
-- Header context: label = spot name, count = "<total> lineups".
+- A marker within 0.03 (in radar fractions, strictly less) of an earlier chip's point (its first marker) joins that chip, which holds all their numbers ("1 2") at that point, so numbers never cover each other. Chips form in entry order.
+- Header context: label = spot name, count = "<total> lineups", followed by " · page N of M" when there is more than one page (for example "11 lineups · page 2 of 2").
 - Footer hints in the throw view: `<pins> open`, `<nextPage> more` (only with more than one page), `<back> back`, `<callouts> callouts`, `<toggle> hide`. Blank keys are dropped as elsewhere.
 
 ### Editor

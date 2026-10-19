@@ -43,6 +43,21 @@ export function mirage(overrides: Partial<MapData> = {}): MapData {
   }
 }
 
+/**
+ * Mirage with three T smokes at Window (two with throw points, one without) and one at Jungle.
+ * Pins in reading order: 1 Jungle, 2 Window. Window's spot order: w2, w1, w3.
+ */
+export function threeAtWindow(): MapData {
+  return mirage({
+    lineups: [
+      makeLineup({ id: 'w1', spotId: 'window', title: 'From spawn', from: { x: 0.5, y: 0.9 } }),
+      makeLineup({ id: 'w2', spotId: 'window', title: 'From top mid', from: { x: 0.6, y: 0.3 } }),
+      makeLineup({ id: 'w3', spotId: 'window', title: 'Mid smoke' }),
+      makeLineup({ id: 'j1', spotId: 'jungle', title: 'Jungle' })
+    ]
+  })
+}
+
 export function snapshotOf(...maps: MapData[]): LibrarySnapshot {
   return { maps: Object.fromEntries(maps.map((m) => [m.map, m])), problems: [] }
 }
