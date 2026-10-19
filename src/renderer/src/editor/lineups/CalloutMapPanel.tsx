@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { cleanIpcError } from '@shared/ipc-errors'
 import { mapDisplayName } from '@shared/maps'
 import type { MapData } from '@shared/types'
@@ -17,6 +17,8 @@ export function CalloutMapPanel({
   const [confirming, setConfirming] = useState(false)
   const version = data?.calloutsVersion ?? null
   const has = version !== null
+  const [broken, setBroken] = useState(false)
+  useEffect(() => setBroken(false), [map, version])
 
   const run = async (fn: () => Promise<void>): Promise<void> => {
     setBusy(true)
@@ -53,32 +55,38 @@ export function CalloutMapPanel({
   }
 
   return (
-    <div className="callout-panel">
-      {has && (
-        <img
-          className="callout-preview"
-          src={calloutsUrl(map, version)}
-          alt={`Callout map for ${mapDisplayName(map)}`}
-        />
-      )}
-      <div
-        className={`drop-zone${has ? ' compact' : ''}${over ? ' over' : ''}`}
-        onDragOver={(e) => {
-          e.preventDefault()
-          setOver(true)
-        }}
-        onDragLeave={(e) => {
-          if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
-          setOver(false)
-        }}
-        onDrop={(e) => {
-          e.preventDefault()
-          setOver(false)
-          if (busy) return
-          const file = e.dataTransfer.files[0]
-          if (file) void importPath(window.api.getPathForFile(file))
-        }}
-      >
+    <div
+      className="callout-panel"
+      onDragOver={(e) => {
+        e.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+        setOver(false)
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        setOver(false)
+        if (busy) return
+        const file = e.dataTransfer.files[0]
+        if (file) void importPath(window.api.getPathForFile(file))
+      }}
+    >
+      {has &&
+        (broken ? (
+          <p className="error" role="alert">
+            This callout map can&apos;t be shown. Replace or remove it.
+          </p>
+        ) : (
+          <img
+            className="callout-preview"
+            src={calloutsUrl(map, version)}
+            alt={`Callout map for ${mapDisplayName(map)}`}
+            onError={() => setBroken(true)}
+          />
+        ))}
+      <div className={`drop-zone${has ? ' compact' : ''}${over ? ' over' : ''}`}>
         {has ? (
           <span>Drop a new callout map image here to replace it, or</span>
         ) : (
@@ -96,7 +104,7 @@ export function CalloutMapPanel({
               <button type="button" disabled={busy} onClick={() => void remove()}>
                 Yes
               </button>
-              <button type="button" disabled={busy} onClick={() => setConfirming(false)}>
+              <button type="button" autoFocus disabled={busy} onClick={() => setConfirming(false)}>
                 No
               </button>
             </>

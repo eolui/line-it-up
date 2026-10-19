@@ -12,6 +12,12 @@ export interface OverlayText {
 }
 
 export function overlayText(model: OverlayModel): OverlayText {
+  const text = buildText(model)
+  // A blank key means the action is unbound: leave its hint out.
+  return { ...text, hints: text.hints.filter((h) => h.key.trim() !== '') }
+}
+
+function buildText(model: OverlayModel): OverlayText {
   const { body, hints } = model
   let context: OverlayText['context'] = null
   const list: HintView[] = [{ key: hints.cycleType, label: 'type' }]
@@ -38,7 +44,8 @@ export function overlayText(model: OverlayModel): OverlayText {
     context = { label: body.lineup.spotName, count: `${body.index + 1} of ${body.total}` }
     list.length = 0
     if (body.total > 1) {
-      list.push({ key: `${hints.nextLineup}/${hints.prevLineup}`, label: 'other lineups' })
+      const key = [hints.nextLineup, hints.prevLineup].filter((k) => k !== '').join('/')
+      list.push({ key, label: 'other lineups' })
     }
     list.push({ key: hints.back, label: 'back' })
   }

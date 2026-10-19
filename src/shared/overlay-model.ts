@@ -71,9 +71,10 @@ export interface OverlayDisplayPrefs {
   hotkeys: HotkeyBindings
 }
 
-function pinsHint(h: HotkeyBindings): string {
+export function pinsHint(h: HotkeyBindings): string {
   const a = acceleratorLabel(h.pin1)
   const b = acceleratorLabel(h.pin9)
+  if (a === '' || b === '') return a || b
   if (/^Num \d$/.test(a) && /^Num \d$/.test(b)) return `Num ${a.slice(4)}-${b.slice(4)}`
   // Same modifiers and a single key each: "Alt+1-9" reads better than "Alt+1-Alt+9".
   const pa = a.split('+')

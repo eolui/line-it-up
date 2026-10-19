@@ -117,7 +117,9 @@ export function LineupList(props: Props): React.JSX.Element {
                       >
                         Yes
                       </button>
-                      <button onClick={() => setConfirmId(null)}>No</button>
+                      <button autoFocus onClick={() => setConfirmId(null)}>
+                        No
+                      </button>
                     </>
                   ) : (
                     <>

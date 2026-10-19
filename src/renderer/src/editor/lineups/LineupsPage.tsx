@@ -85,7 +85,8 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
 
   const changeMap = (next: string): void => {
     setMap(next)
-    setMode({ kind: 'list' })
+    // The spots and callout tabs follow the map; a lineup form belongs to the old one.
+    setMode((m) => (m.kind === 'form' ? { kind: 'list' } : m))
     setError(null)
     reportFallback(next, fallbackSide)
   }

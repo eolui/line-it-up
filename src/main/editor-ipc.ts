@@ -21,6 +21,8 @@ import { normalizeSettings } from './settings'
 
 const RECENT_SCREENSHOTS = 20
 const IMAGE_PATH = /\.(png|jpe?g)$/i
+/** Callout maps are downscaled to this on import: plenty for the overlay panel. */
+const CALLOUTS_MAX_SIDE = 2048
 
 function imagePath(value: unknown): string {
   if (typeof value !== 'string' || !isAbsolute(value) || !IMAGE_PATH.test(value)) {
@@ -109,7 +111,7 @@ export function registerEditorIpc(c: AppController): void {
 
   handle(IPC.calloutsImport, async (_e, map: string, filePath: string) => {
     if (typeof map !== 'string' || !isValidMapId(map)) throw new Error(`Invalid map id: ${map}`)
-    const png = imagePng(imagePath(filePath))
+    const png = imagePng(imagePath(filePath), CALLOUTS_MAX_SIDE)
     try {
       await saveCallouts(root(), map, png)
     } finally {

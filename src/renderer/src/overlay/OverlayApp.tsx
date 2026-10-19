@@ -41,13 +41,15 @@ export function OverlayApp(): React.JSX.Element | null {
           </span>
         )}
       </header>
-      <nav className="types">
-        {UTILITY_TYPES.map((t) => (
-          <span key={t} className={t === model.type ? 'on' : ''}>
-            {UTILITY_LABELS[t]}
-          </span>
-        ))}
-      </nav>
+      {!model.callouts && (
+        <nav className="types">
+          {UTILITY_TYPES.map((t) => (
+            <span key={t} className={t === model.type ? 'on' : ''}>
+              {UTILITY_LABELS[t]}
+            </span>
+          ))}
+        </nav>
+      )}
       <main className="body">
         {body.kind === 'message' && <p className="message">{body.text}</p>}
         {body.kind === 'radar' && <RadarView radarUrl={body.radarUrl} pins={body.pins} />}

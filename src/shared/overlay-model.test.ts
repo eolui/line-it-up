@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_HOTKEYS, NUMPAD_HOTKEYS } from './hotkeys'
-import { buildOverlayModel, type OverlayDisplayPrefs } from './overlay-model'
+import { buildOverlayModel, pinsHint, type OverlayDisplayPrefs } from './overlay-model'
 import type { Spot } from './types'
 import { initialOverlayState, type OverlayState } from './overlay-state'
 import { makeLineup, mirage, snapshotOf } from './test-fixtures'
@@ -205,5 +205,13 @@ describe('buildOverlayModel', () => {
       kind: 'message',
       text: 'Waiting for CS2. You can also pick a map in the editor.'
     })
+  })
+})
+
+describe('pinsHint', () => {
+  it('skips blank pin keys', () => {
+    expect(pinsHint({ ...DEFAULT_HOTKEYS, pin9: '' })).toBe('Alt+1')
+    expect(pinsHint({ ...DEFAULT_HOTKEYS, pin1: '' })).toBe('Alt+9')
+    expect(pinsHint({ ...DEFAULT_HOTKEYS, pin1: '', pin9: '' })).toBe('')
   })
 })

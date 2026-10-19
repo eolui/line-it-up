@@ -13,9 +13,27 @@ export function toJpegBuffer(path: string, maxWidth = 1600, quality = 85): Buffe
   return img.toJPEG(quality)
 }
 
-/** Loads an image once and returns its PNG bytes. */
-export function imagePng(path: string): Buffer {
-  return load(path).toPNG()
+/** Size after scaling the longest side down to maxSide; never upscales. */
+export function fitWithin(
+  width: number,
+  height: number,
+  maxSide: number
+): { width: number; height: number } {
+  const longest = Math.max(width, height)
+  if (longest <= maxSide) return { width, height }
+  const k = maxSide / longest
+  return { width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)) }
+}
+
+/** Loads an image once and returns its PNG bytes, optionally scaled down to maxSide. */
+export function imagePng(path: string, maxSide?: number): Buffer {
+  let img = load(path)
+  if (maxSide !== undefined) {
+    const { width, height } = img.getSize()
+    const fit = fitWithin(width, height, maxSide)
+    if (fit.width !== width || fit.height !== height) img = img.resize({ ...fit, quality: 'best' })
+  }
+  return img.toPNG()
 }
 
 /** Loads a radar image once: its size and PNG bytes. */

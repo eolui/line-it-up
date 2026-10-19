@@ -101,4 +101,15 @@ describe('overlayText', () => {
       ]
     })
   })
+
+  it('drops hints whose key is blank', () => {
+    const blank = { ...model({ kind: 'radar', radarUrl: '', pins: [], page: 0, pageCount: 1 }) }
+    blank.hints = { ...hints, callouts: '', pins: '' }
+    expect(overlayText(blank).hints.map((h) => h.label)).toEqual(['type', 'hide'])
+    const lineupModel = model({ kind: 'lineup', lineup, index: 0, total: 2 })
+    lineupModel.hints = { ...hints, nextLineup: '' }
+    expect(overlayText(lineupModel).hints[0]).toEqual({ key: 'Num -', label: 'other lineups' })
+    lineupModel.hints = { ...hints, nextLineup: '', prevLineup: '' }
+    expect(overlayText(lineupModel).hints.map((h) => h.label)).toEqual(['back', 'hide'])
+  })
 })
