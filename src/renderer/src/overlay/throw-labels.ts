@@ -19,6 +19,14 @@ export interface LabelInput {
 
 export type LabelSide = 'right' | 'left' | 'above' | 'below'
 
+/** A dashed line from a chip to the landing target, in px. */
+export interface Segment {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+}
+
 export interface LabelPlacement {
   side: LabelSide
   /** Where the label goes; a box narrower than the label's text means it ends in an ellipsis. */
@@ -32,6 +40,8 @@ export const LABEL_GAP = 4
 const LEFT_FROM = 0.7
 /** A label cut shorter than this is not worth showing. */
 const MIN_LABEL_PX = 40
+/** Text across a dashed line costs as much as cutting this many px off the label: a little. */
+const LINE_COST_PX = 4
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
 
@@ -54,9 +64,43 @@ function overlap(a: Box, b: Box): number {
   return w > 0.5 && h > 0.5 ? w * h : 0
 }
 
+/** Whether the segment passes through the box (shrunk by a pixel, so grazing an edge is fine). */
+export function crosses(s: Segment, b: Box): boolean {
+  const x0 = b.x + 1
+  const y0 = b.y + 1
+  const x1 = b.x + b.w - 1
+  const y1 = b.y + b.h - 1
+  if (x1 <= x0 || y1 <= y0) return false
+  // Liang-Barsky: clip the segment's parameter range to the box.
+  const dx = s.x2 - s.x1
+  const dy = s.y2 - s.y1
+  let t0 = 0
+  let t1 = 1
+  for (const [p, q] of [
+    [-dx, s.x1 - x0],
+    [dx, x1 - s.x1],
+    [-dy, s.y1 - y0],
+    [dy, y1 - s.y1]
+  ]) {
+    if (p === 0) {
+      if (q < 0) return false
+    } else {
+      const t = q / p
+      if (p < 0) t0 = Math.max(t0, t)
+      else t1 = Math.min(t1, t)
+      if (t0 > t1) return false
+    }
+  }
+  return true
+}
+
+/** Area under this (px²) is float rounding, not real overlap. */
+const AREA_EPSILON = 0.5
+
 /** Area of the box outside the square radar. */
 function outside(b: Box, size: number): number {
-  return b.w * b.h - overlap(b, { x: 0, y: 0, w: size, h: size })
+  const area = b.w * b.h - overlap(b, { x: 0, y: 0, w: size, h: size })
+  return area < AREA_EPSILON ? 0 : area
 }
 
 /**
@@ -122,8 +166,9 @@ function candidates(l: LabelInput, size: number, lineH: number): LabelPlacement[
 /**
  * Places each chip's label, in chip order, beside the chip (sliding up or down to stay inside the
  * radar), then shifted by one line, then above or below it, then shifted by two lines; beside the
- * chip it may also be cut short of what is in its way. Takes the first spot that is clear and not
- * shortened, otherwise the least shortened clear one. A label with no clear spot of at least
+ * chip it may also be cut short of what is in its way. Takes the first spot that is clear, not
+ * shortened and off the dashed `lines`, otherwise the clear one that is least shortened (crossing
+ * a line counts as a few px of shortening). A label with no clear spot of at least
  * MIN_LABEL_PX is left out (null): covering a chip, the landing target or another label, or
  * running off the radar, would mislead more than the number alone.
  */
@@ -131,7 +176,8 @@ export function placeThrowLabels(
   labels: LabelInput[],
   size: number,
   lineH: number,
-  obstacles: Box[] = []
+  obstacles: Box[] = [],
+  lines: Segment[] = []
 ): (LabelPlacement | null)[] {
   const covers = [
     ...labels.map((l) => ({ x: l.cx - l.chipW / 2, y: l.cy - CHIP_H / 2, w: l.chipW, h: CHIP_H })),
@@ -146,8 +192,10 @@ export function placeThrowLabels(
       const stub = p.box.w < Math.min(l.w, MIN_LABEL_PX)
       let cover = outside(p.box, size)
       for (const o of blockers) cover += overlap(p.box, o)
-      if (cover > 0 || stub) continue
-      const cost = (l.w - p.box.w) * l.h
+      if (cover >= AREA_EPSILON || stub) continue
+      let cost = (l.w - p.box.w) * l.h
+      // Crossing a dashed line only ranks a spot lower; it never rules one out.
+      for (const s of lines) if (crosses(s, p.box)) cost += LINE_COST_PX * l.h
       if (!best || cost < best.cost) best = { p, cost }
       if (cost === 0) break
     }

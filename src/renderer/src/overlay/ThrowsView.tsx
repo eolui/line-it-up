@@ -83,7 +83,13 @@ function placeChips(
     w: TARGET_PX,
     h: TARGET_PX
   }
-  const labels = placeThrowLabels(inputs, size, LABEL_LINE_PX, [target])
+  const lines = centres.map((c) => ({
+    x1: c.cx,
+    y1: c.cy,
+    x2: spot.x * size,
+    y2: spot.y * size
+  }))
+  const labels = placeThrowLabels(inputs, size, LABEL_LINE_PX, [target], lines)
   return chips.map((chip, i) => ({ chip, cx: centres[i].cx, cy: centres[i].cy, label: labels[i] }))
 }
 

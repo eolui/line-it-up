@@ -233,20 +233,19 @@ body,
   align-items: center;
   gap: 6px;
   min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
 }
+/* The title takes the ellipsis; "no position" always shows in full, so an unplaced entry never
+   looks placed. */
 .entry-label {
   flex: 0 1 auto;
-  min-width: 40px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* In a narrow column "no position" gives way before the title does. */
-.throw-list .no-position {
-  flex: 0 3 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.throw-list .no-position {
+  flex-shrink: 0;
 }
 .pin-dot.inline {
   position: static;

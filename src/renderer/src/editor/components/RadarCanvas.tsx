@@ -152,6 +152,15 @@ export function RadarCanvas(props: Props): React.JSX.Element {
           const cls = ['radar-pin', pin.selected ? 'selected' : '', pin.pending ? 'pending' : '']
             .filter(Boolean)
             .join(' ')
+          const style = { left: `${pos.x * 100}%`, top: `${pos.y * 100}%` }
+          // Passive pins only mark a point, so they are not controls for screen readers either.
+          if (props.passivePins) {
+            return (
+              <span key={pin.id} className={cls} aria-hidden="true" style={style}>
+                <span className="pin-dot" />
+              </span>
+            )
+          }
           return (
             <button
               key={pin.id}
@@ -159,8 +168,7 @@ export function RadarCanvas(props: Props): React.JSX.Element {
               className={cls}
               aria-label={pin.label}
               aria-pressed={pin.selected === true}
-              tabIndex={props.passivePins ? -1 : undefined}
-              style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%` }}
+              style={style}
               onPointerDown={(e) => {
                 if (!props.onPinDrag || e.button !== 0) return
                 const p = pointerPos(e)

@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   CHIP_H,
   clampChip,
+  crosses,
   LABEL_GAP,
   placeThrowLabels,
   type Box,
   type LabelInput,
-  type LabelPlacement
+  type LabelPlacement,
+  type Segment
 } from './throw-labels'
 
 const LINE = 14
@@ -179,12 +181,73 @@ describe('placeThrowLabels', () => {
     expect(shown).toEqual(rightOf(label(200, 150)))
   })
 
+  it('takes a full spot flush with the radar edge despite rounding', () => {
+    // The sample's Window on a 286 px radar: below "3", flush with the right edge, is clear.
+    const size = 286
+    const target = { x: 0.5 * size - 15, y: 0.45 * size - 15, w: 30, h: 30 }
+    const placed = placeThrowLabels(
+      [
+        label(0.62 * size, 0.32 * size, 123, 2 * LINE, 29),
+        label(0.85 * size, 0.36 * size, 107, LINE, 22)
+      ],
+      size,
+      LINE,
+      [target]
+    )
+    expect(placed[1]).toMatchObject({ side: 'below', box: { w: 107 } })
+    expect(placed[1]!.box.x + placed[1]!.box.w).toBeCloseTo(size)
+  })
+
+  it('prefers a spot off the dashed lines when there is one', () => {
+    // The chip's line runs right, through where its label would go first.
+    const a = label(100, 100)
+    const line: Segment = { x1: 100, y1: 100, x2: 250, y2: 100 }
+    expect(placeThrowLabels([a], 300, LINE)).toEqual([rightOf(a)])
+    expect(placeThrowLabels([a], 300, LINE, [], [line])).toEqual([leftOf(a)])
+  })
+
+  it('still places a label that can only sit on a line', () => {
+    // Lines across every spot the label could take: it is placed anyway, beside its chip.
+    const lines: Segment[] = []
+    for (let v = 0; v <= 300; v += 6) {
+      lines.push({ x1: 0, y1: v, x2: 300, y2: v }, { x1: v, y1: 0, x2: v, y2: 300 })
+    }
+    const [p] = placeThrowLabels([label(100, 100)], 300, LINE, [], lines)
+    expect(p).not.toBeNull()
+    expect(p!.box.w).toBe(80)
+  })
+
+  it('weighs a line less than shortening a label', () => {
+    // Every full-width spot crosses a line; on the left the label only fits 40 of 80 px.
+    const a = label(55, 150)
+    const lines: Segment[] = [122, 136, 150, 164, 178].map((y) => ({
+      x1: 60,
+      y1: y,
+      x2: 300,
+      y2: y
+    }))
+    const [p] = placeThrowLabels([a], 300, LINE, [], lines)
+    expect(p).toEqual(rightOf(a))
+  })
+
   it('accounts for wider chips with several numbers', () => {
     // A 40 px chip at x 200 leaves 300 - 200 - 20 - 4 = 76 px on the right.
     const a = label(200, 150, 70, LINE, 40)
     expect(placeThrowLabels([a], 300, LINE)).toEqual([rightOf(a)])
     const b = label(200, 150, 80, LINE, 40)
     expect(placeThrowLabels([b], 300, LINE)).toEqual([leftOf(b)])
+  })
+})
+
+describe('crosses', () => {
+  const box = { x: 100, y: 100, w: 50, h: 20 }
+  it('tells a line through the box from one that passes by or only grazes it', () => {
+    expect(crosses({ x1: 0, y1: 110, x2: 300, y2: 110 }, box)).toBe(true)
+    expect(crosses({ x1: 120, y1: 0, x2: 130, y2: 300 }, box)).toBe(true)
+    expect(crosses({ x1: 110, y1: 105, x2: 115, y2: 108 }, box)).toBe(true)
+    expect(crosses({ x1: 0, y1: 90, x2: 300, y2: 90 }, box)).toBe(false)
+    expect(crosses({ x1: 0, y1: 0, x2: 90, y2: 200 }, box)).toBe(false)
+    expect(crosses({ x1: 0, y1: 100, x2: 300, y2: 100 }, box)).toBe(false)
   })
 })
 
