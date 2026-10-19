@@ -1,7 +1,9 @@
-import { lineupsFor, pageCount, pinSpots, pinsOnPage } from './pins'
+import { pageCount, pinSpots, pinsOnPage, PINS_PER_PAGE } from './pins'
+import { spotLineups } from './throws'
 import { UTILITY_TYPES, type LibrarySnapshot, type Side, type UtilityType } from './types'
 
-export type OverlayView = 'radar' | 'lineup'
+/** radar: landing pins; throws: throw positions of one spot (2+ lineups); lineup: one lineup. */
+export type OverlayView = 'radar' | 'throws' | 'lineup'
 
 export interface OverlayState {
   visible: boolean
@@ -11,7 +13,10 @@ export interface OverlayState {
   view: OverlayView
   page: number
   spotId: string | null
+  /** Index into the spot's lineups in spotLineups order. */
   lineupIndex: number
+  /** Page of the throw view; the radar `page` is kept separately. */
+  throwPage: number
   /** The callout-map image is showing instead of the radar or a lineup. */
   callouts: boolean
 }
@@ -43,12 +48,18 @@ export function initialOverlayState(opts: {
     page: 0,
     spotId: null,
     lineupIndex: 0,
+    throwPage: 0,
     callouts: false
   }
 }
 
 function toRadar(state: OverlayState): OverlayState {
-  return { ...state, view: 'radar', page: 0, spotId: null, lineupIndex: 0 }
+  return { ...state, view: 'radar', page: 0, spotId: null, lineupIndex: 0, throwPage: 0 }
+}
+
+/** Back to the radar on the page it was on (reconcile clamps the page if needed). */
+function toRadarKeepPage(state: OverlayState): OverlayState {
+  return { ...state, view: 'radar', spotId: null, lineupIndex: 0, throwPage: 0 }
 }
 
 /**
@@ -62,7 +73,8 @@ export function reconcileOverlay(state: OverlayState, snapshot: LibrarySnapshot)
       state.view === 'radar' &&
       state.page === 0 &&
       state.spotId === null &&
-      state.lineupIndex === 0
+      state.lineupIndex === 0 &&
+      state.throwPage === 0
     ) {
       return state
     }
@@ -70,10 +82,17 @@ export function reconcileOverlay(state: OverlayState, snapshot: LibrarySnapshot)
   }
 
   let next = state
+  if (next.view === 'throws') {
+    const total = next.spotId ? spotLineups(map, next.side, next.type, next.spotId).length : 0
+    const lastThrowPage = pageCount(total) - 1
+    if (total === 0) next = toRadarKeepPage(next)
+    else if (total === 1) next = { ...next, view: 'lineup', lineupIndex: 0, throwPage: 0 }
+    else if (next.throwPage > lastThrowPage) next = { ...next, throwPage: lastThrowPage }
+  }
   if (next.view === 'lineup') {
-    const total = next.spotId ? lineupsFor(map, next.side, next.type, next.spotId).length : 0
+    const total = next.spotId ? spotLineups(map, next.side, next.type, next.spotId).length : 0
     if (total === 0) {
-      next = { ...next, view: 'radar', spotId: null, lineupIndex: 0 }
+      next = toRadarKeepPage(next)
     } else if (next.lineupIndex >= total) {
       next = { ...next, lineupIndex: next.lineupIndex % total }
     }
@@ -120,27 +139,58 @@ export function reduceOverlay(
       return toRadar({ ...s, type: UTILITY_TYPES[(i + 1) % UTILITY_TYPES.length] })
     }
     case 'nextPage': {
-      if (s.view !== 'radar' || !mapData) return s
-      const pages = pageCount(pinSpots(mapData, s.side, s.type).length)
-      if (pages <= 1) return s
-      return { ...s, page: (s.page + 1) % pages }
+      if (!mapData) return s
+      if (s.view === 'radar') {
+        const pages = pageCount(pinSpots(mapData, s.side, s.type).length)
+        if (pages <= 1) return s
+        return { ...s, page: (s.page + 1) % pages }
+      }
+      if (s.view === 'throws' && s.spotId) {
+        const pages = pageCount(spotLineups(mapData, s.side, s.type, s.spotId).length)
+        if (pages <= 1) return s
+        return { ...s, throwPage: (s.throwPage + 1) % pages }
+      }
+      return s
     }
     case 'openPin': {
-      if (s.view !== 'radar' || !mapData) return s
-      const spot = pinsOnPage(pinSpots(mapData, s.side, s.type), s.page)[event.n - 1]
-      if (!spot) return s
-      return { ...s, view: 'lineup', spotId: spot.id, lineupIndex: 0 }
+      if (!mapData) return s
+      if (s.view === 'radar') {
+        const spot = pinsOnPage(pinSpots(mapData, s.side, s.type), s.page)[event.n - 1]
+        if (!spot) return s
+        // One lineup opens directly; several show their throw positions to pick from.
+        const total = spotLineups(mapData, s.side, s.type, spot.id).length
+        return total >= 2
+          ? { ...s, view: 'throws', spotId: spot.id, lineupIndex: 0, throwPage: 0 }
+          : { ...s, view: 'lineup', spotId: spot.id, lineupIndex: 0 }
+      }
+      if (s.view === 'throws' && s.spotId) {
+        const list = spotLineups(mapData, s.side, s.type, s.spotId)
+        if (!pinsOnPage(list, s.throwPage)[event.n - 1]) return s
+        return { ...s, view: 'lineup', lineupIndex: s.throwPage * PINS_PER_PAGE + event.n - 1 }
+      }
+      return s
     }
     case 'nextLineup':
     case 'prevLineup': {
       if (s.view !== 'lineup' || !s.spotId) return s
-      const total = lineupsFor(mapData, s.side, s.type, s.spotId).length
+      const total = spotLineups(mapData, s.side, s.type, s.spotId).length
       if (total <= 1) return s
       const step = event.kind === 'nextLineup' ? 1 : -1
       return { ...s, lineupIndex: (((s.lineupIndex + step) % total) + total) % total }
     }
-    case 'back':
-      return s.view === 'lineup' ? { ...s, view: 'radar', spotId: null, lineupIndex: 0 } : s
+    case 'back': {
+      if (s.view === 'throws') return toRadarKeepPage(s)
+      if (s.view !== 'lineup') return s
+      const total = s.spotId ? spotLineups(mapData, s.side, s.type, s.spotId).length : 0
+      if (total < 2) return toRadarKeepPage(s)
+      // Back to the throw page that holds the lineup that was showing.
+      return {
+        ...s,
+        view: 'throws',
+        lineupIndex: 0,
+        throwPage: Math.floor(s.lineupIndex / PINS_PER_PAGE)
+      }
+    }
     default: {
       const unhandled: never = event
       void unhandled

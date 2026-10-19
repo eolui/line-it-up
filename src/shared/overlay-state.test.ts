@@ -24,6 +24,26 @@ function elevenMap(): Partial<MapData> {
 }
 const elevenPins = snapshotOf(mirage(elevenMap()))
 
+// Pins in reading order for T smoke: 1 Jungle (y 0.1), 2 Window (y 0.45).
+// Window order: w2 (point in band 1), w1 (point in band 5), w3 (no point).
+const threeAtWindow = snapshotOf(
+  mirage({
+    lineups: [
+      makeLineup({ id: 'w1', spotId: 'window', title: 'From spawn', from: { x: 0.5, y: 0.9 } }),
+      makeLineup({ id: 'w2', spotId: 'window', title: 'From top mid', from: { x: 0.6, y: 0.3 } }),
+      makeLineup({ id: 'w3', spotId: 'window', title: 'Mid smoke' }),
+      makeLineup({ id: 'j1', spotId: 'jungle', title: 'Jungle' })
+    ]
+  })
+)
+
+// Eleven lineups at Window (the only pin), in title order w00..w10: two throw pages.
+const elevenWindowLineups = Array.from({ length: 11 }, (_, i) => {
+  const k = String(i).padStart(2, '0')
+  return makeLineup({ id: `w${k}`, spotId: 'window', title: `W ${k}` })
+})
+const elevenWindow = snapshotOf(mirage({ lineups: elevenWindowLineups }))
+
 function visibleOnMirage(overrides: Partial<OverlayState> = {}): OverlayState {
   return { ...initialOverlayState({ visible: true, map: 'de_mirage', side: 'T' }), ...overrides }
 }
@@ -40,6 +60,7 @@ describe('reduceOverlay', () => {
       page: 0,
       spotId: null,
       lineupIndex: 0,
+      throwPage: 0,
       callouts: false
     })
   })
@@ -59,9 +80,9 @@ describe('reduceOverlay', () => {
   })
 
   it('opens the nth pin on the current page', () => {
-    const s = reduceOverlay(visibleOnMirage(), { kind: 'openPin', n: 2 }, snap)
+    const s = reduceOverlay(visibleOnMirage(), { kind: 'openPin', n: 1 }, snap)
     expect(s.view).toBe('lineup')
-    expect(s.spotId).toBe('window')
+    expect(s.spotId).toBe('jungle')
     expect(s.lineupIndex).toBe(0)
   })
 
@@ -77,7 +98,9 @@ describe('reduceOverlay', () => {
       })
     )
     let s = reduceOverlay(visibleOnMirage(), { kind: 'openPin', n: 1 }, three)
-    expect(s.spotId).toBe('window')
+    expect(s).toMatchObject({ view: 'throws', spotId: 'window' })
+    s = reduceOverlay(s, { kind: 'openPin', n: 1 }, three)
+    expect(s).toMatchObject({ view: 'lineup', lineupIndex: 0 })
     s = reduceOverlay(s, { kind: 'prevLineup' }, three)
     expect(s.lineupIndex).toBe(2)
     s = reduceOverlay(s, { kind: 'nextLineup' }, three)
@@ -124,6 +147,210 @@ describe('reduceOverlay', () => {
     }
   })
 
+  describe('throw view', () => {
+    it('opens a spot with one lineup directly', () => {
+      const s = reduceOverlay(visibleOnMirage(), { kind: 'openPin', n: 1 }, threeAtWindow)
+      expect(s).toMatchObject({ view: 'lineup', spotId: 'jungle', lineupIndex: 0, throwPage: 0 })
+    })
+
+    it('opens the throw view for a spot with several lineups', () => {
+      const s = reduceOverlay(visibleOnMirage(), { kind: 'openPin', n: 2 }, threeAtWindow)
+      expect(s).toMatchObject({ view: 'throws', spotId: 'window', lineupIndex: 0, throwPage: 0 })
+    })
+
+    it('opens a lineup from the throw view in spot order', () => {
+      const throws = visibleOnMirage({ view: 'throws', spotId: 'window' })
+      expect(reduceOverlay(throws, { kind: 'openPin', n: 1 }, threeAtWindow)).toMatchObject({
+        view: 'lineup',
+        spotId: 'window',
+        lineupIndex: 0
+      })
+      expect(reduceOverlay(throws, { kind: 'openPin', n: 3 }, threeAtWindow)).toMatchObject({
+        view: 'lineup',
+        spotId: 'window',
+        lineupIndex: 2
+      })
+    })
+
+    it('ignores a throw number with no entry', () => {
+      const throws = visibleOnMirage({ view: 'throws', spotId: 'window' })
+      for (const n of [0, 4, 9, 10]) {
+        expect(reduceOverlay(throws, { kind: 'openPin', n }, threeAtWindow)).toBe(throws)
+      }
+      // On page 2 of 11 entries only 1 and 2 exist; 0 must not reach back to page 1.
+      const page2 = visibleOnMirage({ view: 'throws', spotId: 'window', throwPage: 1 })
+      for (const n of [0, 3, 9]) {
+        expect(reduceOverlay(page2, { kind: 'openPin', n }, elevenWindow)).toBe(page2)
+      }
+    })
+
+    it('pages throw entries and wraps', () => {
+      let s = visibleOnMirage({ view: 'throws', spotId: 'window' })
+      s = reduceOverlay(s, { kind: 'nextPage' }, elevenWindow)
+      expect(s).toMatchObject({ view: 'throws', throwPage: 1, page: 0 })
+      s = reduceOverlay(s, { kind: 'nextPage' }, elevenWindow)
+      expect(s).toMatchObject({ view: 'throws', throwPage: 0, page: 0 })
+    })
+
+    it('keeps the same object for nextPage with a single throw page', () => {
+      const s = visibleOnMirage({ view: 'throws', spotId: 'window' })
+      expect(reduceOverlay(s, { kind: 'nextPage' }, threeAtWindow)).toBe(s)
+    })
+
+    it('opens an entry on the second throw page', () => {
+      const s = visibleOnMirage({ view: 'throws', spotId: 'window', throwPage: 1 })
+      expect(reduceOverlay(s, { kind: 'openPin', n: 1 }, elevenWindow)).toMatchObject({
+        view: 'lineup',
+        lineupIndex: 9
+      })
+      expect(reduceOverlay(s, { kind: 'openPin', n: 2 }, elevenWindow)).toMatchObject({
+        view: 'lineup',
+        lineupIndex: 10
+      })
+    })
+
+    it('ignores next and previous lineup in the throw view', () => {
+      const s = visibleOnMirage({ view: 'throws', spotId: 'window' })
+      expect(reduceOverlay(s, { kind: 'nextLineup' }, threeAtWindow)).toBe(s)
+      expect(reduceOverlay(s, { kind: 'prevLineup' }, threeAtWindow)).toBe(s)
+    })
+
+    it('back goes lineup -> throws -> radar', () => {
+      const lineup = visibleOnMirage({ view: 'lineup', spotId: 'window', lineupIndex: 2 })
+      const throws = reduceOverlay(lineup, { kind: 'back' }, threeAtWindow)
+      expect(throws).toMatchObject({
+        view: 'throws',
+        spotId: 'window',
+        throwPage: 0,
+        lineupIndex: 0
+      })
+      expect(reduceOverlay(throws, { kind: 'back' }, threeAtWindow)).toMatchObject({
+        view: 'radar',
+        spotId: null,
+        lineupIndex: 0,
+        throwPage: 0,
+        page: 0
+      })
+    })
+
+    it('keeps the radar page through the throw and lineup views', () => {
+      // s10 is pin 2 on radar page 2 and has two lineups.
+      const twoAtS10 = snapshotOf(
+        mirage({
+          spots: elevenSpots,
+          lineups: [
+            ...elevenSpots.map((sp) => makeLineup({ id: sp.id, spotId: sp.id })),
+            makeLineup({ id: 's10b', spotId: 's10' })
+          ]
+        })
+      )
+      let s = reduceOverlay(visibleOnMirage({ page: 1 }), { kind: 'openPin', n: 2 }, twoAtS10)
+      expect(s).toMatchObject({ view: 'throws', spotId: 's10', page: 1, throwPage: 0 })
+      s = reduceOverlay(s, { kind: 'openPin', n: 2 }, twoAtS10)
+      expect(s).toMatchObject({ view: 'lineup', spotId: 's10', lineupIndex: 1, page: 1 })
+      s = reduceOverlay(s, { kind: 'back' }, twoAtS10)
+      expect(s).toMatchObject({ view: 'throws', spotId: 's10', page: 1 })
+      s = reduceOverlay(s, { kind: 'back' }, twoAtS10)
+      expect(s).toMatchObject({ view: 'radar', spotId: null, page: 1 })
+    })
+
+    it('back from the lineup view returns to the throw page that holds it', () => {
+      const s = visibleOnMirage({ view: 'lineup', spotId: 'window', lineupIndex: 10 })
+      expect(reduceOverlay(s, { kind: 'back' }, elevenWindow)).toMatchObject({
+        view: 'throws',
+        throwPage: 1,
+        lineupIndex: 0
+      })
+      const first = visibleOnMirage({ view: 'lineup', spotId: 'window', lineupIndex: 8 })
+      expect(reduceOverlay(first, { kind: 'back' }, elevenWindow)).toMatchObject({
+        view: 'throws',
+        throwPage: 0
+      })
+    })
+
+    it('back from a one-lineup spot goes to the radar', () => {
+      const lineup = visibleOnMirage({ view: 'lineup', spotId: 'jungle' })
+      expect(reduceOverlay(lineup, { kind: 'back' }, threeAtWindow)).toMatchObject({
+        view: 'radar',
+        spotId: null
+      })
+    })
+
+    it('cycleType and map or side changes go to the radar and reset the throw page', () => {
+      const s = visibleOnMirage({ view: 'throws', spotId: 'window', throwPage: 1 })
+      expect(reduceOverlay(s, { kind: 'cycleType' }, elevenWindow)).toMatchObject({
+        type: 'flash',
+        view: 'radar',
+        spotId: null,
+        throwPage: 0,
+        page: 0
+      })
+      for (const event of [
+        { kind: 'game', map: 'de_nuke', side: null },
+        { kind: 'game', map: null, side: 'CT' }
+      ] as const) {
+        expect(reduceOverlay(s, event, elevenWindow)).toMatchObject({
+          view: 'radar',
+          spotId: null,
+          throwPage: 0,
+          page: 0
+        })
+      }
+    })
+
+    it('reconcile shows the last lineup directly when only one is left', () => {
+      const onlyW1 = snapshotOf(
+        mirage({ lineups: [makeLineup({ id: 'w1', spotId: 'window', title: 'From spawn' })] })
+      )
+      const s = visibleOnMirage({ view: 'throws', spotId: 'window', throwPage: 1 })
+      expect(reconcileOverlay(s, onlyW1)).toMatchObject({
+        view: 'lineup',
+        spotId: 'window',
+        lineupIndex: 0,
+        throwPage: 0
+      })
+    })
+
+    it('reconcile goes to the radar when the spot has no lineups left', () => {
+      const s = visibleOnMirage({ view: 'throws', spotId: 'window', throwPage: 1 })
+      const noWindow = snapshotOf(
+        mirage({ lineups: [makeLineup({ id: 'j1', spotId: 'jungle', title: 'Jungle' })] })
+      )
+      expect(reconcileOverlay(s, noWindow)).toMatchObject({
+        view: 'radar',
+        spotId: null,
+        lineupIndex: 0,
+        throwPage: 0
+      })
+      expect(
+        reconcileOverlay(visibleOnMirage({ view: 'throws', spotId: null }), snap)
+      ).toMatchObject({ view: 'radar', spotId: null })
+    })
+
+    it('reconcile clamps the throw page', () => {
+      const s = visibleOnMirage({ view: 'throws', spotId: 'window', throwPage: 5 })
+      expect(reconcileOverlay(s, elevenWindow)).toMatchObject({ view: 'throws', throwPage: 1 })
+      expect(reconcileOverlay(s, threeAtWindow)).toMatchObject({ view: 'throws', throwPage: 0 })
+    })
+
+    it('reconcile leaves the throw view when the map has no radar', () => {
+      const noRadar = snapshotOf(mirage({ radarVersion: null }))
+      const s = visibleOnMirage({ view: 'throws', spotId: 'window', throwPage: 1 })
+      expect(reconcileOverlay(s, noRadar)).toMatchObject({
+        view: 'radar',
+        spotId: null,
+        throwPage: 0
+      })
+    })
+
+    it('toggling the callout map keeps the throw view underneath', () => {
+      const start = visibleOnMirage({ view: 'throws', spotId: 'window', throwPage: 1 })
+      let s = reduceOverlay(start, { kind: 'toggleCallouts' }, elevenWindow)
+      s = reduceOverlay(s, { kind: 'toggleCallouts' }, elevenWindow)
+      expect(s).toEqual(start)
+    })
+  })
+
   describe('reconcile', () => {
     it('clamps a stale page so openPin matches the screen', () => {
       const stale = visibleOnMirage({ page: 1 })
@@ -140,7 +367,7 @@ describe('reduceOverlay', () => {
         lineupIndex: 0
       })
       const opened = reduceOverlay(stale, { kind: 'openPin', n: 2 }, snap)
-      expect(opened).toMatchObject({ view: 'lineup', spotId: 'window' })
+      expect(opened).toMatchObject({ view: 'throws', spotId: 'window', throwPage: 0 })
     })
 
     it('wraps a stale lineup index', () => {
@@ -162,6 +389,8 @@ describe('reduceOverlay', () => {
       expect(reduceOverlay(s, { kind: 'reconcile' }, snap)).toBe(s)
       const r = visibleOnMirage()
       expect(reduceOverlay(r, { kind: 'reconcile' }, snap)).toBe(r)
+      const t = visibleOnMirage({ view: 'throws', spotId: 'window' })
+      expect(reduceOverlay(t, { kind: 'reconcile' }, snap)).toBe(t)
     })
 
     it('applies while hidden', () => {
@@ -234,7 +463,8 @@ describe('reduceOverlay', () => {
       visibleOnMirage({ visible: false }),
       visibleOnMirage({ visible: false, view: 'lineup', spotId: 'window' }),
       visibleOnMirage({ visible: false, page: 1 }),
-      visibleOnMirage({ visible: false, view: 'lineup', spotId: 'gone' })
+      visibleOnMirage({ visible: false, view: 'lineup', spotId: 'gone' }),
+      visibleOnMirage({ visible: false, view: 'throws', spotId: 'window', throwPage: 1 })
     ]
     for (const s of hiddenStates) {
       for (const event of events) {
@@ -274,6 +504,16 @@ describe('reduceOverlay', () => {
     const onRadar = visibleOnMirage({ callouts: true })
     for (const event of [{ kind: 'nextPage' }, { kind: 'openPin', n: 1 }] as const)
       expect(reduceOverlay(onRadar, event, elevenPins)).toBe(onRadar)
+    const inThrows = visibleOnMirage({ callouts: true, view: 'throws', spotId: 'window' })
+    for (const event of [
+      { kind: 'openPin', n: 1 },
+      { kind: 'nextPage' },
+      { kind: 'back' },
+      { kind: 'cycleType' }
+    ] as const) {
+      expect(reduceOverlay(inThrows, event, elevenWindow)).toBe(inThrows)
+      expect(reduceOverlay(inThrows, event, threeAtWindow)).toBe(inThrows)
+    }
   })
 
   it('keeps the callout map across hide/show, setVisible, reconcile and map changes', () => {
