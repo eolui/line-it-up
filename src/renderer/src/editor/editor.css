@@ -330,6 +330,18 @@ td.actions > * {
 .radar-pin.pending {
   z-index: 2;
 }
+.radar-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.radar-line line {
+  stroke: #f0a64a;
+  stroke-width: 2px;
+  stroke-dasharray: 5 4;
+}
 .radar-pin.selected .pin-dot {
   background: #4a8cff;
   box-shadow: 0 0 0 3px #fff;
@@ -461,10 +473,35 @@ td.actions > * {
   font-size: 11px;
   color: var(--muted);
 }
-.spot-picker {
+.radar-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.spot-picker,
+.throw-picker {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.throw-picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.throw-picker-foot p {
+  margin: 0;
+}
+.tag {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
 }
 .slot-empty {
   background: #e6eaee;

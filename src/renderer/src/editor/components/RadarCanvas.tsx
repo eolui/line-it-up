@@ -17,7 +17,11 @@ interface Props {
   onEmptyClick?: (pos: { x: number; y: number }) => void
   /** Enables dragging pins; called once on drop with the new position. */
   onPinDrag?: (id: string, pos: { x: number; y: number }) => void
+  /** A dashed line under the pins, for example from a throw point to its landing spot. */
+  line?: { from: { x: number; y: number }; to: { x: number; y: number } }
 }
+
+const pct = (v: number): string => `${v * 100}%`
 
 interface Drag {
   id: string
@@ -107,6 +111,16 @@ export function RadarCanvas(props: Props): React.JSX.Element {
       }}
     >
       <img src={props.radarUrl} alt="" draggable={false} />
+      {props.line && (
+        <svg className="radar-line" aria-hidden="true">
+          <line
+            x1={pct(props.line.from.x)}
+            y1={pct(props.line.from.y)}
+            x2={pct(props.line.to.x)}
+            y2={pct(props.line.to.y)}
+          />
+        </svg>
+      )}
       <div className="pin-layer labels" aria-hidden="true">
         {props.pins.map((pin) => {
           const pos = at(pin)

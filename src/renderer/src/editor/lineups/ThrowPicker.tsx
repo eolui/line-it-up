@@ -1,0 +1,37 @@
+import type { ThrowPoint } from '@shared/types'
+import { RadarCanvas } from '../components/RadarCanvas'
+import { throwPins, type LandingPoint } from './throw-point'
+
+interface Props {
+  radarUrl: string
+  /** The chosen landing spot, if any. */
+  landing: LandingPoint | null
+  value: ThrowPoint | null
+  onChange: (value: ThrowPoint | null) => void
+}
+
+/** Optional step: click the radar where the player stands to throw; click again to move it. */
+export function ThrowPicker({ radarUrl, landing, value, onChange }: Props): React.JSX.Element {
+  return (
+    <div className="throw-picker">
+      <RadarCanvas
+        radarUrl={radarUrl}
+        pins={throwPins(landing, value)}
+        line={landing && value ? { from: value, to: landing } : undefined}
+        onEmptyClick={(pos) => onChange(pos)}
+      />
+      <div className="throw-picker-foot">
+        <p className="muted">
+          {value
+            ? 'Click the radar again to move it.'
+            : 'Click where you stand when you throw. This is optional.'}
+        </p>
+        {value && (
+          <button type="button" onClick={() => onChange(null)}>
+            Clear
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

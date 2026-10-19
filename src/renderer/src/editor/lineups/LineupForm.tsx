@@ -17,11 +17,14 @@ import {
   type MapData,
   type Movement,
   type Side,
+  type ThrowPoint,
   type UtilityType
 } from '@shared/types'
 import { lineupImageUrl, radarUrl } from '@shared/urls'
 import { ScreenshotPicker } from './ScreenshotPicker'
 import { SpotPicker } from './SpotPicker'
+import { landingPoint } from './throw-point'
+import { ThrowPicker } from './ThrowPicker'
 
 interface Props {
   map: string
@@ -78,12 +81,15 @@ export function LineupForm({
   const [spot, setSpot] = useState<SpotChoice | null>(
     lineup ? { kind: 'existing', id: lineup.spotId } : null
   )
+  const [from, setFrom] = useState<ThrowPoint | null>(lineup?.from ?? null)
   const [shots, setShots] = useState<ShotAssignment>(EMPTY_SHOTS)
   const [attempted, setAttempted] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const errors = lineupFormErrors({ title, spot, shots, isNew: lineup === null })
+  const landing = landingPoint(spot, data.spots)
+  const radar = radarUrl(map, data.radarVersion ?? 0)
 
   const save = async (): Promise<void> => {
     setAttempted(true)
@@ -94,7 +100,17 @@ export function LineupForm({
       await window.api.saveLineup({
         map,
         id: lineup?.id,
-        lineup: { title: title.trim(), side, type, movement, jump, click, note: note.trim() },
+        // No from key means no throw point, so clearing it on an edit removes it.
+        lineup: {
+          title: title.trim(),
+          side,
+          type,
+          movement,
+          jump,
+          click,
+          note: note.trim(),
+          ...(from ? { from } : {})
+        },
         spot: spot.kind === 'new' ? { ...spot, name: spot.name.trim() } : spot,
         positionPath: shots.position ?? undefined,
         aimPath: shots.aim ?? undefined
@@ -193,14 +209,16 @@ export function LineupForm({
               aimMarker={aimMarker}
             />
           </div>
-          <div className="card">
-            <h2>Landing spot</h2>
-            <SpotPicker
-              radarUrl={radarUrl(map, data.radarVersion ?? 0)}
-              spots={data.spots}
-              value={spot}
-              onChange={setSpot}
-            />
+          {/* Both radar steps share the last column, the throw point under the landing spot. */}
+          <div className="radar-steps">
+            <div className="card">
+              <h2>Landing spot</h2>
+              <SpotPicker radarUrl={radar} spots={data.spots} value={spot} onChange={setSpot} />
+            </div>
+            <div className="card">
+              <h2>Thrown from (optional)</h2>
+              <ThrowPicker radarUrl={radar} landing={landing} value={from} onChange={setFrom} />
+            </div>
           </div>
         </div>
       </div>

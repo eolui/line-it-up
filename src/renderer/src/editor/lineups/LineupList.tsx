@@ -98,7 +98,10 @@ export function LineupList(props: Props): React.JSX.Element {
                     decoding="async"
                   />
                 </td>
-                <td>{l.title}</td>
+                <td>
+                  {l.title}
+                  {!l.from && <span className="tag">no throw position</span>}
+                </td>
                 <td>{l.side}</td>
                 <td>{UTILITY_LABELS[l.type]}</td>
                 <td>{spotNames.get(l.spotId) ?? l.spotId}</td>
