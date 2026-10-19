@@ -1,5 +1,7 @@
 # Throw Positions and Built-in Radars Implementation Plan
 
+> **Note:** The implementation differs from this plan in places (see the spec, which is authoritative): pinning lives inside `saveSpots`/`saveLineupWithSpot` and is taken back on failure; there is no `pinBuiltinRadar`; map status reads 'radar added'.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Let a landing spot with several lineups show their throw positions on the radar to pick from, ship Valve's radar images for 10 maps, and add Cache (v0.1.4).

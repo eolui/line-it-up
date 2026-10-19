@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CHIP_H,
+  CHIP_PX,
   clampChip,
   crosses,
   LABEL_GAP,
@@ -59,7 +59,7 @@ describe('placeThrowLabels', () => {
     // Above or below the chip a label can use the whole radar width.
     const [p] = placeThrowLabels([label(180, 150, 400)], 300, LINE)
     expect(p!.side).toBe('above')
-    expect(p!.box).toEqual({ x: 0, y: 150 - CHIP_H / 2 - LABEL_GAP - LINE, w: 300, h: LINE })
+    expect(p!.box).toEqual({ x: 0, y: 150 - CHIP_PX / 2 - LABEL_GAP - LINE, w: 300, h: LINE })
   })
 
   it('moves a label off one placed before it', () => {
@@ -110,7 +110,7 @@ describe('placeThrowLabels', () => {
     const target = { x: 139, y: 139, w: 22, h: 22 }
     for (let cx = 15; cx <= 285; cx += 10) {
       for (let cy = 15; cy <= 285; cy += 10) {
-        const chip = { x: cx - 11, y: cy - CHIP_H / 2, w: 22, h: CHIP_H }
+        const chip = { x: cx - 11, y: cy - CHIP_PX / 2, w: 22, h: CHIP_PX }
         if (overlaps(chip, target)) continue
         const [p] = placeThrowLabels([label(cx, cy, 100)], size, LINE, [target])
         expect(p, `chip at ${cx},${cy}`).not.toBeNull()
@@ -145,9 +145,9 @@ describe('placeThrowLabels', () => {
     const placed = placeThrowLabels(inputs, size, LINE, [target])
     const chips = inputs.map((l) => ({
       x: l.cx - l.chipW / 2,
-      y: l.cy - CHIP_H / 2,
+      y: l.cy - CHIP_PX / 2,
       w: l.chipW,
-      h: CHIP_H
+      h: CHIP_PX
     }))
     expect(placed[1]!.box.w).toBeGreaterThanOrEqual(40)
     for (const q of placed) {
@@ -257,11 +257,11 @@ describe('clampChip', () => {
   })
 
   it('keeps a wide chip at an edge or corner inside the radar', () => {
-    expect(clampChip(299, 1, 60, 300)).toEqual({ cx: 270, cy: CHIP_H / 2 })
-    expect(clampChip(0, 300, 40, 300)).toEqual({ cx: 20, cy: 300 - CHIP_H / 2 })
+    expect(clampChip(299, 1, 60, 300)).toEqual({ cx: 270, cy: CHIP_PX / 2 })
+    expect(clampChip(0, 300, 40, 300)).toEqual({ cx: 20, cy: 300 - CHIP_PX / 2 })
   })
 
   it('centres a chip wider than the radar', () => {
-    expect(clampChip(10, 10, 80, 60)).toEqual({ cx: 30, cy: CHIP_H / 2 })
+    expect(clampChip(10, 10, 80, 60)).toEqual({ cx: 30, cy: CHIP_PX / 2 })
   })
 })

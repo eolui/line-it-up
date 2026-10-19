@@ -13,7 +13,8 @@ import {
   saveCallouts,
   saveLineupWithSpot,
   saveRadar,
-  saveSpots
+  saveSpots,
+  type PinOptions
 } from './library/library'
 import { listRecentImages } from './screenshots'
 import { createThumbnailCache } from './thumbnails'
@@ -51,7 +52,7 @@ export function registerEditorIpc(c: AppController): void {
   const root = (): string => c.currentSettings.libraryPath
 
   /** The map's built-in radar, which a write that adds a landing spot pins into the library. */
-  const pin = (map: unknown): { builtinRadar?: string } => ({
+  const pinOptions = (map: unknown): PinOptions => ({
     builtinRadar: typeof map === 'string' ? c.builtinRadar(map)?.file : undefined
   })
 
@@ -87,7 +88,7 @@ export function registerEditorIpc(c: AppController): void {
         images,
         req.id,
         undefined,
-        pin(req.map)
+        pinOptions(req.map)
       )
     } finally {
       await c.reloadLibrary()
@@ -104,7 +105,7 @@ export function registerEditorIpc(c: AppController): void {
 
   handle(IPC.spotsSave, async (_e, map: string, spots: Spot[]) => {
     try {
-      await saveSpots(root(), map, spots, pin(map))
+      await saveSpots(root(), map, spots, pinOptions(map))
     } finally {
       await c.reloadLibrary()
     }

@@ -699,11 +699,61 @@ describe('built-in radars', () => {
     expect(await readFile(radarFile(), 'utf8')).toBe('own')
   })
 
-  it('takes the pin back when the spot list is rejected', async () => {
+  it('checks a spot list before pinning, so a rejected list writes nothing', async () => {
     await expect(
       saveSpots(root, 'de_mirage', [{ id: 'a', name: '', x: 0, y: 0 }], pin())
     ).rejects.toThrow('spot 1: name must be a non-empty string')
-    expect(existsSync(radarFile())).toBe(false)
+    expect(existsSync(join(root, 'de_mirage'))).toBe(false)
+  })
+
+  it('takes the pin and the folder it made back when the spot write fails', async () => {
+    // The new spot is fine, but the lineup has one image only, so the save fails after the pin.
+    await expect(
+      saveLineupWithSpot(
+        root,
+        'de_mirage',
+        fields,
+        newSpot,
+        { position: IMG },
+        undefined,
+        undefined,
+        pin()
+      )
+    ).rejects.toThrow()
+    expect(existsSync(join(root, 'de_mirage'))).toBe(false)
+  })
+
+  it('keeps a map folder that was already there when taking a pin back', async () => {
+    await mkdir(join(root, 'de_mirage'))
+    await writeFile(join(root, 'de_mirage', 'notes.txt'), 'mine')
+    await expect(
+      saveLineupWithSpot(
+        root,
+        'de_mirage',
+        fields,
+        newSpot,
+        { position: IMG },
+        undefined,
+        undefined,
+        pin()
+      )
+    ).rejects.toThrow()
+    expect(await readdir(join(root, 'de_mirage'))).toEqual(['notes.txt'])
+  })
+
+  it('pins the built-in radar when a spot is added', async () => {
+    const spot = await addSpot(root, 'de_mirage', { name: 'Window', x: 0.5, y: 0.4 }, pin())
+    expect(spot.id).toBe('window')
+    expect(await readFile(radarFile(), 'utf8')).toBe('builtin')
+    await expect(
+      addSpot(
+        root,
+        'de_nuke',
+        { name: '  ', x: 0.5, y: 0.4 },
+        { builtinRadar: builtins.de_mirage.file }
+      )
+    ).rejects.toThrow()
+    expect(existsSync(join(root, 'de_nuke'))).toBe(false)
   })
 
   it('pins the built-in radar when a lineup adds a new spot', async () => {

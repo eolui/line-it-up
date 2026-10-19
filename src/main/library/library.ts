@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'crypto'
-import { mkdir, readdir, readFile, rm, stat } from 'fs/promises'
+import { mkdir, readdir, readFile, rm, rmdir, stat } from 'fs/promises'
 import { join, resolve } from 'path'
 import type { SpotChoice } from '@shared/ipc'
 import { isValidMapId, KNOWN_MAP_IDS } from '@shared/maps'
@@ -525,20 +525,44 @@ export function deleteLineup(root: string, map: string, id: string): Promise<voi
 }
 
 /**
- * Copies the built-in radar to <map>/radar.png when that is missing. Returns whether it did, so a
- * failed write can take back only a radar it pinned itself. A failed copy writes nothing.
+ * Copies the built-in radar to <map>/radar.png when that is missing. Returns how to take the copy
+ * back (null when nothing was copied), so a failed write removes only a radar it pinned itself,
+ * and the map folder if the copy created it and it is still empty. A failed copy writes nothing.
  */
-async function pinUnlocked(root: string, map: string, source: string): Promise<boolean> {
-  const target = join(root, map, RADAR_FILE)
-  if ((await mtimeOrNull(target)) !== null) return false
+async function pinUnlocked(
+  root: string,
+  map: string,
+  source: string
+): Promise<(() => Promise<void>) | null> {
+  const dir = join(root, map)
+  const target = join(dir, RADAR_FILE)
+  if ((await mtimeOrNull(target)) !== null) return null
   const png = await readFile(source)
-  await mkdir(join(root, map), { recursive: true })
+  const hadDir = await exists(dir)
+  await mkdir(dir, { recursive: true })
   await writeFileAtomic(target, png)
-  return true
+  return async () => {
+    await rm(target, { force: true }).catch(() => {})
+    // rmdir only removes an empty folder; anything else in it stays.
+    if (!hadDir) await rmdir(dir).catch(() => {})
+  }
 }
 
-const unpin = (root: string, map: string): Promise<void> =>
-  rm(join(root, map, RADAR_FILE), { force: true }).catch(() => {})
+/** Runs a write that adds a spot, pinning the built-in radar first and taking it back on failure. */
+async function withPin<T>(
+  root: string,
+  map: string,
+  options: PinOptions,
+  write: () => Promise<T>
+): Promise<T> {
+  const undo = options.builtinRadar ? await pinUnlocked(root, map, options.builtinRadar) : null
+  try {
+    return await write()
+  } catch (err) {
+    await undo?.()
+    throw err
+  }
+}
 
 /** Replaces the map's spot list; a non-empty list pins the built-in radar first (see PinOptions). */
 export function saveSpots(
@@ -549,24 +573,25 @@ export function saveSpots(
 ): Promise<void> {
   return withLock(root, async () => {
     assertMap(map)
-    const adds = Array.isArray(spots) && spots.length > 0
-    const pinned =
-      adds && options.builtinRadar ? await pinUnlocked(root, map, options.builtinRadar) : false
-    try {
-      await saveSpotsUnlocked(root, map, spots)
-    } catch (err) {
-      if (pinned) await unpin(root, map)
-      throw err
-    }
+    // Check the list before pinning, so a rejected list writes nothing.
+    const parsed = parseSpotList(spots)
+    if (!parsed.ok) throw new Error(parsed.error)
+    if (parsed.value.length === 0) return saveSpotsUnlocked(root, map, parsed.value)
+    return withPin(root, map, options, () => saveSpotsUnlocked(root, map, parsed.value))
   })
 }
 
+/** Adds one spot to the map's list, pinning the built-in radar first (see PinOptions). */
 export function addSpot(
   root: string,
   map: string,
-  spot: { name: string; x: number; y: number }
+  spot: { name: string; x: number; y: number },
+  options: PinOptions = {}
 ): Promise<Spot> {
-  return withLock(root, () => addSpotUnlocked(root, map, spot))
+  return withLock(root, async () => {
+    assertMap(map)
+    return withPin(root, map, options, () => addSpotUnlocked(root, map, spot))
+  })
 }
 
 export function removeSpot(root: string, map: string, spotId: string): Promise<void> {
@@ -631,25 +656,22 @@ export function saveLineupWithSpot(
     } catch (err) {
       if (!isErrno(err, 'ENOENT')) throw err
     }
-    const pinned = options.builtinRadar ? await pinUnlocked(root, map, options.builtinRadar) : false
-    let created: Spot | null = null
-    try {
-      created = await addSpotUnlocked(root, map, spot)
-      return await saveLineupUnlocked(
-        root,
-        map,
-        { ...fields, spotId: created.id },
-        images,
-        id,
-        makeId
-      )
-    } catch (err) {
-      if (created) {
+    return withPin(root, map, options, async () => {
+      const created = await addSpotUnlocked(root, map, spot)
+      try {
+        return await saveLineupUnlocked(
+          root,
+          map,
+          { ...fields, spotId: created.id },
+          images,
+          id,
+          makeId
+        )
+      } catch (err) {
         if (before === null) await rm(spotsFile, { force: true }).catch(() => {})
         else await writeFileAtomic(spotsFile, before).catch(() => {})
+        throw err
       }
-      if (pinned) await unpin(root, map)
-      throw err
-    }
+    })
   })
 }

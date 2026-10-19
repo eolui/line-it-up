@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { makeLineup, mirage, threeAtWindow } from '@shared/test-fixtures'
 import type { Spot } from '@shared/types'
-import { landingPoint, throwPins } from './throw-point'
+import { landingPoint, needsThrowPoint, throwPins } from './throw-point'
 
 const spots: Spot[] = [
   { id: 'window', name: 'Window', x: 0.5, y: 0.45 },
@@ -53,5 +54,27 @@ describe('throwPins', () => {
     expect(throwPins(null, { x: 0.6, y: 0.3 })).toEqual([
       { id: 'from', label: 'Thrown from', x: 0.6, y: 0.3, selected: true }
     ])
+  })
+})
+
+describe('needsThrowPoint', () => {
+  it('asks only where the throw view shows: a spot with several lineups', () => {
+    const map = threeAtWindow()
+    const byId = (id: string) => map.lineups.find((l) => l.id === id)!
+    // Window: w1 and w2 have points, w3 has none. Jungle has a single lineup.
+    expect(needsThrowPoint(byId('w3'), map)).toBe(true)
+    expect(needsThrowPoint(byId('w1'), map)).toBe(false)
+    expect(needsThrowPoint(byId('j1'), map)).toBe(false)
+  })
+
+  it('counts only lineups of the same side and type', () => {
+    const map = mirage({
+      lineups: [
+        makeLineup({ id: 'a', spotId: 'window' }),
+        makeLineup({ id: 'b', spotId: 'window', type: 'flash' }),
+        makeLineup({ id: 'c', spotId: 'window', side: 'CT' })
+      ]
+    })
+    for (const l of map.lineups) expect(needsThrowPoint(l, map)).toBe(false)
   })
 })

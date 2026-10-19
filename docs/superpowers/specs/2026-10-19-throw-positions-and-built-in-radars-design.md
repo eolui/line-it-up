@@ -1,7 +1,7 @@
 # Throw positions and built-in radars — Design
 
 **Date:** 2026-10-19
-**Status:** Approved in chat, pending spec review
+**Status:** Approved; implemented on build/v1 (T1-T8), radar images pending (T9)
 **Builds on:** `2026-10-15-cs2-lineups-design.md`, `2026-10-19-callout-map-design.md`
 **Release:** v0.1.4
 
@@ -65,7 +65,7 @@
 ### Editor
 
 - Lineup form: after the landing spot is chosen, a "Thrown from (optional)" step lets the user click the radar to place the throw point. The radar shows the landing spot and the throw point joined by a line. The point can be moved by clicking again and removed with **Clear**.
-- Lineup list: a lineup without a throw point gets a small "no throw position" tag.
+- Lineup list: a lineup without a throw point gets a small "no throw position" tag, but only where the throw view shows, at a spot with 2 or more lineups for that lineup's side and type. A spot with one lineup opens it directly, so it needs no point.
 - Validation: the throw point is never required. Saving without one keeps working exactly as today.
 
 ## Part 2: Built-in radars and Cache

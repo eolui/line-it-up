@@ -12,6 +12,7 @@ import {
   type UtilityType
 } from '@shared/types'
 import { lineupImageUrl } from '@shared/urls'
+import { needsThrowPoint } from './throw-point'
 
 interface Props {
   data: MapData
@@ -100,7 +101,7 @@ export function LineupList(props: Props): React.JSX.Element {
                 </td>
                 <td>
                   {l.title}
-                  {!l.from && <span className="tag">no throw position</span>}
+                  {needsThrowPoint(l, data) && <span className="tag">no throw position</span>}
                 </td>
                 <td>{l.side}</td>
                 <td>{UTILITY_LABELS[l.type]}</td>

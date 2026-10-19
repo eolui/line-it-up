@@ -1,5 +1,6 @@
 import type { SpotChoice } from '@shared/ipc'
-import type { Spot, ThrowPoint } from '@shared/types'
+import { spotLineups } from '@shared/throws'
+import type { LineupRecord, MapData, Spot, ThrowPoint } from '@shared/types'
 import type { RadarPin } from '../components/RadarCanvas'
 
 export interface LandingPoint {
@@ -29,4 +30,12 @@ export function throwPins(landing: LandingPoint | null, from: ThrowPoint | null)
   }
   if (from) pins.push({ id: 'from', label: 'Thrown from', x: from.x, y: from.y, selected: true })
   return pins
+}
+
+/**
+ * Whether the lineup list should flag a missing throw point: only where the overlay shows the
+ * throw view, a spot with 2 or more lineups for the lineup's side and type.
+ */
+export function needsThrowPoint(lineup: LineupRecord, map: MapData): boolean {
+  return !lineup.from && spotLineups(map, lineup.side, lineup.type, lineup.spotId).length >= 2
 }

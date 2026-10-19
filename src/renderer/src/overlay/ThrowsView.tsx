@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ThrowsBody } from '@shared/overlay-model'
 import { throwChips, type ThrowChip } from '@shared/throws'
-import { clampChip, placeThrowLabels, type LabelPlacement } from './throw-labels'
+import { CHIP_PX, clampChip, placeThrowLabels, type LabelPlacement } from './throw-labels'
 import { throwEntries, throwsLayout, type ThrowEntry } from './throws-layout'
 
 /** Must match .throw-label in overlay.css. */
@@ -10,7 +10,6 @@ const LABEL_LINE_PX = 14
 /** Must match .pin-dot and .pin-dot.throw-chip in overlay.css. */
 const CHIP_FONT_PX = 12
 const CHIP_PAD_PX = 6
-const CHIP_MIN_PX = 22
 /** The landing target ring and its shadow, plus clearance so no label reads as the target's. */
 const TARGET_PX = 30
 
@@ -69,7 +68,7 @@ function placeChips(
 ): PlacedChip[] {
   const centres = chips.map((c) => {
     const text = textWidth(c.ns.join(' '), `700 ${CHIP_FONT_PX}px ${family}`)
-    const chipW = Math.max(CHIP_MIN_PX, Math.ceil(text) + 2 * CHIP_PAD_PX)
+    const chipW = Math.max(CHIP_PX, Math.ceil(text) + 2 * CHIP_PAD_PX)
     return { chipW, ...clampChip(c.x * size, c.y * size, chipW, size) }
   })
   const inputs = chips.map((c, i) => {

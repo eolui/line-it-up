@@ -33,7 +33,8 @@ export interface LabelPlacement {
   box: Box
 }
 
-export const CHIP_H = 22
+/** A chip's height, and its width with a single number (it is round then); see .pin-dot. */
+export const CHIP_PX = 22
 /** Space between a chip's edge and its label. */
 export const LABEL_GAP = 4
 /** Labels right of this fraction of the radar prefer the left side, like landing pins. */
@@ -53,7 +54,7 @@ export function clampChip(
   size: number
 ): { cx: number; cy: number } {
   const hw = Math.min(chipW / 2, size / 2)
-  const hh = Math.min(CHIP_H / 2, size / 2)
+  const hh = Math.min(CHIP_PX / 2, size / 2)
   return { cx: clamp(cx, hw, size - hw), cy: clamp(cy, hh, size - hh) }
 }
 
@@ -144,7 +145,8 @@ function candidates(l: LabelInput, size: number, lineH: number): LabelPlacement[
   const stacked = (side: 'above' | 'below'): LabelPlacement => {
     const w = Math.min(l.w, size)
     const x = clamp(l.cx - w / 2, 0, size - w)
-    const y = side === 'above' ? l.cy - CHIP_H / 2 - LABEL_GAP - l.h : l.cy + CHIP_H / 2 + LABEL_GAP
+    const y =
+      side === 'above' ? l.cy - CHIP_PX / 2 - LABEL_GAP - l.h : l.cy + CHIP_PX / 2 + LABEL_GAP
     return { side, box: { x, y, w, h: l.h } }
   }
   const shifted = (n: number): LabelPlacement[] => [
@@ -180,7 +182,12 @@ export function placeThrowLabels(
   lines: Segment[] = []
 ): (LabelPlacement | null)[] {
   const covers = [
-    ...labels.map((l) => ({ x: l.cx - l.chipW / 2, y: l.cy - CHIP_H / 2, w: l.chipW, h: CHIP_H })),
+    ...labels.map((l) => ({
+      x: l.cx - l.chipW / 2,
+      y: l.cy - CHIP_PX / 2,
+      w: l.chipW,
+      h: CHIP_PX
+    })),
     ...obstacles
   ]
   const placed: Box[] = []
