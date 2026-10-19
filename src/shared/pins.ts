@@ -17,7 +17,8 @@ export function lineupsFor(
     .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
 }
 
-function rowBand(y: number): number {
+/** The row band (0 to ROW_BANDS - 1) of a radar y fraction, for reading order. */
+export function rowBand(y: number): number {
   return Math.min(ROW_BANDS - 1, Math.max(0, Math.floor(y * ROW_BANDS)))
 }
 
@@ -40,6 +41,7 @@ export function pageCount(total: number): number {
   return Math.max(1, Math.ceil(total / PINS_PER_PAGE))
 }
 
-export function pinsOnPage(spots: Spot[], page: number): Spot[] {
-  return spots.slice(page * PINS_PER_PAGE, page * PINS_PER_PAGE + PINS_PER_PAGE)
+/** The items of one page of PINS_PER_PAGE: landing pins on the radar, or throw entries. */
+export function pinsOnPage<T>(items: T[], page: number): T[] {
+  return items.slice(page * PINS_PER_PAGE, page * PINS_PER_PAGE + PINS_PER_PAGE)
 }
