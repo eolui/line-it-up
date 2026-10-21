@@ -14,9 +14,9 @@ Game State Integration, which tells the app the current map and your side.
 3. The editor window opens. Go to the **Setup** page and follow it:
    - Check that the CS2 folder was found (or choose it).
    - Click **Install game data config**, then restart CS2 once.
-   - Radars for Ancient, Anubis, Cache, Dust II, Inferno, Mirage, Nuke, Overpass, Train and
-     Vertigo are built in, so there is nothing to add for those. For other maps, or to replace a
-     radar, see **Use your own radar image** on the Setup page.
+   - Radars are built in for these maps, so there is nothing to add for them:
+     Ancient, Anubis, Cache, Dust II, Inferno, Mirage, Nuke.
+     For other maps, or to replace a radar, see **Use your own radar image** on the Setup page.
    - In **Settings**, pick the panel mode (overlay or second monitor), display, corner, size and
      opacity.
 4. The app keeps running in the tray when you close the editor. To quit, right-click the tray icon

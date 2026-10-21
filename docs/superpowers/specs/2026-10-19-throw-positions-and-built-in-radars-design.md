@@ -22,7 +22,7 @@
 | Radar source | Valve's radar images from CS2's game files, exported once with Source 2 Viewer and shipped inside the app. |
 | Radar precedence | A map's own `radar.png` in the library always wins. A map without one uses the built-in radar. |
 | Pinning | The first write that adds a landing spot to a map using the built-in radar copies that radar into the library as `radar.png`. |
-| Maps | Ancient, Anubis, Cache, Dust II, Inferno, Mirage, Nuke, Overpass, Train, Vertigo (all with built-in radars). |
+| Maps | Known maps: Ancient, Anubis, Cache, Dust II, Inferno, Mirage, Nuke, Overpass, Train, Vertigo. Built-in radars ship for the Active Duty maps: Ancient, Anubis, Cache, Dust II, Inferno, Mirage, Nuke. Overpass, Train and Vertigo can be added later as files. |
 
 ## Part 1: Throw positions
 
@@ -72,9 +72,9 @@
 
 ### Images
 
-- `resources/radars/<map>.png` for the 10 maps, Valve's radar images exported from CS2 (`panorama/images/overheadmaps`) with Source 2 Viewer. Each is square (the radar import rule) and stored as PNG.
+- `resources/radars/<map>.png`, Valve's radar images exported from CS2 (`panorama/images/overheadmaps`) with Source 2 Viewer, copied unchanged. They ship for the Active Duty maps (Ancient, Anubis, Cache, Dust II, Inferno, Mirage, Nuke); adding another known map is adding its file. Each is square (the radar import rule) and stored as PNG. `resources/radars/NOTICE.md` says they are Valve's and not covered by the project's license.
 - They ship unpacked from the asar through the existing `asarUnpack: resources/**` rule in `electron-builder.yml`, and are found under the app's `resources/radars` folder: `<project>/resources/radars` in development and `resources/app.asar.unpacked/resources/radars` when packaged (`resourcesDir` in `src/main/resources-dir.ts` maps the app path to it). A missing or empty folder means no built-in radars, and every map behaves as before.
-- A test checks that all 10 files exist and are square PNGs, so a release can't ship with one missing.
+- A test (`builtin-radars.files.test.ts`) checks that the Active Duty radars exist, that every PNG there is named after a known map and is square, and that only `NOTICE.md` sits beside them, so a release can't ship with one missing or with a stray file.
 - Multi-level maps keep a single image (lower Nuke and so on are marked on it), as before.
 
 ### Library
@@ -98,7 +98,7 @@
 
 - A map using the built-in radar shows it on the Lineups page right away; the radar import prompt only appears for maps with no radar at all (custom or workshop maps).
 - **Replace radar** stays available for every map.
-- Setup page, radar step: it names the maps whose built-in radar the app found at startup (the app status carries that list), for example "Radars for Ancient, Anubis, Cache, Dust II, Inferno, Mirage, Nuke, Overpass, Train and Vertigo are built in, so you can add lineups right away." The Source 2 Viewer steps move under a collapsed "Use your own radar image", for replacing a radar or for other maps. If no built-in radar was found, the page says so and shows the Source 2 Viewer steps directly.
+- Setup page, radar step: it names the maps whose built-in radar the app found at startup (the app status carries that list), for example "Radars for Ancient, Anubis, Cache, Dust II, Inferno, Mirage and Nuke are built in, so you can add lineups right away." The Source 2 Viewer steps move under a collapsed "Use your own radar image", for replacing a radar or for other maps. If no built-in radar was found, the page says so and shows the Source 2 Viewer steps directly.
 - Setup's per-map status: "radar added" when the map has a `radar.png` in the library (its own, or a pinned copy of the built-in one), "built-in radar" when it uses the built-in one, "no radar" otherwise.
 
 ### Docs
@@ -120,5 +120,5 @@
 - Model and text: throws body markers and unplaced split per page, header count, hints with and without paging, blank keys dropped.
 - Library: built-in radar used when `radar.png` is missing; own radar wins; a known map without a folder appears; pinning in saveLineupWithSpot (new spot) and saveSpots (non-empty list), none for an existing spot or an empty list; no pin when `radar.png` exists, and an own radar is never touched; a failed copy writes nothing; a failed write takes back a radar it pinned; an unreadable `radar.png` is a problem with no fallback; `radarBuiltIn` flags.
 - Protocol path: `builtin` host resolves inside the built-in folder only; `..` and non-PNG rejected.
-- Resources: all 10 built-in radars exist and are square.
+- Resources: the Active Duty radars exist; every radar file is a square PNG named after a known map; only `NOTICE.md` is beside them.
 - Visual check with the capture hook: a throw view with 3 placed points (two close together) and 1 unplaced entry, a spot with 1 lineup opening directly, and the editor's throw step. The sample-library script gains throw points for that.
