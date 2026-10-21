@@ -5,7 +5,12 @@ import type { Settings } from '@shared/settings'
 import type { AppStatus } from '@shared/status'
 import type { LibrarySnapshot } from '@shared/types'
 import type { SaveSettings } from '../hooks'
-import { builtInRadarsLine, RADAR_STATUS_TEXT, radarStatus } from './radar-status'
+import {
+  builtInCalloutsLine,
+  builtInRadarsLine,
+  RADAR_STATUS_TEXT,
+  radarStatus
+} from './radar-status'
 
 interface Props {
   status: AppStatus
@@ -95,6 +100,7 @@ export function SetupPage({
   }
 
   const builtInLine = builtInRadarsLine(status.builtinRadarMaps)
+  const calloutsLine = builtInCalloutsLine(status.builtinCalloutMaps)
   const mapIds = [...new Set([...KNOWN_MAP_IDS, ...Object.keys(library.maps)])].sort((a, b) =>
     mapDisplayName(a).localeCompare(mapDisplayName(b))
   )
@@ -176,7 +182,8 @@ export function SetupPage({
           </>
         )}
         <p>
-          You can also add a callout map image for each map on the Lineups page (Callout map tab).
+          {calloutsLine ??
+            'You can also add a callout map image for each map on the Lineups page (Callout map tab).'}
         </p>
         <ul className="map-status">
           {mapIds.map((id) => (

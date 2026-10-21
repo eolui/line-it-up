@@ -12,7 +12,7 @@ import {
   renameWithRetry,
   writeFileAtomic
 } from '../fs-utils'
-import type { BuiltinRadars } from './builtin-radars'
+import type { BuiltinImage, BuiltinImages } from './builtin-radars'
 import { parseLineup, parseSpotList, parseSpots } from './validate'
 
 export type LineupInput = Omit<Lineup, 'schemaVersion' | 'id'>
@@ -238,13 +238,30 @@ async function readLineups(
   return lineups.sort((a, b) => a.title.localeCompare(b.title))
 }
 
+const builtinFor = (images: BuiltinImages, map: string): BuiltinImage | undefined =>
+  Object.hasOwn(images, map) ? images[map] : undefined
+
 /**
- * Reads the library. A known map without its own radar.png uses its built-in radar, and a map
- * with a built-in radar is listed even when the library has no folder for it yet.
+ * The version a map shows for one image: its own file's, or the built-in one's when the own file
+ * is missing. An own file that could not be read gets no fallback.
+ */
+function withFallback(
+  own: number | null,
+  failed: boolean,
+  builtin: BuiltinImage | undefined
+): { version: number | null; builtIn: boolean } {
+  if (own === null && !failed && builtin) return { version: builtin.version, builtIn: true }
+  return { version: own, builtIn: false }
+}
+
+/**
+ * Reads the library. A known map without its own radar.png or callouts.png uses the built-in
+ * image, and a map with a built-in image is listed even when the library has no folder for it yet.
  */
 export async function loadLibrary(
   root: string,
-  builtins: BuiltinRadars = {}
+  radars: BuiltinImages = {},
+  callouts: BuiltinImages = {}
 ): Promise<LibrarySnapshot> {
   const maps: Record<string, MapData> = {}
   const problems: Problem[] = []
@@ -266,40 +283,44 @@ export async function loadLibrary(
     }
     const map = entry.name
     const spots = await readSpots(root, map, problems)
-    let radarVersion: number | null = null
+    let ownRadar: number | null = null
     let radarFailed = false
     try {
-      radarVersion = await mtimeOrNull(join(root, map, RADAR_FILE))
+      ownRadar = await mtimeOrNull(join(root, map, RADAR_FILE))
     } catch (err) {
       radarFailed = true
       problems.push({ path: `${map}/${RADAR_FILE}`, message: `cannot read (${errCode(err)})` })
     }
-    // The built-in radar stands in only for a radar.png that is missing, not one that failed.
-    const builtin = Object.hasOwn(builtins, map) ? builtins[map] : undefined
-    const radarBuiltIn = radarVersion === null && !radarFailed && builtin !== undefined
-    if (radarBuiltIn) radarVersion = builtin.version
-    let calloutsVersion: number | null = null
+    let ownCallouts: number | null = null
+    let calloutsFailed = false
     try {
-      calloutsVersion = await fileMtimeOrNull(join(root, map, CALLOUTS_FILE))
+      ownCallouts = await fileMtimeOrNull(join(root, map, CALLOUTS_FILE))
     } catch (err) {
+      calloutsFailed = true
       problems.push({ path: `${map}/${CALLOUTS_FILE}`, message: `cannot read (${errCode(err)})` })
     }
+    const radar = withFallback(ownRadar, radarFailed, builtinFor(radars, map))
+    const callout = withFallback(ownCallouts, calloutsFailed, builtinFor(callouts, map))
     maps[map] = {
       map,
-      radarVersion,
-      radarBuiltIn,
-      calloutsVersion,
+      radarVersion: radar.version,
+      radarBuiltIn: radar.builtIn,
+      calloutsVersion: callout.version,
+      calloutsBuiltIn: callout.builtIn,
       spots,
       lineups: await readLineups(root, map, spots, problems)
     }
   }
-  for (const [map, b] of Object.entries(builtins)) {
+  for (const map of new Set([...Object.keys(radars), ...Object.keys(callouts)])) {
     if (Object.hasOwn(maps, map) || !isValidMapId(map)) continue
+    const radar = withFallback(null, false, builtinFor(radars, map))
+    const callout = withFallback(null, false, builtinFor(callouts, map))
     maps[map] = {
       map,
-      radarVersion: b.version,
-      radarBuiltIn: true,
-      calloutsVersion: null,
+      radarVersion: radar.version,
+      radarBuiltIn: radar.builtIn,
+      calloutsVersion: callout.version,
+      calloutsBuiltIn: callout.builtIn,
       spots: [],
       lineups: []
     }

@@ -111,3 +111,7 @@ npm run fake-gsi -- de_mirage T    # send fake game data to the running app
 npm run sample-library -- --use    # generate a sample library and point the app at it
 npm run dist:win         # build the Windows release zip into dist/
 ```
+
+`resources/callouts/` is git-ignored and only for private builds: it holds CSNADES.gg callout maps
+(`<map>.png` and a `NOTICE.md`), which a build includes whenever the folder is present. A public
+build must come from a checkout without it.

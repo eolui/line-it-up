@@ -27,7 +27,7 @@ import {
   saveSpots,
   type LineupInput
 } from './library'
-import type { BuiltinRadars } from './builtin-radars'
+import type { BuiltinImages } from './builtin-radars'
 
 let root: string
 const IMG = Buffer.from('fake-jpeg')
@@ -592,7 +592,7 @@ describe('callouts', () => {
 
 describe('built-in radars', () => {
   let builtinDir: string
-  let builtins: BuiltinRadars
+  let builtins: BuiltinImages
 
   beforeEach(async () => {
     builtinDir = await mkdtemp(join(tmpdir(), 'cs2builtin-'))
@@ -620,6 +620,7 @@ describe('built-in radars', () => {
           radarVersion: 42,
           radarBuiltIn: true,
           calloutsVersion: null,
+          calloutsBuiltIn: false,
           spots: [],
           lineups: []
         }
@@ -865,5 +866,87 @@ describe('built-in radars', () => {
       radarVersion: null,
       radarBuiltIn: false
     })
+  })
+})
+
+describe('built-in callout maps', () => {
+  let builtinDir: string
+  let radars: BuiltinImages
+  let callouts: BuiltinImages
+
+  beforeEach(async () => {
+    builtinDir = await mkdtemp(join(tmpdir(), 'cs2callouts-'))
+    await writeFile(join(builtinDir, 'radar.png'), 'radar')
+    await writeFile(join(builtinDir, 'callouts.png'), 'callouts')
+    radars = { de_mirage: { file: join(builtinDir, 'radar.png'), version: 42 } }
+    callouts = { de_mirage: { file: join(builtinDir, 'callouts.png'), version: 77 } }
+  })
+
+  afterEach(async () => {
+    await rm(builtinDir, { recursive: true, force: true })
+  })
+
+  it('falls back to the built-in callout map when the map has no callouts.png', async () => {
+    await saveRadar(root, 'de_mirage', Buffer.from('own radar'))
+    const m = (await loadLibrary(root, {}, callouts)).maps.de_mirage
+    expect(m).toMatchObject({ calloutsVersion: 77, calloutsBuiltIn: true, radarBuiltIn: false })
+  })
+
+  it('prefers the own callout map, and falls back again once it is removed', async () => {
+    await saveCallouts(root, 'de_mirage', Buffer.from('own'))
+    let m = (await loadLibrary(root, radars, callouts)).maps.de_mirage
+    expect(m.calloutsBuiltIn).toBe(false)
+    expect(m.calloutsVersion).not.toBe(77)
+    await removeCallouts(root, 'de_mirage')
+    m = (await loadLibrary(root, radars, callouts)).maps.de_mirage
+    expect(m).toMatchObject({ calloutsVersion: 77, calloutsBuiltIn: true })
+  })
+
+  it('lists a known map that only has a built-in callout map', async () => {
+    expect((await loadLibrary(root, {}, callouts)).maps).toEqual({
+      de_mirage: {
+        map: 'de_mirage',
+        radarVersion: null,
+        radarBuiltIn: false,
+        calloutsVersion: 77,
+        calloutsBuiltIn: true,
+        spots: [],
+        lineups: []
+      }
+    })
+  })
+
+  it('lists a map with both built-ins once, with both', async () => {
+    const snap = await loadLibrary(root, radars, { ...callouts, de_nuke: callouts.de_mirage })
+    expect(snap.maps.de_mirage).toMatchObject({
+      radarVersion: 42,
+      radarBuiltIn: true,
+      calloutsVersion: 77,
+      calloutsBuiltIn: true
+    })
+    expect(snap.maps.de_nuke).toMatchObject({ radarBuiltIn: false, calloutsBuiltIn: true })
+  })
+
+  it.skipIf(process.platform === 'win32')(
+    'does not fall back for a callouts.png that cannot be read',
+    async () => {
+      await mkdir(join(root, 'de_mirage'))
+      // A link to itself: stat fails with ELOOP, which is not "missing".
+      await symlink('callouts.png', join(root, 'de_mirage', 'callouts.png'))
+      const snap = await loadLibrary(root, {}, callouts)
+      expect(snap.maps.de_mirage).toMatchObject({ calloutsVersion: null, calloutsBuiltIn: false })
+      expect(snap.problems).toContainEqual({
+        path: 'de_mirage/callouts.png',
+        message: expect.stringMatching(/^cannot read/)
+      })
+    }
+  )
+
+  it('flags no built-in callout map without one', async () => {
+    await saveCallouts(root, 'de_nuke', Buffer.from('own'))
+    await saveRadar(root, 'de_mirage', Buffer.from('own radar'))
+    const snap = await loadLibrary(root, radars)
+    expect(snap.maps.de_nuke.calloutsBuiltIn).toBe(false)
+    expect(snap.maps.de_mirage).toMatchObject({ calloutsVersion: null, calloutsBuiltIn: false })
   })
 })

@@ -21,12 +21,24 @@ export function joinNames(names: readonly string[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }
 
+/** Map display names in display order. */
+const names = (maps: readonly string[]): string[] =>
+  maps.map(mapDisplayName).sort((a, b) => a.localeCompare(b))
+
+/**
+ * The Setup page's line naming the maps whose callout map ships with this build, or null when
+ * there are none (builds from a public checkout have none).
+ */
+export function builtInCalloutsLine(maps: readonly string[]): string | null {
+  if (maps.length === 0) return null
+  return `Callout maps by CSNADES.gg are built in for ${joinNames(names(maps))}. You can add your own for any map on the Lineups page (Callout map tab).`
+}
+
 /**
  * The Setup page's line naming the maps whose radar the app found at startup, or null when it
  * found none (then the page explains how to export them instead).
  */
 export function builtInRadarsLine(maps: readonly string[]): string | null {
   if (maps.length === 0) return null
-  const names = maps.map(mapDisplayName).sort((a, b) => a.localeCompare(b))
-  return `Radars for ${joinNames(names)} are built in, so you can add lineups right away.`
+  return `Radars for ${joinNames(names(maps))} are built in, so you can add lineups right away.`
 }

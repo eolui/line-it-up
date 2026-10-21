@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { mirage } from '@shared/test-fixtures'
 import { KNOWN_MAP_IDS } from '@shared/maps'
-import { builtInRadarsLine, joinNames, RADAR_STATUS_TEXT, radarStatus } from './radar-status'
+import {
+  builtInCalloutsLine,
+  builtInRadarsLine,
+  joinNames,
+  RADAR_STATUS_TEXT,
+  radarStatus
+} from './radar-status'
 
 describe('radarStatus', () => {
   it('tells a radar in the library, a built-in one and none apart', () => {
@@ -44,5 +50,17 @@ describe('RADAR_STATUS_TEXT', () => {
       builtin: 'built-in radar',
       none: 'no radar'
     })
+  })
+})
+
+describe('builtInCalloutsLine', () => {
+  it('names the maps with a built-in callout map and who made them', () => {
+    expect(builtInCalloutsLine(['de_mirage', 'de_cache'])).toBe(
+      'Callout maps by CSNADES.gg are built in for Cache and Mirage. You can add your own for any map on the Lineups page (Callout map tab).'
+    )
+  })
+
+  it('has nothing to say when none were found', () => {
+    expect(builtInCalloutsLine([])).toBeNull()
   })
 })

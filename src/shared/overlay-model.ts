@@ -13,7 +13,7 @@ import {
   type Side,
   type UtilityType
 } from './types'
-import { calloutsUrl, lineupImageUrl, mapRadarUrl } from './urls'
+import { lineupImageUrl, mapCalloutsUrl, mapRadarUrl } from './urls'
 
 export interface PinView {
   n: number
@@ -129,7 +129,7 @@ function buildBody(state: OverlayState, snapshot: LibrarySnapshot): OverlayBody 
     if (!map || map.calloutsVersion === null) {
       return { kind: 'message', text: `No callout map for ${name}. Add one in the editor.` }
     }
-    return { kind: 'callouts', imageUrl: calloutsUrl(state.map, map.calloutsVersion) }
+    return { kind: 'callouts', imageUrl: mapCalloutsUrl(map) }
   }
   if (!map || map.radarVersion === null) {
     return { kind: 'message', text: `No radar for ${name}. Add one in the editor.` }

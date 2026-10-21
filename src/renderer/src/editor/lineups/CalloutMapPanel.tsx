@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { cleanIpcError } from '@shared/ipc-errors'
 import { mapDisplayName } from '@shared/maps'
 import type { MapData } from '@shared/types'
-import { calloutsUrl } from '@shared/urls'
+import { mapCalloutsUrl } from '@shared/urls'
+import { calloutPanelView } from './callout-panel'
 
 export function CalloutMapPanel({
   map,
@@ -16,9 +17,10 @@ export function CalloutMapPanel({
   const [over, setOver] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const version = data?.calloutsVersion ?? null
-  const has = version !== null
+  const view = calloutPanelView(data)
+  const has = view.kind !== 'none'
   const [broken, setBroken] = useState(false)
-  useEffect(() => setBroken(false), [map, version])
+  useEffect(() => setBroken(false), [map, version, view.kind])
 
   const run = async (fn: () => Promise<void>): Promise<void> => {
     setBusy(true)
@@ -73,18 +75,24 @@ export function CalloutMapPanel({
         if (file) void importPath(window.api.getPathForFile(file))
       }}
     >
-      {has &&
+      {data &&
+        has &&
         (broken ? (
           <p className="error" role="alert">
-            This callout map can&apos;t be shown. Replace or remove it.
+            {view.canRemove
+              ? "This callout map can't be shown. Replace or remove it."
+              : "This callout map can't be shown. Replace it with your own."}
           </p>
         ) : (
-          <img
-            className="callout-preview"
-            src={calloutsUrl(map, version)}
-            alt={`Callout map for ${mapDisplayName(map)}`}
-            onError={() => setBroken(true)}
-          />
+          <figure className="callout-figure">
+            <img
+              className="callout-preview"
+              src={mapCalloutsUrl(data)}
+              alt={`Callout map for ${mapDisplayName(map)}`}
+              onError={() => setBroken(true)}
+            />
+            {view.credit && <figcaption className="muted">{view.credit}</figcaption>}
+          </figure>
         ))}
       <div className={`drop-zone${has ? ' compact' : ''}${over ? ' over' : ''}`}>
         {has ? (
@@ -96,7 +104,7 @@ export function CalloutMapPanel({
           {busy ? 'Working...' : 'Choose image'}
         </button>
       </div>
-      {has && (
+      {view.canRemove && (
         <div className="button-row">
           {confirming ? (
             <>

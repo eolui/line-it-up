@@ -32,6 +32,7 @@ export function mirage(overrides: Partial<MapData> = {}): MapData {
     radarVersion: 1,
     radarBuiltIn: false,
     calloutsVersion: null,
+    calloutsBuiltIn: false,
     spots: MIRAGE_SPOTS,
     lineups: [
       makeLineup({ id: 'jungle-1', spotId: 'jungle', title: 'Jungle from ramp' }),

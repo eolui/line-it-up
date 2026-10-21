@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mirage } from './test-fixtures'
-import { calloutsUrl, lineupImageUrl, mapRadarUrl, radarUrl } from './urls'
+import { calloutsUrl, lineupImageUrl, mapCalloutsUrl, mapRadarUrl, radarUrl } from './urls'
 
 describe('lineup urls', () => {
   it('builds a radar url with a version', () => {
@@ -24,6 +24,18 @@ describe('lineup urls', () => {
   it('builds a callouts url with a version', () => {
     expect(calloutsUrl('de_mirage', 1700000000123.4)).toBe(
       'lineup://library/de_mirage/callouts.png?v=1700000000123'
+    )
+  })
+  it('builds a built-in callouts url', () => {
+    expect(calloutsUrl('de_cache', 7.9, true)).toBe('lineup://builtin/callouts/de_cache.png?v=7')
+    expect(calloutsUrl('de_cache', 7.9, false)).toBe('lineup://library/de_cache/callouts.png?v=7')
+  })
+  it('picks the callouts url from the map data', () => {
+    expect(mapCalloutsUrl(mirage({ calloutsVersion: 9, calloutsBuiltIn: true }))).toBe(
+      'lineup://builtin/callouts/de_mirage.png?v=9'
+    )
+    expect(mapCalloutsUrl(mirage({ calloutsVersion: 3 }))).toBe(
+      'lineup://library/de_mirage/callouts.png?v=3'
     )
   })
   it('builds an encoded lineup image url', () => {

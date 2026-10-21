@@ -23,4 +23,6 @@ export interface AppStatus {
   startupComplete: boolean
   /** Maps whose radar image ships with the app, as found at startup (empty if none were). */
   builtinRadarMaps: string[]
+  /** Maps whose callout map ships with this build (private builds only; usually empty). */
+  builtinCalloutMaps: string[]
 }

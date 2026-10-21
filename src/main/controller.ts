@@ -19,7 +19,7 @@ import { startGsiServer, type GsiServer } from './gsi/server'
 import { GameTracker } from './gsi/tracker'
 import { registerEditorIpc } from './editor-ipc'
 import { HotkeyManager, type ShortcutRegistrar } from './hotkeys'
-import { findBuiltinRadars, type BuiltinRadar, type BuiltinRadars } from './library/builtin-radars'
+import { findBuiltinImages, type BuiltinImage, type BuiltinImages } from './library/builtin-radars'
 import { loadLibrary } from './library/library'
 import { findCs2Path, findSteamPath, findSteamScreenshotDirs } from './locator/locate'
 import { handleLineupProtocol } from './protocol'
@@ -78,7 +78,9 @@ export class AppController {
   private previewRestoreHidden = false
   private readonly resources = resourcesDir(app.getAppPath())
   /** The app's radar images, found at startup; empty when the folder is missing. */
-  private builtinRadars: BuiltinRadars = {}
+  private builtinRadars: BuiltinImages = {}
+  /** The build's callout maps (resources/callouts, private builds only), found at startup. */
+  private builtinCallouts: BuiltinImages = {}
 
   constructor(
     private readonly settingsFile: string,
@@ -102,7 +104,7 @@ export class AppController {
     return this.snapshot
   }
 
-  builtinRadar(map: string): BuiltinRadar | undefined {
+  builtinRadar(map: string): BuiltinImage | undefined {
     return Object.hasOwn(this.builtinRadars, map) ? this.builtinRadars[map] : undefined
   }
 
@@ -147,7 +149,11 @@ export class AppController {
 
     // Load the library before the first show so the panel does not flash "No radar".
     await this.step('radars', async () => {
-      this.builtinRadars = await findBuiltinRadars(join(this.resources, 'radars'), KNOWN_MAP_IDS)
+      this.builtinRadars = await findBuiltinImages(join(this.resources, 'radars'), KNOWN_MAP_IDS)
+      this.builtinCallouts = await findBuiltinImages(
+        join(this.resources, 'callouts'),
+        KNOWN_MAP_IDS
+      )
       this.pushStatus()
     })
     await this.step('library', () => this.reloadLibrary())
@@ -199,7 +205,11 @@ export class AppController {
 
   async reloadLibrary(): Promise<void> {
     const generation = ++this.loadGeneration
-    const snapshot = await loadLibrary(this.settings.libraryPath, this.builtinRadars)
+    const snapshot = await loadLibrary(
+      this.settings.libraryPath,
+      this.builtinRadars,
+      this.builtinCallouts
+    )
     if (generation !== this.loadGeneration) return // a newer load superseded this one
     this.snapshot = snapshot
     // Drop views that no longer exist (deleted lineups, fewer pages) so hotkeys match the screen.
@@ -273,7 +283,8 @@ export class AppController {
       hotkeyFailures: this.hotkeys.failures(),
       panelVisible: this.state.visible,
       startupComplete: this.startupComplete,
-      builtinRadarMaps: Object.keys(this.builtinRadars)
+      builtinRadarMaps: Object.keys(this.builtinRadars),
+      builtinCalloutMaps: Object.keys(this.builtinCallouts)
     }
   }
 

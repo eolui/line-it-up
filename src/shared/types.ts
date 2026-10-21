@@ -74,8 +74,10 @@ export interface MapData {
   radarVersion: number | null
   /** True when radarVersion belongs to the app's built-in radar, not the library's radar.png. */
   radarBuiltIn: boolean
-  /** mtimeMs of callouts.png, or null when the map has no callout image. */
+  /** mtimeMs of the callout image (callouts.png, or the built-in one), or null when there is none. */
   calloutsVersion: number | null
+  /** True when calloutsVersion belongs to the app's built-in callout map, not callouts.png. */
+  calloutsBuiltIn: boolean
   spots: Spot[]
   lineups: LineupRecord[]
 }

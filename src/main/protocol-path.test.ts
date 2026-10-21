@@ -74,6 +74,24 @@ describe('resolveLineupUrl builtin host', () => {
     }
   })
 
+  it('serves built-in callout maps from the built-in callouts folder', () => {
+    expect(resolveLineupUrl(roots, 'lineup://builtin/callouts/de_cache.png?v=1', posix)).toBe(
+      '/app/resources/callouts/de_cache.png'
+    )
+    for (const url of [
+      'lineup://builtin/callouts/de_cache.jpg',
+      'lineup://builtin/callouts/sub/de_cache.png',
+      'lineup://builtin/callouts/%2e%2e/icon.png',
+      'lineup://builtin/callouts/%2e%2e/%2e%2e/secret.png',
+      'lineup://builtin/callouts/..%2Fradars%2Fde_cache.png',
+      'lineup://builtin/callouts/',
+      'lineup://builtin/sounds/de_cache.png',
+      'lineup://builtin/callouts.png'
+    ]) {
+      expect(resolveLineupUrl(roots, url, posix), url).toBeNull()
+    }
+  })
+
   it('serves no built-in files without a built-in folder', () => {
     expect(
       resolveLineupUrl({ library: '/lib' }, 'lineup://builtin/radars/de_cache.png', posix)

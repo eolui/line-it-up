@@ -1,20 +1,24 @@
 import { join } from 'path'
 import { fileMtimeOrNull } from '../fs-utils'
 
-export interface BuiltinRadar {
+/** One of the app's own images for a map: a radar or a callout map. */
+export interface BuiltinImage {
   file: string
   /** mtimeMs of the file, used as the URL version. */
   version: number
 }
 
-export type BuiltinRadars = Readonly<Record<string, BuiltinRadar>>
+export type BuiltinImages = Readonly<Record<string, BuiltinImage>>
 
-/** The app's radar images (<dir>/<map>.png) that exist; a missing folder or file is skipped. */
-export async function findBuiltinRadars(
+/**
+ * The app's images of one kind that exist, as <dir>/<map>.png (resources/radars or
+ * resources/callouts). A missing folder, a missing file or one that is not a file is skipped.
+ */
+export async function findBuiltinImages(
   dir: string,
   maps: readonly string[]
-): Promise<BuiltinRadars> {
-  const found: Record<string, BuiltinRadar> = {}
+): Promise<BuiltinImages> {
+  const found: Record<string, BuiltinImage> = {}
   for (const map of maps) {
     const file = join(dir, `${map}.png`)
     const version = await fileMtimeOrNull(file).catch(() => null)

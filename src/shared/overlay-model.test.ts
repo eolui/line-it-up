@@ -200,6 +200,15 @@ describe('buildOverlayModel', () => {
     })
   })
 
+  it('shows the built-in callout image when the map has no own one', () => {
+    const builtIn = snapshotOf(mirage({ calloutsVersion: 5, calloutsBuiltIn: true }))
+    const m = buildOverlayModel(onMirage({ callouts: true }), builtIn, 'live', prefs)
+    expect(m.body).toEqual({
+      kind: 'callouts',
+      imageUrl: 'lineup://builtin/callouts/de_mirage.png?v=5'
+    })
+  })
+
   it('asks for a callout image when the map has none', () => {
     const m = buildOverlayModel(onMirage({ callouts: true }), snap, 'live', prefs)
     expect(m.body).toEqual({

@@ -1,9 +1,15 @@
 import * as nodePath from 'path'
 
+/** Folders of the resources folder that lineup://builtin/ serves. */
+const BUILTIN_FOLDERS = ['radars', 'callouts']
+
 export interface LineupRoots {
   /** The library folder, served as lineup://library/<path>. */
   library: string
-  /** The app's resources folder; only its radars/<map>.png are served, as lineup://builtin/. */
+  /**
+   * The app's resources folder; only radars/<map>.png and callouts/<map>.png are served, as
+   * lineup://builtin/.
+   */
   builtin?: string
 }
 
@@ -30,10 +36,10 @@ export function resolveLineupUrl(
     return null
   }
   if (parts.length === 0) return null
-  // The built-in host serves the radar images and nothing else from the resources folder.
+  // The built-in host serves the radar and callout images and nothing else from resources.
   if (
     url.hostname === 'builtin' &&
-    !(parts.length === 2 && parts[0] === 'radars' && /\.png$/i.test(parts[1]))
+    !(parts.length === 2 && BUILTIN_FOLDERS.includes(parts[0]) && /\.png$/i.test(parts[1]))
   ) {
     return null
   }
