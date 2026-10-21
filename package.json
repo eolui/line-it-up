@@ -14,7 +14,8 @@
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "test": "vitest run",
     "build": "npm run typecheck && electron-vite build",
-    "dist:win": "npm run build && electron-builder --win",
+    "dist:win": "node scripts/check-private-assets.mjs && npm run build && electron-builder --win",
+    "dist:win:private": "node scripts/check-private-assets.mjs --private && npm run build && electron-builder --win '-c.win.artifactName=CS2-Lineups-${version}-private-win.${ext}'",
     "fake-gsi": "node scripts/fake-gsi.mjs",
     "sample-library": "node scripts/make-sample-library.mjs",
     "postinstall": "install-electron && electron-builder install-app-deps"

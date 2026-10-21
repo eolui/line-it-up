@@ -41,13 +41,14 @@ Builds shared with the maintainer's friends come with a callout map for each Act
 
 ## Editor
 
-- Callout map tab, built-in shown: the image, the caption "Callout map by CSNADES.gg", and **Replace image** (drop zone plus Choose image), which imports the user's own image as today. There is no **Remove** for a built-in image.
+- Callout map tab, built-in shown: the image, the caption "Callout map by CSNADES.gg", and the replace drop zone with **Choose image**, which imports the user's own image as today. There is no **Remove** for a built-in image.
 - Own image shown: as today (Replace and Remove). After **Remove**, the built-in image shows again when there is one.
 - Setup page, callout line: when built-in callout maps were found, it says which maps have one.
 
 ## Builds and releases
 
 - README (Development section): `resources/callouts/` is git-ignored and only for private builds; a public build must come from a checkout without it.
+- A guard (`scripts/check-private-assets.mjs`) runs before every Windows build. `npm run dist:win` (public) stops with "resources/callouts holds private CSNADES.gg images; use npm run dist:win:private for a private build, or move the folder away for a public one" while the folder holds anything. `npm run dist:win:private` stops with "a private build needs resources/callouts" when the folder is missing or has no PNG, and otherwise builds the same app as `dist:win` into `CS2-Lineups-<version>-private-win.zip`, so a private zip is never mistaken for a release.
 - Release notes of a build that includes them say "Includes callout maps by CSNADES.gg (private build)."
 
 ## Testing
