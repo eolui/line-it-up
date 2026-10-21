@@ -5,3 +5,5 @@ dist/
 .DS_Store
 *.log*
 *.tsbuildinfo
+# CSNADES.gg callout maps for private builds only; never commit them.
+resources/callouts/
