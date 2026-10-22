@@ -1,5 +1,6 @@
 import { app, dialog, Menu } from 'electron'
 import { randomBytes } from 'crypto'
+import { existsSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 import { AppController } from './controller'
@@ -7,6 +8,7 @@ import { maybeRunDevCapture } from './dev-capture'
 import { registerLineupScheme } from './protocol'
 import { defaultSettings, loadSettings, saveSettings } from './settings'
 
+// Pinned to the folder from before the rename to Line It Up, so settings carry over.
 app.setPath('userData', join(app.getPath('appData'), 'cs2-lineups'))
 registerLineupScheme()
 // No File/Edit/View menu (Alt would reveal reload and dev tools). macOS keeps the default menu,
@@ -22,13 +24,14 @@ if (!app.requestSingleInstanceLock()) {
   app
     .whenReady()
     .then(async () => {
-      electronApp.setAppUserModelId('com.cs2lineups.app')
+      electronApp.setAppUserModelId('com.lineitup.app')
       app.on('browser-window-created', (_, w) => optimizer.watchWindowShortcuts(w))
 
       const settingsFile = join(app.getPath('userData'), 'settings.json')
       const defaults = defaultSettings({
         documentsDir: app.getPath('documents'),
-        token: randomBytes(16).toString('hex')
+        token: randomBytes(16).toString('hex'),
+        exists: existsSync
       })
       const settings = await loadSettings(settingsFile, defaults)
       await saveSettings(settingsFile, settings)
@@ -38,7 +41,7 @@ if (!app.requestSingleInstanceLock()) {
       maybeRunDevCapture(controller)
     })
     .catch((err) => {
-      dialog.showErrorBox('CS2 Lineups could not start', String(err))
+      dialog.showErrorBox('Line It Up could not start', String(err))
       app.quit()
     })
 

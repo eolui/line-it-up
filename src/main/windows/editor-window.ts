@@ -15,7 +15,7 @@ export function createEditorWindow(query: Record<string, string> = {}): BrowserW
     minHeight: 600,
     show: false,
     autoHideMenuBar: true,
-    title: 'CS2 Lineups',
+    title: 'Line It Up',
     webPreferences: {
       preload: PRELOAD_PATH,
       sandbox: true,

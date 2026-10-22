@@ -18,13 +18,13 @@ function trayImage(): Electron.NativeImage {
 
 export function createTray(actions: TrayActions): Tray {
   const tray = new Tray(trayImage())
-  tray.setToolTip('CS2 Lineups')
+  tray.setToolTip('Line It Up')
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Open editor', click: actions.onOpenEditor },
       { label: 'Show / hide panel', click: actions.onTogglePanel },
       { type: 'separator' },
-      { label: 'Quit CS2 Lineups', click: actions.onQuit }
+      { label: 'Quit Line It Up', click: actions.onQuit }
     ])
   )
   tray.on('click', actions.onOpenEditor)

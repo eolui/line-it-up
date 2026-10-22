@@ -1,5 +1,5 @@
-appId: com.cs2lineups.app
-productName: CS2 Lineups
+appId: com.lineitup.app
+productName: Line It Up
 directories:
   buildResources: build
 files:
@@ -16,7 +16,7 @@ files:
 asarUnpack:
   - resources/**
 win:
-  executableName: cs2-lineups
+  executableName: line-it-up
   signExecutable: false
   # A zip of the app folder: the portable target extracts to the same %TEMP% folder on every
   # launch, so a second launch could corrupt the running copy.
@@ -24,7 +24,7 @@ win:
     - target: zip
       arch:
         - x64
-  artifactName: CS2-Lineups-${version}-win.${ext}
+  artifactName: Line-It-Up-${version}-win.${ext}
 compression: normal
 electronFuses:
   # ELECTRON_RUN_AS_NODE would otherwise turn the exe into a plain Node runtime.

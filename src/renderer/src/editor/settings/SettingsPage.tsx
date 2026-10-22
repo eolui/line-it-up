@@ -241,16 +241,12 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
                       [
                         riskyKey(settings.hotkeys[action])
                           ? `This key will stop working in other apps while ${
-                              action === 'toggle'
-                                ? 'CS2 Lineups is running'
-                                : 'the panel is visible'
+                              action === 'toggle' ? 'Line It Up is running' : 'the panel is visible'
                             }.`
                           : null,
                         FKEYS_WITH_BROWSER_VARIANTS.has(settings.hotkeys[action].toLowerCase())
                           ? `Its Ctrl/Shift versions (used by browsers and other apps) are also taken while ${
-                              action === 'toggle'
-                                ? 'CS2 Lineups is running'
-                                : 'the panel is visible'
+                              action === 'toggle' ? 'Line It Up is running' : 'the panel is visible'
                             }.`
                           : null
                       ]

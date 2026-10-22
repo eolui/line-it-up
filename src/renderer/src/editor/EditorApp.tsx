@@ -38,7 +38,7 @@ export function EditorApp(): React.JSX.Element {
   return (
     <div className="app">
       <nav className="sidebar">
-        <div className="brand">CS2 Lineups</div>
+        <div className="brand">Line It Up</div>
         {PAGES.map((p) => (
           <button key={p} className={page === p ? 'on' : ''} onClick={() => setPage(p)}>
             {LABELS[p]}

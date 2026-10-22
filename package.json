@@ -1,9 +1,9 @@
 {
-  "name": "cs2-lineups",
-  "productName": "CS2 Lineups",
+  "name": "line-it-up",
+  "productName": "Line It Up",
   "version": "0.1.5",
   "description": "Hotkey-driven CS2 utility lineup overlay",
-  "author": "CS2 Lineups",
+  "author": "Line It Up",
   "private": true,
   "main": "./out/main/index.js",
   "scripts": {
@@ -15,7 +15,7 @@
     "test": "vitest run",
     "build": "npm run typecheck && electron-vite build",
     "dist:win": "node scripts/check-private-assets.mjs && npm run build && electron-builder --win",
-    "dist:win:private": "node scripts/check-private-assets.mjs --private && npm run build && electron-builder --win '-c.win.artifactName=CS2-Lineups-${version}-private-win.${ext}'",
+    "dist:win:private": "node scripts/check-private-assets.mjs --private && npm run build && electron-builder --win '-c.win.artifactName=Line-It-Up-${version}-private-win.${ext}'",
     "fake-gsi": "node scripts/fake-gsi.mjs",
     "sample-library": "node scripts/make-sample-library.mjs",
     "postinstall": "install-electron && electron-builder install-app-deps"

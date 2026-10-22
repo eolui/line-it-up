@@ -1,4 +1,4 @@
-# CS2 Lineups
+# Line It Up
 
 A Windows app that shows your CS2 grenade lineups on top of the game. You control it with hotkeys,
 so CS2 never loses focus. It does not read or modify the game; the only game integration is Valve's
@@ -6,10 +6,10 @@ Game State Integration, which tells the app the current map and your side.
 
 ## Install
 
-1. Copy `CS2-Lineups-<version>-win.zip` to your PC and unzip it anywhere, for example to
-   `C:\Games\CS2 Lineups` (not into `Documents\CS2 Lineups`, which holds your lineups). There is no
+1. Copy `Line-It-Up-<version>-win.zip` to your PC and unzip it anywhere, for example to
+   `C:\Games\Line It Up` (not into `Documents\Line It Up`, which holds your lineups). There is no
    installer; keep the unzipped files together.
-2. Run `cs2-lineups.exe` from that folder. On first launch Windows SmartScreen may warn that the
+2. Run `line-it-up.exe` from that folder. On first launch Windows SmartScreen may warn that the
    app is unrecognized (it is not code-signed): click **More info**, then **Run anyway**.
 3. The editor window opens. Go to the **Setup** page and follow it:
    - Check that the CS2 folder was found (or choose it).
@@ -20,7 +20,7 @@ Game State Integration, which tells the app the current map and your side.
    - In **Settings**, pick the panel mode (overlay or second monitor), display, corner, size and
      opacity.
 4. The app keeps running in the tray when you close the editor. To quit, right-click the tray icon
-   and choose **Quit CS2 Lineups**.
+   and choose **Quit Line It Up**.
 
 ## Adding a lineup
 
@@ -80,9 +80,9 @@ resolution in Fullscreen), use second-monitor mode (Settings) or set CS2 to **Fu
 
 ## Your data
 
-Lineups live in `Documents\CS2 Lineups` (changeable in Settings) as plain folders of JSON and
-images. Back them up or share them by zipping that folder. App settings (hotkeys, panel placement,
-folders) are stored separately in `%APPDATA%\cs2-lineups`.
+Lineups live in `Documents\Line It Up` (older installs keep `Documents\CS2 Lineups`; changeable in
+Settings) as plain folders of JSON and images. Back them up or share them by zipping that folder.
+App settings (hotkeys, panel placement, folders) are stored separately in `%APPDATA%\cs2-lineups`.
 
 Radar images are Valve's, from Counter-Strike 2. When you add the first landing spot on a map that
 uses a built-in radar, the app copies that radar into the map's folder, so a shared lineup folder
@@ -117,4 +117,4 @@ npm run dist:win:private # build a private zip that includes resources/callouts
 (`<map>.png` and a `NOTICE.md`), which a build includes whenever the folder is present.
 `npm run dist:win` refuses to build while the folder holds anything, so move it away for a public
 build. `npm run dist:win:private` needs at least one callout map there and names the zip
-`CS2-Lineups-<version>-private-win.zip`.
+`Line-It-Up-<version>-private-win.zip`.

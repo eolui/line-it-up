@@ -3,15 +3,42 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_HOTKEYS, duplicateBindings, NUMPAD_HOTKEYS } from '@shared/hotkeys'
-import { defaultSettings, loadSettings, normalizeSettings, saveSettings } from './settings'
+import {
+  defaultLibraryPath,
+  defaultSettings,
+  loadSettings,
+  normalizeSettings,
+  saveSettings
+} from './settings'
 
-const defaults = defaultSettings({ documentsDir: '/docs', token: 'a'.repeat(32) })
+const noFolders = (): boolean => false
+const defaults = defaultSettings({
+  documentsDir: '/docs',
+  token: 'a'.repeat(32),
+  exists: noFolders
+})
+
+describe('defaultLibraryPath', () => {
+  it('is Documents/Line It Up for a new install', () => {
+    expect(defaultLibraryPath('/docs', noFolders)).toBe(join('/docs', 'Line It Up'))
+  })
+
+  it('stays Documents/CS2 Lineups when an older install made that folder', () => {
+    const seen: string[] = []
+    const exists = (p: string): boolean => {
+      seen.push(p)
+      return p === join('/docs', 'CS2 Lineups')
+    }
+    expect(defaultLibraryPath('/docs', exists)).toBe(join('/docs', 'CS2 Lineups'))
+    expect(seen).toEqual([join('/docs', 'CS2 Lineups')])
+  })
+})
 
 describe('defaultSettings', () => {
   it('has the spec defaults', () => {
     expect(defaults).toEqual({
       schemaVersion: 1,
-      libraryPath: join('/docs', 'CS2 Lineups'),
+      libraryPath: join('/docs', 'Line It Up'),
       hotkeys: DEFAULT_HOTKEYS,
       panel: {
         mode: 'overlay',
@@ -27,6 +54,15 @@ describe('defaultSettings', () => {
       cs2Path: null,
       fallback: { map: null, side: 'T' }
     })
+  })
+})
+
+describe('defaultSettings library folder', () => {
+  it('keeps the folder an older install made as the default', () => {
+    const exists = (p: string): boolean => p === join('/docs', 'CS2 Lineups')
+    expect(defaultSettings({ documentsDir: '/docs', token: 't', exists }).libraryPath).toBe(
+      join('/docs', 'CS2 Lineups')
+    )
   })
 })
 

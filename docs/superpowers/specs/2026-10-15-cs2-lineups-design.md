@@ -1,5 +1,7 @@
 # CS2 Lineups — Design
 
+The app was renamed to Line It Up on 2026-10-21.
+
 **Date:** 2026-10-15
 **Status:** Approved in brainstorming, pending spec review
 

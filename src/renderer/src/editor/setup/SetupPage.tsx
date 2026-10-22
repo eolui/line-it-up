@@ -223,7 +223,7 @@ export function SetupPage({
           <li>Choose hotkeys that are not bound in CS2 (for example numpad buy binds).</li>
           <li>
             Closing this window keeps the app running in the tray. To quit, right-click the tray
-            icon and choose Quit CS2 Lineups.
+            icon and choose Quit Line It Up.
           </li>
         </ul>
       </section>

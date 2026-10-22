@@ -4,6 +4,9 @@ import { dirname, join } from 'path'
 import type { GsiConfigStatus } from '@shared/status'
 import { isErrno, writeFileAtomic } from '../fs-utils'
 
+// The file name and the "CS2 Lineups" key below keep the names from before the rename to Line It
+// Up: changing them would make existing installs report the config as outdated, or leave a second
+// cfg in the CS2 folder.
 export const GSI_CONFIG_FILENAME = 'gamestate_integration_cs2lineups.cfg'
 
 /** The token must be hex: it is interpolated into the file without escaping. */

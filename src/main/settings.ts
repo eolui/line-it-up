@@ -1,3 +1,4 @@
+import { existsSync } from 'fs'
 import { readFile } from 'fs/promises'
 import path, { join } from 'path'
 import { isObject } from '@shared/guards'
@@ -22,10 +23,33 @@ import {
 } from '@shared/settings'
 import { isErrno, writeFileAtomic } from './fs-utils'
 
-export function defaultSettings(env: { documentsDir: string; token: string }): Settings {
+/** The library folder a new install creates in Documents. */
+export const LIBRARY_FOLDER = 'Line It Up'
+/** The folder name before the app was renamed (v0.1.5 and older). */
+export const LEGACY_LIBRARY_FOLDER = 'CS2 Lineups'
+
+/**
+ * The default library folder: Documents/Line It Up, unless an older install already made
+ * Documents/CS2 Lineups, which then stays the default. Saved settings hold the path anyway; this
+ * matters only when settings are missing.
+ */
+export function defaultLibraryPath(
+  documentsDir: string,
+  exists: (path: string) => boolean
+): string {
+  const legacy = join(documentsDir, LEGACY_LIBRARY_FOLDER)
+  return exists(legacy) ? legacy : join(documentsDir, LIBRARY_FOLDER)
+}
+
+export function defaultSettings(env: {
+  documentsDir: string
+  token: string
+  /** Whether a path exists; the file system by default. */
+  exists?: (path: string) => boolean
+}): Settings {
   return {
     schemaVersion: 1,
-    libraryPath: join(env.documentsDir, 'CS2 Lineups'),
+    libraryPath: defaultLibraryPath(env.documentsDir, env.exists ?? existsSync),
     hotkeys: { ...DEFAULT_HOTKEYS },
     panel: {
       mode: 'overlay',
