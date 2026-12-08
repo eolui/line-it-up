@@ -118,3 +118,10 @@ npm run dist:win:private # build a private zip that includes resources/callouts
 `npm run dist:win` refuses to build while the folder holds anything, so move it away for a public
 build. `npm run dist:win:private` needs at least one callout map there and names the zip
 `Line-It-Up-<version>-private-win.zip`.
+
+## License
+
+Line It Up is released under the [MIT License](LICENSE).
+
+The built-in radar images in `resources/radars/` are Valve's, from Counter-Strike 2, and are not
+covered by the MIT License; see [`resources/radars/NOTICE.md`](resources/radars/NOTICE.md).

@@ -1,7 +1,12 @@
 {
   "name": "line-it-up",
   "productName": "Line It Up",
-  "version": "0.1.5",
+  "version": "0.2.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eolui/line-it-up.git"
+  },
   "description": "Hotkey-driven CS2 utility lineup overlay",
   "author": "Line It Up",
   "private": true,
