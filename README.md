@@ -4,6 +4,19 @@ A Windows app that shows your CS2 grenade lineups on top of the game. You contro
 so CS2 never loses focus. It does not read or modify the game; the only game integration is Valve's
 Game State Integration, which tells the app the current map and your side.
 
+![The Line It Up panel over CS2 on Mirage, showing where to stand and where to aim for a Market Window smoke](docs/screenshots/overlay.jpg)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/editor.png" alt="The lineup editor: title, side, type and throw details, the two screenshots, and the landing spot on the radar"></td>
+    <td width="50%"><img src="docs/screenshots/landing-spots.png" alt="Landing spots placed on the built-in Mirage radar"></td>
+  </tr>
+  <tr>
+    <td>Add a lineup from two F12 screenshots and click where it lands.</td>
+    <td>Landing spots on the built-in radar.</td>
+  </tr>
+</table>
+
 ## Install
 
 1. Copy `Line-It-Up-<version>-win.zip` to your PC and unzip it anywhere, for example to
@@ -19,6 +32,9 @@ Game State Integration, which tells the app the current map and your side.
      For other maps, or to replace a radar, see **Use your own radar image** on the Setup page.
    - In **Settings**, pick the panel mode (overlay or second monitor), display, corner, size and
      opacity.
+
+   <img src="docs/screenshots/setup.png" alt="The Setup page: CS2 folder found, game data config installed and receiving data, built-in radars" width="640">
+
 4. The app keeps running in the tray when you close the editor. To quit, right-click the tray icon
    and choose **Quit Line It Up**.
 
