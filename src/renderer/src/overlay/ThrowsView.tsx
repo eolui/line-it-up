@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ThrowsBody } from '@shared/overlay-model'
 import { throwChips, type ThrowChip } from '@shared/throws'
 import { CHIP_PX, clampChip, placeThrowLabels, type LabelPlacement } from './throw-labels'
+import { textWidth, useSize } from '../shared/measure'
 import { throwEntries, throwsLayout, type ThrowEntry } from './throws-layout'
 
 /** Must match .throw-label in overlay.css. */
@@ -12,39 +13,6 @@ const CHIP_FONT_PX = 12
 const CHIP_PAD_PX = 6
 /** The landing target ring and its shadow, plus clearance so no label reads as the target's. */
 const TARGET_PX = 30
-
-interface Size {
-  w: number
-  h: number
-}
-
-/** An element's size, measured before the first paint and again whenever it changes. */
-function useSize(ref: React.RefObject<HTMLElement | null>, remount: unknown): Size {
-  const [size, setSize] = useState<Size>({ w: 0, h: 0 })
-  useLayoutEffect(() => {
-    const el = ref.current
-    const update = (): void => {
-      const r = el?.getBoundingClientRect()
-      const next = { w: r?.width ?? 0, h: r?.height ?? 0 }
-      setSize((s) => (s.w === next.w && s.h === next.h ? s : next))
-    }
-    update()
-    if (!el) return
-    const observer = new ResizeObserver(update)
-    observer.observe(el)
-    return () => observer.disconnect()
-    // remount: the element is created again when the view switches between radar and list.
-  }, [ref, remount])
-  return size
-}
-
-let canvas: CanvasRenderingContext2D | null | undefined
-function textWidth(text: string, font: string): number {
-  if (canvas === undefined) canvas = document.createElement('canvas').getContext('2d')
-  if (!canvas) return text.length * 0.6 * LABEL_FONT_PX
-  canvas.font = font
-  return canvas.measureText(text).width
-}
 
 /** One line per title; a shared chip numbers its lines so each title matches its number. */
 const labelLines = (c: ThrowChip): string[] =>
@@ -67,13 +35,15 @@ function placeChips(
   family: string
 ): PlacedChip[] {
   const centres = chips.map((c) => {
-    const text = textWidth(c.ns.join(' '), `700 ${CHIP_FONT_PX}px ${family}`)
+    const text = textWidth(c.ns.join(' '), `700 ${CHIP_FONT_PX}px ${family}`, CHIP_FONT_PX)
     const chipW = Math.max(CHIP_PX, Math.ceil(text) + 2 * CHIP_PAD_PX)
     return { chipW, ...clampChip(c.x * size, c.y * size, chipW, size) }
   })
   const inputs = chips.map((c, i) => {
     const lines = labelLines(c)
-    const w = Math.max(...lines.map((t) => textWidth(t, `${LABEL_FONT_PX}px ${family}`)))
+    const w = Math.max(
+      ...lines.map((t) => textWidth(t, `${LABEL_FONT_PX}px ${family}`, LABEL_FONT_PX))
+    )
     return { ...centres[i], w: Math.ceil(w) + 1, h: lines.length * LABEL_LINE_PX }
   })
   const target = {

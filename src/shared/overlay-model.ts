@@ -1,3 +1,4 @@
+import { calloutLevels } from './callouts'
 import { acceleratorLabel, type HotkeyBindings } from './hotkeys'
 import { mapDisplayName } from './maps'
 import { reconcileOverlay, type OverlayState } from './overlay-state'
@@ -52,7 +53,10 @@ export interface ThrowsBody {
 export type OverlayBody =
   | { kind: 'message'; text: string }
   | { kind: 'radar'; radarUrl: string; pins: PinView[]; page: number; pageCount: number }
+  /** An image: the user's own callout map, or one bundled with a private build. */
   | { kind: 'callouts'; imageUrl: string }
+  /** The app's own callout map, drawn from its data. */
+  | { kind: 'calloutMap'; map: string }
   | ThrowsBody
   | { kind: 'lineup'; lineup: LineupView; index: number; total: number }
 
@@ -126,10 +130,11 @@ function buildBody(state: OverlayState, snapshot: LibrarySnapshot): OverlayBody 
   const name = mapDisplayName(state.map)
   const map = snapshot.maps[state.map]
   if (state.callouts) {
-    if (!map || map.calloutsVersion === null) {
-      return { kind: 'message', text: `No callout map for ${name}. Add one in the editor.` }
+    if (map && map.calloutsVersion !== null) {
+      return { kind: 'callouts', imageUrl: mapCalloutsUrl(map) }
     }
-    return { kind: 'callouts', imageUrl: mapCalloutsUrl(map) }
+    if (calloutLevels(state.map)) return { kind: 'calloutMap', map: state.map }
+    return { kind: 'message', text: `No callout map for ${name}. Add one in the editor.` }
   }
   if (!map || map.radarVersion === null) {
     return { kind: 'message', text: `No radar for ${name}. Add one in the editor.` }

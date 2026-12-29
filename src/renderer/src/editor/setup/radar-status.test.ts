@@ -4,6 +4,7 @@ import { KNOWN_MAP_IDS } from '@shared/maps'
 import {
   builtInCalloutsLine,
   builtInRadarsLine,
+  drawnCalloutsLine,
   joinNames,
   RADAR_STATUS_TEXT,
   radarStatus
@@ -31,7 +32,7 @@ describe('joinNames', () => {
 describe('builtInRadarsLine', () => {
   it('names the maps whose radar was found, in display order', () => {
     expect(builtInRadarsLine([...KNOWN_MAP_IDS].reverse())).toBe(
-      'Radars for Ancient, Anubis, Cache, Dust II, Inferno, Mirage, Nuke, Overpass, Train and Vertigo are built in, so you can add lineups right away.'
+      'Radars for Ancient, Anubis, Cache, Cobblestone, Dust II, Inferno, Mirage, Nuke, Overpass, Train and Vertigo are built in, so you can add lineups right away.'
     )
     expect(builtInRadarsLine(['de_mirage', 'de_cache'])).toBe(
       'Radars for Cache and Mirage are built in, so you can add lineups right away.'
@@ -50,6 +51,14 @@ describe('RADAR_STATUS_TEXT', () => {
       builtin: 'built-in radar',
       none: 'no radar'
     })
+  })
+})
+
+describe('drawnCalloutsLine', () => {
+  it('names the maps', () => {
+    expect(drawnCalloutsLine(['de_mirage', 'de_cbble'])).toBe(
+      'Callout maps are built in for Cobblestone and Mirage. You can use your own image for any map on the Lineups page (Callout map tab).'
+    )
   })
 })
 

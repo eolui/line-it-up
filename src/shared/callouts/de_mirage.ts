@@ -1,0 +1,53 @@
+import { area, crop, place, spot, type CalloutLevel } from './types'
+
+export const de_mirage: CalloutLevel[] = [
+  {
+    radar: 'de_mirage',
+    label: 'Mirage',
+    area: crop(8, 13.5, 94, 87),
+    callouts: [
+      area('B Site', 23, 28.3),
+      area('B Apartments', 31, 18.4),
+      area('B Short', 44, 29.5),
+      area('Market', 23.5, 44.6),
+      area('Catwalk', 54.3, 41.4),
+      area('Mid', 53.2, 46.4),
+      area('Top Mid', 67.6, 41),
+      area('Jungle', 42, 61.1),
+      area('A Site', 54.4, 76.6),
+      area('Ramp', 71.1, 64.8),
+      area('Palace', 76.2, 77.2),
+      area('CT', 39.1, 79.3),
+      place('Van', 18, 19.1),
+      place('Arches', 33.8, 27, -90),
+      place('Back Alley', 49.3, 22),
+      place('T Apartments', 65.6, 17.2),
+      place('Side Alley', 68.8, 30.3),
+      place('Underpass', 43.4, 36.3, -90),
+      place('Window', 39.8, 45.7, -90),
+      place('Connector', 50.1, 54.7),
+      place('Tetris', 61.7, 62.2),
+      place('Balcony', 64.3, 72.9),
+      place('Ticket', 45.5, 82.6),
+      place('CT Spawn', 31.4, 69.7),
+      place('T Spawn', 87.9, 36.1),
+      place('T Roof', 78.9, 62.5, -90),
+      spot('Jail', 12.1, 23.4),
+      spot('Bench', 13.2, 27.5, -90),
+      spot('E Box', 31, 37),
+      spot('Kitchen', 41.7, 24.4),
+      spot('Ladder Room', 40.1, 37.7, -90),
+      spot('Door', 17.4, 39.6),
+      spot('Window', 25.6, 39.5),
+      spot('Boxes', 68.8, 45.9),
+      spot('Chair', 57.6, 50.6),
+      spot('Rat Hole', 35.7, 53, -90),
+      spot('Stairs', 53.3, 61.3, -90),
+      spot('Sandwich', 57.4, 64.8),
+      spot('Triple', 50.3, 72.8),
+      spot('Default', 57.8, 74.2),
+      spot('Firebox', 58.6, 78.9),
+      spot('Ninja', 54.2, 80)
+    ]
+  }
+]

@@ -6,19 +6,8 @@ import { KNOWN_MAP_IDS } from '@shared/maps'
 // Vitest runs from the repo root.
 const dir = join(process.cwd(), 'resources', 'radars')
 
-/**
- * Radars a release must ship: the Active Duty maps. Any other known map (Overpass, Train,
- * Vertigo) may be added as `<map>.png` without changing this test.
- */
-const REQUIRED = [
-  'de_ancient',
-  'de_anubis',
-  'de_cache',
-  'de_dust2',
-  'de_inferno',
-  'de_mirage',
-  'de_nuke'
-]
+/** Lower levels, shown only on callout maps. */
+const LOWER = ['de_nuke_lower', 'de_train_lower', 'de_vertigo_lower']
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
 
@@ -26,8 +15,8 @@ const files = readdirSync(dir).sort()
 const pngs = files.filter((f) => f.endsWith('.png'))
 
 describe('built-in radar files', () => {
-  it('ship for every Active Duty map', () => {
-    for (const map of REQUIRED) expect(pngs).toContain(`${map}.png`)
+  it('ship for every known map', () => {
+    for (const map of [...KNOWN_MAP_IDS, ...LOWER]) expect(pngs).toContain(`${map}.png`)
   })
 
   it('come with the notice and nothing else', () => {
@@ -36,7 +25,7 @@ describe('built-in radar files', () => {
   })
 
   it.each(pngs)('%s is named after a known map and is a square PNG', (file) => {
-    expect(KNOWN_MAP_IDS).toContain(file.slice(0, -'.png'.length))
+    expect([...KNOWN_MAP_IDS, ...LOWER]).toContain(file.slice(0, -'.png'.length))
     const buf = readFileSync(join(dir, file))
     expect(buf.subarray(0, 8).equals(PNG_SIGNATURE)).toBe(true)
     expect(buf.subarray(12, 16).toString('ascii')).toBe('IHDR')

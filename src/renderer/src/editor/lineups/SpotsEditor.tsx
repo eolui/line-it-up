@@ -3,6 +3,7 @@ import { cleanIpcError } from '@shared/ipc-errors'
 import { uniqueSlug } from '@shared/slug'
 import type { MapData, Spot } from '@shared/types'
 import { mapRadarUrl } from '@shared/urls'
+import { CalloutsToggle } from '../components/CalloutsToggle'
 import { RadarCanvas, type RadarPin } from '../components/RadarCanvas'
 import { RadarImport } from './RadarImport'
 import { NewSpotPanel, SpotDetail } from './SpotPanels'
@@ -147,6 +148,7 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
     <section className="card spots-editor">
       <div className="spots-layout">
         <RadarCanvas
+          map={map}
           radarUrl={mapRadarUrl(data)}
           pins={pins}
           onPinClick={select}
@@ -168,6 +170,7 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
           }
         />
         <div className="spot-panel">
+          <CalloutsToggle map={map} />
           {newSpot ? (
             <NewSpotPanel
               key="new"

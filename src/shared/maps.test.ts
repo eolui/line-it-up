@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { isValidMapId, KNOWN_MAP_IDS, mapDisplayName } from './maps'
 
 describe('KNOWN_MAP_IDS', () => {
-  it('lists the ten maps with built-in radars, Cache included', () => {
+  it('lists the maps with built-in radars', () => {
     expect([...KNOWN_MAP_IDS].sort()).toEqual([
       'de_ancient',
       'de_anubis',
       'de_cache',
+      'de_cbble',
       'de_dust2',
       'de_inferno',
       'de_mirage',
@@ -16,6 +17,7 @@ describe('KNOWN_MAP_IDS', () => {
       'de_vertigo'
     ])
     expect(mapDisplayName('de_cache')).toBe('Cache')
+    expect(mapDisplayName('de_cbble')).toBe('Cobblestone')
   })
 })
 

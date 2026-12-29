@@ -1,8 +1,10 @@
 import type { ThrowPoint } from '@shared/types'
+import { CalloutsToggle } from '../components/CalloutsToggle'
 import { RadarCanvas } from '../components/RadarCanvas'
 import { throwPins, type LandingPoint } from './throw-point'
 
 interface Props {
+  map: string
   radarUrl: string
   /** The chosen landing spot, if any. */
   landing: LandingPoint | null
@@ -11,10 +13,11 @@ interface Props {
 }
 
 /** Optional step: click the radar where the player stands to throw; click again to move it. */
-export function ThrowPicker({ radarUrl, landing, value, onChange }: Props): React.JSX.Element {
+export function ThrowPicker({ map, radarUrl, landing, value, onChange }: Props): React.JSX.Element {
   return (
     <div className="throw-picker">
       <RadarCanvas
+        map={map}
         radarUrl={radarUrl}
         pins={throwPins(landing, value)}
         line={landing && value ? { from: value, to: landing } : undefined}
@@ -22,6 +25,7 @@ export function ThrowPicker({ radarUrl, landing, value, onChange }: Props): Reac
         passivePins
         onEmptyClick={(pos) => onChange(pos)}
       />
+      <CalloutsToggle map={map} />
       <div className="throw-picker-foot">
         <p className="muted">
           {value

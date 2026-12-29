@@ -1,0 +1,57 @@
+.callout-map {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.callout-level {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.callout-level img {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+}
+.callout-level-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #8d98a3;
+}
+.callout-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* The font family and weights match CalloutMap.tsx, which measures the names. */
+.callout-names {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+.callout-names text {
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: #0b0d10;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  fill: #fff;
+}
+.callout-names .place {
+  fill: #dfe6ec;
+}
+.callout-names .spot {
+  fill: #ffd479;
+}

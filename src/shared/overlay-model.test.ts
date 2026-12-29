@@ -209,11 +209,16 @@ describe('buildOverlayModel', () => {
     })
   })
 
-  it('asks for a callout image when the map has none', () => {
+  it("draws the app's callout map when the map has no image", () => {
     const m = buildOverlayModel(onMirage({ callouts: true }), snap, 'live', prefs)
-    expect(m.body).toEqual({
+    expect(m.body).toEqual({ kind: 'calloutMap', map: 'de_mirage' })
+  })
+
+  it('asks for a callout image for a map the app has no callouts for', () => {
+    const state = onMirage({ callouts: true, map: 'de_thera' })
+    expect(buildOverlayModel(state, snap, 'live', prefs).body).toEqual({
       kind: 'message',
-      text: 'No callout map for Mirage. Add one in the editor.'
+      text: 'No callout map for Thera. Add one in the editor.'
     })
   })
 

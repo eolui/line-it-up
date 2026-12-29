@@ -23,7 +23,8 @@ function buildText(model: OverlayModel): OverlayText {
   const list: HintView[] = [{ key: hints.cycleType, label: 'type' }]
 
   if (model.callouts) {
-    if (body.kind === 'callouts') context = { label: 'callouts', count: '' }
+    if (body.kind === 'callouts' || body.kind === 'calloutMap')
+      context = { label: 'callouts', count: '' }
     return {
       context,
       hints: [

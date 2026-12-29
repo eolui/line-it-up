@@ -1,9 +1,11 @@
 import { useRef } from 'react'
 import type { SpotChoice } from '@shared/ipc'
 import type { Spot } from '@shared/types'
+import { CalloutsToggle } from '../components/CalloutsToggle'
 import { RadarCanvas, type RadarPin } from '../components/RadarCanvas'
 
 interface Props {
+  map: string
   radarUrl: string
   spots: Spot[]
   value: SpotChoice | null
@@ -12,7 +14,7 @@ interface Props {
 
 const NEW_PIN = '__new__'
 
-export function SpotPicker({ radarUrl, spots, value, onChange }: Props): React.JSX.Element {
+export function SpotPicker({ map, radarUrl, spots, value, onChange }: Props): React.JSX.Element {
   const nameInput = useRef<HTMLInputElement>(null)
   const pins: RadarPin[] = spots.map((s) => ({
     id: s.id,
@@ -37,6 +39,7 @@ export function SpotPicker({ radarUrl, spots, value, onChange }: Props): React.J
   return (
     <div className="spot-picker">
       <RadarCanvas
+        map={map}
         radarUrl={radarUrl}
         pins={pins}
         onPinClick={(id) => {
@@ -47,6 +50,7 @@ export function SpotPicker({ radarUrl, spots, value, onChange }: Props): React.J
           nameInput.current?.focus()
         }}
       />
+      <CalloutsToggle map={map} />
       {value?.kind === 'new' ? (
         <label className="field">
           <span>Name for the new landing spot</span>
