@@ -28,7 +28,8 @@ export const IPC = {
   displaysList: 'displays:list',
   fallbackSet: 'fallback:set',
   hotkeysSuspend: 'hotkeys:suspend',
-  panelPreview: 'panel:preview'
+  panelPreview: 'panel:preview',
+  startWithWindowsSet: 'start-with-windows:set'
 } as const
 
 export type SpotChoice =
@@ -84,6 +85,7 @@ export interface EditorApi {
   setFallback(map: string, side: Side): Promise<void>
   setHotkeysSuspended(suspended: boolean): Promise<void>
   previewPanel(): Promise<void>
+  setStartWithWindows(on: boolean): Promise<void>
   /** Absolute path of a file dropped onto the page. */
   getPathForFile(file: File): string
 }

@@ -37,7 +37,7 @@ const CORNER_LABELS: Record<Corner, string> = {
   'bottom-right': 'Bottom right'
 }
 
-type CardName = 'hotkeys' | 'panel' | 'library' | 'folders'
+type CardName = 'hotkeys' | 'panel' | 'startup' | 'library' | 'folders'
 
 const RISKY_NAMED = new Set([
   'Space',
@@ -400,6 +400,30 @@ export function SettingsPage({ status, settings, saveSettings }: Props): React.J
           <p className="muted">The panel is always visible in second-monitor mode.</p>
         )}
       </section>
+
+      {status.startWithWindows !== null && (
+        <section className="card">
+          <h2>Startup</h2>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={status.startWithWindows}
+              onChange={(e) => {
+                setError('startup', undefined)
+                window.api
+                  .setStartWithWindows(e.target.checked)
+                  .catch((err) => setError('startup', cleanIpcError(err)))
+              }}
+            />
+            Start with Windows
+          </label>
+          <p className="muted">
+            Line It Up waits in the tray and shows the panel when you join a match. It hides the
+            panel again a couple of minutes after you close CS2.
+          </p>
+          <CardError message={errors.startup} />
+        </section>
+      )}
 
       <section className="card">
         <h2>Lineup library</h2>

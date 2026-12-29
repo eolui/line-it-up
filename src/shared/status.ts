@@ -21,6 +21,8 @@ export interface AppStatus {
   panelVisible: boolean
   /** True once the startup library load and locate steps have finished. */
   startupComplete: boolean
+  /** Whether Windows starts the app at sign-in; null when this build can't be started that way. */
+  startWithWindows: boolean | null
   /** Maps whose radar image ships with the app, as found at startup (empty if none were). */
   builtinRadarMaps: string[]
   /** Maps whose callout map ships with this build (private builds only; usually empty). */

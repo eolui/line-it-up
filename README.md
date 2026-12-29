@@ -35,7 +35,11 @@ Game State Integration, which tells the app the current map and your side.
 
    <img src="docs/screenshots/setup.png" alt="The Setup page: CS2 folder found, game data config installed and receiving data, built-in radars" width="640">
 
-4. The app keeps running in the tray when you close the editor. To quit, right-click the tray icon
+4. Optional: tick **Start with Windows** in **Settings** so you don't have to open the app before
+   you play. It waits in the tray, shows the panel when you join a match, and hides it a couple of
+   minutes after you close CS2. If you move the app's folder, open it once from the new place.
+   Untick it before you delete the app.
+5. The app keeps running in the tray when you close the editor. To quit, right-click the tray icon
    and choose **Quit Line It Up**.
 
 ## Adding a lineup

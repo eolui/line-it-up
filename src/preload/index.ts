@@ -39,6 +39,7 @@ const editorApi: EditorApi = {
   setFallback: (map, side) => ipcRenderer.invoke(IPC.fallbackSet, map, side),
   setHotkeysSuspended: (suspended) => ipcRenderer.invoke(IPC.hotkeysSuspend, suspended),
   previewPanel: () => ipcRenderer.invoke(IPC.panelPreview),
+  setStartWithWindows: (on) => ipcRenderer.invoke(IPC.startWithWindowsSet, on),
   getPathForFile: (file) => webUtils.getPathForFile(file)
 }
 

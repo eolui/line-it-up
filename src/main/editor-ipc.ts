@@ -193,5 +193,6 @@ export function registerEditorIpc(c: AppController): void {
   handle(IPC.displaysList, () => listDisplays())
   handle(IPC.fallbackSet, (_e, map: string, side: Side) => c.setFallback(map, side))
   handle(IPC.hotkeysSuspend, (_e, suspended: boolean) => c.setHotkeysSuspended(suspended === true))
+  handle(IPC.startWithWindowsSet, (_e, on: boolean) => c.setStartWithWindows(on === true))
   handle(IPC.panelPreview, () => c.previewPanel())
 }

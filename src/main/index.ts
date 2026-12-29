@@ -7,6 +7,7 @@ import { AppController } from './controller'
 import { maybeRunDevCapture } from './dev-capture'
 import { registerLineupScheme } from './protocol'
 import { defaultSettings, loadSettings, saveSettings } from './settings'
+import { HIDDEN_ARG } from './start-with-windows'
 
 // Pinned to the folder from before the rename to Line It Up, so settings carry over.
 app.setPath('userData', join(app.getPath('appData'), 'cs2-lineups'))
@@ -19,7 +20,9 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   let controller: AppController | null = null
-  app.on('second-instance', () => controller?.openEditor())
+  app.on('second-instance', (_, argv) => {
+    if (!argv.includes(HIDDEN_ARG)) controller?.openEditor()
+  })
 
   app
     .whenReady()
@@ -36,7 +39,7 @@ if (!app.requestSingleInstanceLock()) {
       const settings = await loadSettings(settingsFile, defaults)
       await saveSettings(settingsFile, settings)
 
-      controller = new AppController(settingsFile, settings)
+      controller = new AppController(settingsFile, settings, process.argv.includes(HIDDEN_ARG))
       await controller.start()
       maybeRunDevCapture(controller)
     })

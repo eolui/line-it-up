@@ -17,6 +17,7 @@ import { gsiConfigStatus, installGsiConfig } from './gsi/config-file'
 import type { GsiUpdate } from './gsi/parse'
 import { startGsiServer, type GsiServer } from './gsi/server'
 import { GameTracker } from './gsi/tracker'
+import { AutoPanel } from './auto-panel'
 import { registerEditorIpc } from './editor-ipc'
 import { HotkeyManager, type ShortcutRegistrar } from './hotkeys'
 import { findBuiltinImages, type BuiltinImage, type BuiltinImages } from './library/builtin-radars'
@@ -25,6 +26,7 @@ import { findCs2Path, findSteamPath, findSteamScreenshotDirs } from './locator/l
 import { handleLineupProtocol } from './protocol'
 import { resourcesDir } from './resources-dir'
 import { saveSettings } from './settings'
+import { StartWithWindows } from './start-with-windows'
 import { createTray } from './tray'
 import { createEditorWindow } from './windows/editor-window'
 import {
@@ -82,12 +84,21 @@ export class AppController {
   /** The build's callout maps (resources/callouts, private builds only), found at startup. */
   private builtinCallouts: BuiltinImages = {}
 
+  /** Null outside the packaged Windows app, which has no exe to start. */
+  private readonly startup =
+    process.platform === 'win32' && app.isPackaged ? new StartWithWindows(process.execPath) : null
+  private startWithWindows: boolean | null = null
+  /** Set when Windows started the app, which then waits in the tray for a match. */
+  private readonly autoPanel: AutoPanel | null
+
   constructor(
     private readonly settingsFile: string,
-    private settings: Settings
+    private settings: Settings,
+    private readonly startHidden = false
   ) {
+    this.autoPanel = startHidden ? new AutoPanel() : null
     this.state = initialOverlayState({
-      visible: settings.panel.mode === 'second-monitor',
+      visible: !startHidden && settings.panel.mode === 'second-monitor',
       map: settings.fallback.map,
       side: settings.fallback.side
     })
@@ -129,7 +140,9 @@ export class AppController {
     this.applyHotkeys()
     const capturePage = app.isPackaged ? undefined : process.env['CS2L_CAPTURE_EDITOR_PAGE']
     this.editor = createEditorWindow(capturePage ? { page: capturePage } : {})
-    this.editor.once('ready-to-show', () => this.editor?.show())
+    if (!this.startHidden) this.editor.once('ready-to-show', () => this.editor?.show())
+    // Picks up a change made in Task Manager.
+    this.editor.on('focus', () => void this.refreshStartup())
     // Resume hotkeys if the editor loses focus while capturing a new one.
     this.editor.on('blur', () => this.setHotkeysSuspended(false))
     this.editor.webContents.on('render-process-gone', () => this.setHotkeysSuspended(false))
@@ -159,6 +172,10 @@ export class AppController {
     await this.step('library', () => this.reloadLibrary())
     if (this.state.visible) showOverlay(this.overlay, this.placement())
     await this.step('locate', () => this.locate())
+    await this.step('start with Windows', async () => {
+      await this.startup?.repair()
+      await this.refreshStartup()
+    })
     this.startupComplete = true
     this.pushStatus()
     await this.step('gsi', () => this.startGsi())
@@ -182,7 +199,10 @@ export class AppController {
 
   dispatch(event: OverlayEvent): void {
     // The user's own toggle wins over a pending panel preview.
-    if (event.kind === 'toggle') this.cancelPreview()
+    if (event.kind === 'toggle') {
+      this.cancelPreview()
+      this.autoPanel?.onUserToggle()
+    }
     const prev = this.state
     this.state = reduceOverlay(prev, event, this.snapshot)
     if (prev === this.state) return
@@ -268,6 +288,23 @@ export class AppController {
     await this.refreshGsiConfig()
   }
 
+  private async refreshStartup(): Promise<void> {
+    if (!this.startup) return
+    const on = await this.startup.isOn()
+    if (on === this.startWithWindows) return
+    this.startWithWindows = on
+    this.pushStatus()
+  }
+
+  async setStartWithWindows(on: boolean): Promise<void> {
+    if (!this.startup) throw new Error('Only the installed Windows app can start with Windows.')
+    try {
+      await this.startup.set(on)
+    } finally {
+      await this.refreshStartup()
+    }
+  }
+
   status(): AppStatus {
     return {
       game: this.gameStatus,
@@ -283,6 +320,7 @@ export class AppController {
       hotkeyFailures: this.hotkeys.failures(),
       panelVisible: this.state.visible,
       startupComplete: this.startupComplete,
+      startWithWindows: this.startWithWindows,
       builtinRadarMaps: Object.keys(this.builtinRadars),
       builtinCalloutMaps: Object.keys(this.builtinCallouts)
     }
@@ -360,6 +398,9 @@ export class AppController {
     // Dispatch on every payload; the reducer returns the same state when nothing changed.
     this.dispatch({ kind: 'game', map: this.tracker.map, side: this.tracker.side })
     this.refreshGameStatus()
+    if (this.autoPanel?.onGame(update.map, this.state.visible)) {
+      this.dispatch({ kind: 'setVisible', visible: true })
+    }
     if (this.restartCs2Needed) {
       this.restartCs2Needed = false
       this.pushStatus()
@@ -375,6 +416,9 @@ export class AppController {
     const next = this.tracker.status(Date.now())
     if (next === this.gameStatus) return
     this.gameStatus = next
+    if (next === 'stale' && this.autoPanel?.onGameGone()) {
+      this.dispatch({ kind: 'setVisible', visible: false })
+    }
     this.pushModel()
     this.pushStatus()
   }
