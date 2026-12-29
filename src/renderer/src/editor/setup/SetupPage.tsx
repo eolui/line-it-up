@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { CALLOUT_MAP_IDS } from '@shared/callouts'
 import { cleanIpcError } from '@shared/ipc-errors'
 import { KNOWN_MAP_IDS, mapDisplayName } from '@shared/maps'
 import type { Settings } from '@shared/settings'
@@ -8,6 +9,7 @@ import type { SaveSettings } from '../hooks'
 import {
   builtInCalloutsLine,
   builtInRadarsLine,
+  drawnCalloutsLine,
   RADAR_STATUS_TEXT,
   radarStatus
 } from './radar-status'
@@ -100,7 +102,8 @@ export function SetupPage({
   }
 
   const builtInLine = builtInRadarsLine(status.builtinRadarMaps)
-  const calloutsLine = builtInCalloutsLine(status.builtinCalloutMaps)
+  const calloutsLine =
+    builtInCalloutsLine(status.builtinCalloutMaps) ?? drawnCalloutsLine(CALLOUT_MAP_IDS)
   const mapIds = [...new Set([...KNOWN_MAP_IDS, ...Object.keys(library.maps)])].sort((a, b) =>
     mapDisplayName(a).localeCompare(mapDisplayName(b))
   )
@@ -181,10 +184,7 @@ export function SetupPage({
             <RadarSteps />
           </>
         )}
-        <p>
-          {calloutsLine ??
-            'You can also add a callout map image for each map on the Lineups page (Callout map tab).'}
-        </p>
+        <p>{calloutsLine}</p>
         <ul className="map-status">
           {mapIds.map((id) => (
             <li key={id}>

@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { CalloutOverlay } from '../../shared/CalloutMap'
+import { useShowCallouts } from './CalloutsToggle'
 import { clientToRadar } from '@shared/radar-coords'
 
 export interface RadarPin {
@@ -11,6 +13,8 @@ export interface RadarPin {
 }
 
 interface Props {
+  /** The map, for its callout names when they are turned on. */
+  map: string
   radarUrl: string
   pins: RadarPin[]
   onPinClick?: (id: string) => void
@@ -46,6 +50,7 @@ const clamp01 = (v: number): number => Math.min(1, Math.max(0, v))
 
 export function RadarCanvas(props: Props): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
+  const showCallouts = useShowCallouts()
   const dragRef = useRef<Drag | null>(null)
   const justDragged = useRef(false)
   const onPinDragRef = useRef(props.onPinDrag)
@@ -116,6 +121,7 @@ export function RadarCanvas(props: Props): React.JSX.Element {
       }}
     >
       <img src={props.radarUrl} alt="" draggable={false} />
+      {showCallouts && <CalloutOverlay map={props.map} />}
       {props.line && (
         <svg className="radar-line" aria-hidden="true">
           <line

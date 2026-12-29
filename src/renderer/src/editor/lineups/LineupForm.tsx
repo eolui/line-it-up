@@ -213,11 +213,23 @@ export function LineupForm({
           <div className="radar-steps">
             <div className="card">
               <h2>Landing spot</h2>
-              <SpotPicker radarUrl={radar} spots={data.spots} value={spot} onChange={setSpot} />
+              <SpotPicker
+                map={map}
+                radarUrl={radar}
+                spots={data.spots}
+                value={spot}
+                onChange={setSpot}
+              />
             </div>
             <div className="card">
               <h2>Thrown from (optional)</h2>
-              <ThrowPicker radarUrl={radar} landing={landing} value={from} onChange={setFrom} />
+              <ThrowPicker
+                map={map}
+                radarUrl={radar}
+                landing={landing}
+                value={from}
+                onChange={setFrom}
+              />
             </div>
           </div>
         </div>

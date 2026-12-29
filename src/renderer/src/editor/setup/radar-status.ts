@@ -25,9 +25,14 @@ export function joinNames(names: readonly string[]): string {
 const names = (maps: readonly string[]): string[] =>
   maps.map(mapDisplayName).sort((a, b) => a.localeCompare(b))
 
+/** The Setup page's line naming the maps the app draws its own callout map for. */
+export function drawnCalloutsLine(maps: readonly string[]): string {
+  return `Callout maps are built in for ${joinNames(names(maps))}. You can use your own image for any map on the Lineups page (Callout map tab).`
+}
+
 /**
- * The Setup page's line naming the maps whose callout map ships with this build, or null when
- * there are none (builds from a public checkout have none).
+ * The Setup page's line naming the maps with a callout image bundled in a private build, or null
+ * when there are none (builds from a public checkout have none).
  */
 export function builtInCalloutsLine(maps: readonly string[]): string | null {
   if (maps.length === 0) return null

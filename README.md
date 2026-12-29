@@ -28,7 +28,7 @@ Game State Integration, which tells the app the current map and your side.
    - Check that the CS2 folder was found (or choose it).
    - Click **Install game data config**, then restart CS2 once.
    - Radars are built in for these maps, so there is nothing to add for them:
-     Ancient, Anubis, Cache, Dust II, Inferno, Mirage, Nuke.
+     Ancient, Anubis, Cache, Cobblestone, Dust II, Inferno, Mirage, Nuke, Overpass, Train, Vertigo.
      For other maps, or to replace a radar, see **Use your own radar image** on the Setup page.
    - In **Settings**, pick the panel mode (overlay or second monitor), display, corner, size and
      opacity.
@@ -52,9 +52,15 @@ radar images must be PNG or JPEG.
 
 ### Callout maps
 
-Optionally add a callout map image (a picture of the map with its callout names) for any map:
-on the Lineups page, open the **Callout map** tab and drop or choose an image. In game, press
-**F8** to flip the panel to it, and **F8** again to go back to the lineups.
+Callout maps are built in for every map with a built-in radar. In game, press **F8** to flip the
+panel to the callout map, and **F8** again to go back to the lineups. Nuke, Train and Vertigo show
+both levels. A small panel leaves out some of the smaller names; a bigger one shows more.
+
+To use your own image instead, or to add one for another map, open the **Callout map** tab on the
+Lineups page and drop or choose an image. Remove it there to go back to the built-in one.
+
+Tick **Show callouts** in the editor to see the names on the radar while you place landing spots
+and throw positions (upper level only on Nuke, Train and Vertigo).
 
 The aim screenshot is shown zoomed in on your crosshair (always the center of a CS2 screenshot),
 with a marker on the exact aim point and the full screenshot as a small inset. Change the zoom
@@ -132,7 +138,8 @@ npm run dist:win:private # build a private zip that includes resources/callouts
 `resources/callouts/` is git-ignored and only for private builds: it holds CSNADES.gg callout maps
 (`<map>.png` and a `NOTICE.md`), which a build includes whenever the folder is present.
 `npm run dist:win` refuses to build while the folder holds anything, so move it away for a public
-build. `npm run dist:win:private` needs at least one callout map there and names the zip
+build. In a private build those images replace the built-in callout maps, which are names and
+positions in `src/shared/callouts/` drawn over the radar. `npm run dist:win:private` needs at least one callout map there and names the zip
 `Line-It-Up-<version>-private-win.zip`.
 
 ## License

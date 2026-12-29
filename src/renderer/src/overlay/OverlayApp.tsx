@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { OverlayModel } from '@shared/overlay-model'
 import { overlayText } from '@shared/overlay-text'
 import { UTILITY_LABELS, UTILITY_TYPES } from '@shared/types'
+import { CalloutMap } from '../shared/CalloutMap'
 import { CalloutsView } from './CalloutsView'
 import { LineupView } from './LineupView'
 import { RadarView } from './RadarView'
@@ -55,6 +56,7 @@ export function OverlayApp(): React.JSX.Element | null {
         {body.kind === 'message' && <p className="message">{body.text}</p>}
         {body.kind === 'radar' && <RadarView radarUrl={body.radarUrl} pins={body.pins} />}
         {body.kind === 'callouts' && <CalloutsView imageUrl={body.imageUrl} />}
+        {body.kind === 'calloutMap' && <CalloutMap map={body.map} />}
         {body.kind === 'throws' && <ThrowsView body={body} />}
         {body.kind === 'lineup' && (
           <LineupView lineup={body.lineup} aimZoom={model.aimZoom} aimMarker={model.aimMarker} />

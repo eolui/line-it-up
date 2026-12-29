@@ -1,0 +1,53 @@
+import { area, crop, place, spot, type CalloutLevel } from './types'
+
+export const de_dust2: CalloutLevel[] = [
+  {
+    radar: 'de_dust2',
+    label: 'Dust II',
+    area: crop(4, 1, 97, 99),
+    callouts: [
+      area('B Site', 20, 14),
+      area('Upper Tunnels', 16.5, 46),
+      area('Outside\nTunnels', 18.5, 65),
+      area('T Spawn', 38.5, 90),
+      area('Mid', 46.4, 47),
+      area('Top Mid', 48.6, 62.8),
+      area('CT Mid', 36.5, 21),
+      area('A Short', 55.5, 39.6),
+      area('A Long', 86.7, 38),
+      area('Pit', 87, 61.5),
+      area('A Ramp', 87.2, 14),
+      area('A Site', 79.6, 16.6),
+      place('B Plat', 11.7, 13.2),
+      place('B Doors', 26.6, 23.4),
+      place('Lower Tunnels', 34.6, 40.6),
+      place('Catwalk', 50.7, 49, -90),
+      place('Mid Doors', 45.7, 35.5),
+      place('CT Spawn', 56, 25),
+      place('A Plat', 69, 14.5),
+      place('Cross', 77.5, 24.2),
+      place('Long\nDoors', 69.2, 62),
+      place('Outside\nLong', 62.6, 69),
+      place('Side\nPit', 79.4, 61),
+      place('Suicide', 45, 77, -90),
+      place('T Ramp', 11.6, 80, -90),
+      place('T Plat', 24, 80.5),
+      spot('Back Plat', 10.4, 7),
+      spot('Window', 26.6, 12.7),
+      spot('Big Box', 14.9, 19.1),
+      spot('Fence', 6.9, 22.5, -90),
+      spot('Car', 19.7, 30.2, -28),
+      spot('Closet', 18.3, 35),
+      spot('XBOX', 47.9, 40.2),
+      spot('Palm', 50.2, 59.2),
+      spot('Stairs', 62.9, 33.6),
+      spot('Ninja', 66.4, 11),
+      spot('Goose', 79.4, 5),
+      spot('Elevator', 74.6, 19.6),
+      spot('Car', 92.3, 26.8, 75),
+      spot('Blue', 73, 46.2),
+      spot('Long Corner', 81.4, 45.6),
+      spot('Pit Plat', 93, 61.5, -90)
+    ]
+  }
+]
