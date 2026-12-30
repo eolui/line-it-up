@@ -10,6 +10,7 @@ import {
   NUMPAD_HOTKEYS,
   type HotkeyBindings
 } from '@shared/hotkeys'
+import { LANGUAGES, type Language } from '@shared/i18n'
 import { isValidMapId } from '@shared/maps'
 import { CORNERS, type Corner } from '@shared/panel-bounds'
 import {
@@ -17,9 +18,11 @@ import {
   DEFAULT_GSI_PORT,
   PANEL_OPACITY_RANGE,
   PANEL_WIDTH_RANGE,
+  THEMES,
   type AimZoom,
   type PanelSettings,
-  type Settings
+  type Settings,
+  type Theme
 } from '@shared/settings'
 import { isErrno, writeFileAtomic } from './fs-utils'
 
@@ -49,6 +52,8 @@ export function defaultSettings(env: {
 }): Settings {
   return {
     schemaVersion: 1,
+    theme: 'system',
+    language: 'system',
     libraryPath: defaultLibraryPath(env.documentsDir, env.exists ?? existsSync),
     hotkeys: { ...DEFAULT_HOTKEYS },
     panel: {
@@ -131,6 +136,11 @@ export function normalizeSettings(raw: unknown, d: Settings): Settings {
     typeof gsi.token === 'string' && /^[a-f0-9]{16,64}$/.test(gsi.token) ? gsi.token : d.gsi.token
   return {
     schemaVersion: 1,
+    theme: THEMES.includes(src.theme as Theme) ? (src.theme as Theme) : d.theme,
+    language:
+      src.language === 'system' || LANGUAGES.includes(src.language as Language)
+        ? (src.language as Settings['language'])
+        : d.language,
     libraryPath: absPath(src.libraryPath, d.libraryPath) ?? d.libraryPath,
     hotkeys: normalizeHotkeys(src.hotkeys, d.hotkeys),
     panel: normalizePanel(src.panel, d.panel),

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { cleanIpcError } from '@shared/ipc-errors'
+import { errorText } from '@shared/i18n'
 import { uniqueSlug } from '@shared/slug'
 import type { MapData, Spot } from '@shared/types'
 import { mapRadarUrl } from '@shared/urls'
+import { useT } from '../../shared/i18n'
 import { CalloutsToggle } from '../components/CalloutsToggle'
 import { RadarCanvas, type RadarPin } from '../components/RadarCanvas'
 import { RadarImport } from './RadarImport'
@@ -11,6 +12,7 @@ import { NewSpotPanel, SpotDetail } from './SpotPanels'
 const NEW_PIN = '__new__'
 
 export function SpotsEditor({ map, data }: { map: string; data: MapData }): React.JSX.Element {
+  const t = useT()
   const [spots, setSpots] = useState<Spot[]>(data.spots)
   const [selected, setSelected] = useState<string | null>(null)
   const [newSpot, setNewSpot] = useState<{ x: number; y: number; name: string } | null>(null)
@@ -56,7 +58,7 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
       return true
     } catch (err) {
       batchFailed.current = true
-      setError(cleanIpcError(err))
+      setError(errorText(t, err))
       return false
     } finally {
       pending.current -= 1
@@ -86,7 +88,7 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
   if (newSpot && !adding) {
     pins.push({
       id: NEW_PIN,
-      label: newSpot.name.trim() || 'New spot',
+      label: newSpot.name.trim() || t.common.newSpot,
       x: newSpot.x,
       y: newSpot.y,
       pending: true
@@ -98,7 +100,7 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
   const select = (id: string): void => {
     if (id === NEW_PIN || addingRef.current) return
     if (newSpot && newSpot.name.trim() !== '') {
-      setHint('Add or cancel the new spot first.')
+      setHint(t.spots.finishNew)
       setFocusTick((n) => n + 1)
       return
     }
@@ -204,10 +206,7 @@ export function SpotsEditor({ map, data }: { map: string; data: MapData }): Reac
               }}
             />
           ) : (
-            <p className="muted">
-              Click a spot to rename or delete it. Drag a spot to move it. Click empty space on the
-              radar to add one.
-            </p>
+            <p className="muted">{t.spots.help}</p>
           )}
           {hint && newSpot && <p className="muted">{hint}</p>}
           {error && <p className="error">{error}</p>}

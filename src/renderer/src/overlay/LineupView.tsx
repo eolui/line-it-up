@@ -1,6 +1,6 @@
 import type { LineupView as LineupModel } from '@shared/overlay-model'
 import { AimView } from '../shared/AimView'
-import { CLICK_LABELS, MOVEMENT_LABELS } from '@shared/types'
+import { useT } from '../shared/i18n'
 
 export function LineupView({
   lineup,
@@ -11,23 +11,24 @@ export function LineupView({
   aimZoom: number
   aimMarker: boolean
 }): React.JSX.Element {
+  const t = useT()
   return (
     <div className="lineup">
       <h1 className="title">{lineup.title}</h1>
       <div className="shots">
         <figure>
           <img src={lineup.positionUrl} alt="" />
-          <figcaption>Stand here</figcaption>
+          <figcaption>{t.overlay.standHere}</figcaption>
         </figure>
         <figure>
           <AimView src={lineup.aimUrl} zoom={aimZoom} marker={aimMarker} />
-          <figcaption>Aim here (zoomed {aimZoom}x)</figcaption>
+          <figcaption>{t.overlay.aimHere(aimZoom)}</figcaption>
         </figure>
       </div>
       <div className="chips">
-        {lineup.jump && <span className="chip">Jump throw</span>}
-        <span className="chip">{MOVEMENT_LABELS[lineup.movement]}</span>
-        <span className="chip">{CLICK_LABELS[lineup.click]}</span>
+        {lineup.jump && <span className="chip">{t.jumpThrow}</span>}
+        <span className="chip">{t.movement[lineup.movement]}</span>
+        <span className="chip">{t.click[lineup.click]}</span>
       </div>
       {lineup.note && <p className="note">{lineup.note}</p>}
     </div>

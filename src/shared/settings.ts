@@ -1,9 +1,14 @@
 import type { HotkeyBindings } from './hotkeys'
+import type { Language } from './i18n'
 import type { Corner } from './panel-bounds'
 import type { Side } from './types'
 
 export const AIM_ZOOMS = [2, 3, 4, 5] as const
 export type AimZoom = (typeof AIM_ZOOMS)[number]
+
+export const THEMES = ['system', 'light', 'dark'] as const
+/** The editor's colors; system follows Windows. */
+export type Theme = (typeof THEMES)[number]
 
 export type PanelMode = 'overlay' | 'second-monitor'
 
@@ -24,6 +29,9 @@ export interface PanelSettings {
 
 export interface Settings {
   schemaVersion: 1
+  theme: Theme
+  /** system follows Windows. */
+  language: Language | 'system'
   libraryPath: string
   hotkeys: HotkeyBindings
   panel: PanelSettings

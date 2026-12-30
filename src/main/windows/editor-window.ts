@@ -1,4 +1,4 @@
-import { app, BrowserWindow, screen } from 'electron'
+import { app, BrowserWindow, nativeTheme, screen } from 'electron'
 import { loadPage, lockNavigation, PRELOAD_PATH, windowArg } from './load-page'
 
 let quitting = false
@@ -16,6 +16,8 @@ export function createEditorWindow(query: Record<string, string> = {}): BrowserW
     show: false,
     autoHideMenuBar: true,
     title: 'Line It Up',
+    // --bg in editor.css, so resizing does not flash white.
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#16191d' : '#f4f5f7',
     webPreferences: {
       preload: PRELOAD_PATH,
       sandbox: true,

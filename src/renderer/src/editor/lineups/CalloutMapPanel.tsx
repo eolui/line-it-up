@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { calloutLevels } from '@shared/callouts'
-import { cleanIpcError } from '@shared/ipc-errors'
+import { errorText } from '@shared/i18n'
 import { mapDisplayName } from '@shared/maps'
 import type { MapData } from '@shared/types'
 import { mapCalloutsUrl } from '@shared/urls'
 import { CalloutMap } from '../../shared/CalloutMap'
+import { useT } from '../../shared/i18n'
 import { calloutPanelView } from './callout-panel'
 
 export function CalloutMapPanel({
@@ -14,6 +15,7 @@ export function CalloutMapPanel({
   map: string
   data: MapData | undefined
 }): React.JSX.Element {
+  const t = useT()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [over, setOver] = useState(false)
@@ -31,7 +33,7 @@ export function CalloutMapPanel({
     try {
       await fn()
     } catch (err) {
-      setError(cleanIpcError(err))
+      setError(errorText(t, err))
     } finally {
       setBusy(false)
     }
@@ -39,7 +41,7 @@ export function CalloutMapPanel({
 
   const importPath = async (path: string): Promise<void> => {
     if (!path) {
-      setError('Drag an image file from your computer.')
+      setError(t.common.dragFromComputer)
       return
     }
     await run(() => window.api.importCallouts(map, path))
@@ -50,7 +52,7 @@ export function CalloutMapPanel({
       const path = await window.api.pickImage()
       if (path) await importPath(path)
     } catch (err) {
-      setError(cleanIpcError(err))
+      setError(errorText(t, err))
     }
   }
 
@@ -87,50 +89,44 @@ export function CalloutMapPanel({
         hasImage &&
         (broken ? (
           <p className="error" role="alert">
-            {view.canRemove
-              ? "This callout map can't be shown. Replace or remove it."
-              : "This callout map can't be shown. Replace it with your own."}
+            {view.canRemove ? t.calloutMap.brokenOwn : t.calloutMap.brokenBuiltin}
           </p>
         ) : (
           <figure className="callout-figure">
             <img
               className="callout-preview"
               src={mapCalloutsUrl(data)}
-              alt={`Callout map for ${mapDisplayName(map)}`}
+              alt={t.calloutMap.alt(mapDisplayName(map))}
               onError={() => setBroken(true)}
             />
-            {view.credit && <figcaption className="muted">{view.credit}</figcaption>}
+            {view.credit && <figcaption className="muted">{t.calloutMap.credit}</figcaption>}
           </figure>
         ))}
       <div className={`drop-zone${has ? ' compact' : ''}${over ? ' over' : ''}`}>
         {has ? (
-          <span>
-            {hasImage
-              ? 'Drop a new callout map image here to replace it, or'
-              : 'Drop your own callout map image here to use it instead, or'}
-          </span>
+          <span>{hasImage ? t.calloutMap.dropReplace : t.calloutMap.dropOwn}</span>
         ) : (
-          <p>Drop a callout map image for {mapDisplayName(map)} here, or choose one.</p>
+          <p>{t.calloutMap.dropFirst(mapDisplayName(map))}</p>
         )}
         <button type="button" disabled={busy} onClick={() => void choose()}>
-          {busy ? 'Working...' : 'Choose image'}
+          {busy ? t.calloutMap.working : t.common.chooseImage}
         </button>
       </div>
       {view.canRemove && (
         <div className="button-row">
           {confirming ? (
             <>
-              <span>Remove?</span>
+              <span>{t.calloutMap.confirmRemove}</span>
               <button type="button" disabled={busy} onClick={() => void remove()}>
-                Yes
+                {t.common.yes}
               </button>
               <button type="button" autoFocus disabled={busy} onClick={() => setConfirming(false)}>
-                No
+                {t.common.no}
               </button>
             </>
           ) : (
             <button type="button" disabled={busy} onClick={() => setConfirming(true)}>
-              Remove
+              {t.common.remove}
             </button>
           )}
         </div>

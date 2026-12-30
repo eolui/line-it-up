@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { calloutLevels } from '@shared/callouts'
+import { useT } from '../../shared/i18n'
 
 const KEY = 'show-callouts'
 const listeners = new Set<() => void>()
@@ -22,11 +23,12 @@ function setShowCallouts(on: boolean): void {
 /** Nothing for a map the app has no callouts for. */
 export function CalloutsToggle({ map }: { map: string }): React.JSX.Element | null {
   const on = useShowCallouts()
+  const t = useT()
   if (!calloutLevels(map)) return null
   return (
     <label className="callouts-toggle">
       <input type="checkbox" checked={on} onChange={(e) => setShowCallouts(e.target.checked)} />
-      <span>Show callouts</span>
+      <span>{t.calloutMap.show}</span>
     </label>
   )
 }

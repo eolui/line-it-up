@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import type { SpotChoice } from '@shared/ipc'
 import type { Spot } from '@shared/types'
+import { useT } from '../../shared/i18n'
 import { CalloutsToggle } from '../components/CalloutsToggle'
 import { RadarCanvas, type RadarPin } from '../components/RadarCanvas'
 
@@ -15,6 +16,7 @@ interface Props {
 const NEW_PIN = '__new__'
 
 export function SpotPicker({ map, radarUrl, spots, value, onChange }: Props): React.JSX.Element {
+  const t = useT()
   const nameInput = useRef<HTMLInputElement>(null)
   const pins: RadarPin[] = spots.map((s) => ({
     id: s.id,
@@ -26,7 +28,7 @@ export function SpotPicker({ map, radarUrl, spots, value, onChange }: Props): Re
   if (value?.kind === 'new') {
     pins.push({
       id: NEW_PIN,
-      label: value.name || 'New spot',
+      label: value.name || t.common.newSpot,
       x: value.x,
       y: value.y,
       selected: true,
@@ -53,20 +55,18 @@ export function SpotPicker({ map, radarUrl, spots, value, onChange }: Props): Re
       <CalloutsToggle map={map} />
       {value?.kind === 'new' ? (
         <label className="field">
-          <span>Name for the new landing spot</span>
+          <span>{t.spots.pickerName}</span>
           <input
             ref={nameInput}
             autoFocus
             value={value.name}
-            placeholder="For example: Window"
+            placeholder={t.spots.pickerExample}
             onChange={(e) => onChange({ ...value, name: e.target.value })}
           />
         </label>
       ) : (
         <p className="muted">
-          {selectedName
-            ? `Landing spot: ${selectedName}`
-            : 'Click a pin where the grenade lands, or click empty space to add a new spot.'}
+          {selectedName ? t.spots.selected(selectedName) : t.spots.pickerHelp}
         </p>
       )}
     </div>

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Spot } from '@shared/types'
-
-const DUPLICATE_WARNING = 'Another spot already has this name.'
+import { useT } from '../../shared/i18n'
 
 const sameName = (a: string, b: string): boolean =>
   a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -19,6 +18,7 @@ export function NewSpotPanel(props: {
   onCancel: () => void
 }): React.JSX.Element {
   const { x, y, focusTick } = props
+  const t = useT()
   const input = useRef<HTMLInputElement>(null)
   // Focus on mount and again whenever the pending pin is placed or moved.
   useEffect(() => {
@@ -28,13 +28,13 @@ export function NewSpotPanel(props: {
   const duplicate = !empty && props.existingNames.some((n) => sameName(n, props.name))
   return (
     <>
-      <h2>New landing spot</h2>
+      <h2>{t.spots.newTitle}</h2>
       <label className="field">
-        <span>Name</span>
+        <span>{t.common.name}</span>
         <input
           ref={input}
           value={props.name}
-          placeholder="For example: Jungle"
+          placeholder={t.spots.example}
           onChange={(e) => props.onName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') props.onAdd()
@@ -42,12 +42,12 @@ export function NewSpotPanel(props: {
           }}
         />
       </label>
-      {duplicate && <p className="muted">{DUPLICATE_WARNING}</p>}
+      {duplicate && <p className="muted">{t.spots.duplicate}</p>}
       <div className="row">
         <button className="primary" disabled={empty || props.busy} onClick={props.onAdd}>
-          Add spot
+          {t.spots.add}
         </button>
-        <button onClick={props.onCancel}>Cancel</button>
+        <button onClick={props.onCancel}>{t.common.cancel}</button>
       </div>
     </>
   )
@@ -62,6 +62,7 @@ export function SpotDetail(props: {
   onDelete: () => void
 }): React.JSX.Element {
   const { spot, uses } = props
+  const t = useT()
   const [draft, setDraft] = useState(spot.name)
   const editing = useRef(false)
   const nameRef = useRef(spot.name)
@@ -91,7 +92,7 @@ export function SpotDetail(props: {
     <>
       <h2>{spot.name}</h2>
       <label className="field">
-        <span>Name</span>
+        <span>{t.common.name}</span>
         <input
           value={draft}
           onFocus={() => {
@@ -108,17 +109,15 @@ export function SpotDetail(props: {
           }}
         />
       </label>
-      {duplicate && <p className="muted">{DUPLICATE_WARNING}</p>}
-      <p className="muted">
-        Used by {uses} lineup{uses === 1 ? '' : 's'}.
-      </p>
+      {duplicate && <p className="muted">{t.spots.duplicate}</p>}
+      <p className="muted">{t.spots.usedBy(uses)}</p>
       <button
         className="danger"
         disabled={uses > 0}
-        title={uses > 0 ? 'Delete or move its lineups first' : undefined}
+        title={uses > 0 ? t.spots.deleteBlocked : undefined}
         onClick={props.onDelete}
       >
-        Delete spot
+        {t.spots.delete}
       </button>
     </>
   )

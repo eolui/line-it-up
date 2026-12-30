@@ -42,6 +42,17 @@ Game State Integration, which tells the app the current map and your side.
 5. The app keeps running in the tray when you close the editor. To quit, right-click the tray icon
    and choose **Quit Line It Up**.
 
+## Theme and language
+
+In **Settings > Appearance and language**:
+
+- **Theme**: light, dark, or the same as Windows (default). The in-game panel is always dark.
+- **Language**: English, Portuguese (Brazil), Spanish or Russian. It starts in your Windows language,
+  or in English if that isn't one of them. Your lineup titles, spot names and notes stay as you wrote
+  them, and callouts are in English for now.
+
+Found a bad translation? Open an issue. The texts are in `src/shared/i18n`, one file per language.
+
 ## Adding a lineup
 
 1. In a practice server, stand on the spot and press **F12** (Steam screenshot). Aim and press

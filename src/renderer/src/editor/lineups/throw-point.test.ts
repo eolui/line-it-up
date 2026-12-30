@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { en } from '@shared/i18n/en'
 import { makeLineup, mirage, threeAtWindow } from '@shared/test-fixtures'
 import type { Spot } from '@shared/types'
 import { landingPoint, needsThrowPoint, throwPins } from './throw-point'
@@ -36,22 +37,22 @@ describe('landingPoint', () => {
 
 describe('throwPins', () => {
   it('shows nothing with neither point', () => {
-    expect(throwPins(null, null)).toEqual([])
+    expect(throwPins(en, null, null)).toEqual([])
   })
 
   it('shows the landing spot, named or with a fallback name', () => {
-    expect(throwPins({ name: 'Window', x: 0.5, y: 0.45 }, null)).toEqual([
+    expect(throwPins(en, { name: 'Window', x: 0.5, y: 0.45 }, null)).toEqual([
       { id: 'landing', label: 'Window', x: 0.5, y: 0.45 }
     ])
-    expect(throwPins({ name: '  ', x: 0.5, y: 0.45 }, null)[0].label).toBe('Landing spot')
+    expect(throwPins(en, { name: '  ', x: 0.5, y: 0.45 }, null)[0].label).toBe('Landing spot')
   })
 
   it('shows the throw point as the selected pin, on top of the landing spot', () => {
-    expect(throwPins({ name: 'Window', x: 0.5, y: 0.45 }, { x: 0.6, y: 0.3 })).toEqual([
+    expect(throwPins(en, { name: 'Window', x: 0.5, y: 0.45 }, { x: 0.6, y: 0.3 })).toEqual([
       { id: 'landing', label: 'Window', x: 0.5, y: 0.45 },
       { id: 'from', label: 'Thrown from', x: 0.6, y: 0.3, selected: true }
     ])
-    expect(throwPins(null, { x: 0.6, y: 0.3 })).toEqual([
+    expect(throwPins(en, null, { x: 0.6, y: 0.3 })).toEqual([
       { id: 'from', label: 'Thrown from', x: 0.6, y: 0.3, selected: true }
     ])
   })

@@ -1,3 +1,4 @@
+import type { Messages } from '@shared/i18n'
 import type { SpotChoice } from '@shared/ipc'
 import { spotLineups } from '@shared/throws'
 import type { LineupRecord, MapData, Spot, ThrowPoint } from '@shared/types'
@@ -18,17 +19,22 @@ export function landingPoint(spot: SpotChoice | null, spots: Spot[]): LandingPoi
 }
 
 /** Pins for the throw step: the landing spot, then the throw point drawn on top as selected. */
-export function throwPins(landing: LandingPoint | null, from: ThrowPoint | null): RadarPin[] {
+export function throwPins(
+  t: Messages,
+  landing: LandingPoint | null,
+  from: ThrowPoint | null
+): RadarPin[] {
   const pins: RadarPin[] = []
   if (landing) {
     pins.push({
       id: 'landing',
-      label: landing.name.trim() || 'Landing spot',
+      label: landing.name.trim() || t.form.landingSpot,
       x: landing.x,
       y: landing.y
     })
   }
-  if (from) pins.push({ id: 'from', label: 'Thrown from', x: from.x, y: from.y, selected: true })
+  if (from)
+    pins.push({ id: 'from', label: t.form.thrownFrom, x: from.x, y: from.y, selected: true })
   return pins
 }
 

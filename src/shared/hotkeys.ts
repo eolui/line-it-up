@@ -74,26 +74,6 @@ export const NUMPAD_HOTKEYS: HotkeyBindings = {
   back: 'numdec'
 }
 
-export const HOTKEY_LABELS: Record<HotkeyAction, string> = {
-  toggle: 'Show / hide panel',
-  cycleType: 'Cycle utility type',
-  toggleCallouts: 'Show / hide callout map',
-  // A number opens a landing spot on the radar, or a throw position in the throw view.
-  pin1: 'Open number 1',
-  pin2: 'Open number 2',
-  pin3: 'Open number 3',
-  pin4: 'Open number 4',
-  pin5: 'Open number 5',
-  pin6: 'Open number 6',
-  pin7: 'Open number 7',
-  pin8: 'Open number 8',
-  pin9: 'Open number 9',
-  nextPage: 'Next page',
-  nextLineup: 'Next lineup at spot',
-  prevLineup: 'Previous lineup at spot',
-  back: 'Back'
-}
-
 export function hotkeyToEvent(action: HotkeyAction): OverlayEvent {
   switch (action) {
     case 'pin1':

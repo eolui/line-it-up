@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light dark;
   --bg: #f4f5f7;
   --card: #ffffff;
   --line: #d9dee3;
@@ -9,6 +10,42 @@
   --danger: #c0392b;
   --ok: #2e9d57;
   --warn: #d49b1d;
+  --warn-text: #8a6410;
+  --side: #eceff2;
+  --row: #eef0f2;
+  --empty: #e6eaee;
+  --dot: #9aa4ae;
+  --notice: #fff6e0;
+  --notice-line: #f0d58a;
+  --on-accent: #ffffff;
+  --link: #2f5fd0;
+}
+/* Follows the Theme setting: the main process sets nativeTheme.themeSource. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16191d;
+    --card: #1f2429;
+    --line: #3a424b;
+    --text: #e3e8ec;
+    --muted: #9da8b3;
+    --accent: #7aa5ff;
+    --accent-soft: #26365a;
+    --danger: #ff8a7d;
+    --ok: #5cc983;
+    --warn: #e0ad3c;
+    --warn-text: #e5bd62;
+    --side: #1a1e22;
+    --row: #2a3037;
+    --empty: #2a3037;
+    --dot: #717c87;
+    --notice: #3a3018;
+    --notice-line: #6b5722;
+    --on-accent: #10151f;
+    --link: #8db2ff;
+  }
+}
+a {
+  color: var(--link);
 }
 * {
   box-sizing: border-box;
@@ -41,7 +78,7 @@ button:disabled {
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 button.danger {
   color: var(--danger);
@@ -82,7 +119,7 @@ code {
   gap: 4px;
   padding: 16px 12px;
   border-right: 1px solid var(--line);
-  background: #eceff2;
+  background: var(--side);
 }
 .sidebar .brand {
   font-weight: 700;
@@ -125,7 +162,7 @@ code {
   border-radius: 50%;
   margin-top: 3px;
   flex-shrink: 0;
-  background: #9aa4ae;
+  background: var(--dot);
 }
 .status-pill .dot.live {
   background: var(--ok);
@@ -134,7 +171,7 @@ code {
   background: var(--warn);
 }
 .status-pill .warn {
-  color: #8a6410;
+  color: var(--warn-text);
 }
 .main {
   flex: 1;
@@ -217,7 +254,7 @@ table.lineups th {
 }
 table.lineups td {
   padding: 6px;
-  border-bottom: 1px solid #eef0f2;
+  border-bottom: 1px solid var(--row);
   vertical-align: middle;
 }
 .thumb {
@@ -226,7 +263,7 @@ table.lineups td {
   object-fit: cover;
   border-radius: 4px;
   display: block;
-  background: #e6eaee;
+  background: var(--empty);
 }
 td.actions {
   white-space: nowrap;
@@ -234,6 +271,22 @@ td.actions {
 }
 td.actions > * {
   margin-left: 6px;
+}
+/* Near the smallest window the buttons stack, so longer languages still fit. */
+@media (max-width: 1040px) {
+  td.actions {
+    white-space: normal;
+  }
+  td.actions > * {
+    margin: 2px 0;
+  }
+  .thumb {
+    width: 56px;
+  }
+  table.lineups th,
+  table.lineups td {
+    padding: 6px 4px;
+  }
 }
 .drop-zone {
   border: 2px dashed var(--line);
@@ -508,7 +561,7 @@ td.actions > * {
   white-space: nowrap;
 }
 .slot-empty {
-  background: #e6eaee;
+  background: var(--empty);
 }
 .form-fields .segmented {
   display: flex;
@@ -588,8 +641,8 @@ td.actions > * {
   vertical-align: -1px;
 }
 .notice {
-  background: #fff6e0;
-  border: 1px solid #f0d58a;
+  background: var(--notice);
+  border: 1px solid var(--notice-line);
   border-radius: 6px;
   padding: 6px 10px;
 }
@@ -647,7 +700,7 @@ table.hotkeys td {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #9aa4ae;
+  background: var(--dot);
 }
 .setup .dot.live {
   background: var(--ok);
@@ -676,7 +729,7 @@ table.hotkeys td {
 .settings .warn {
   flex-basis: 100%;
   font-size: 12px;
-  color: #8a6410;
+  color: var(--warn-text);
   margin-top: 2px;
 }
 .folders code,

@@ -1,3 +1,4 @@
+import { messages } from './i18n'
 import type { OverlayModel } from './overlay-model'
 
 export interface HintView {
@@ -19,48 +20,49 @@ export function overlayText(model: OverlayModel): OverlayText {
 
 function buildText(model: OverlayModel): OverlayText {
   const { body, hints } = model
+  const t = messages(model.language).overlay
   let context: OverlayText['context'] = null
-  const list: HintView[] = [{ key: hints.cycleType, label: 'type' }]
+  const list: HintView[] = [{ key: hints.cycleType, label: t.hints.type }]
 
   if (model.callouts) {
     if (body.kind === 'callouts' || body.kind === 'calloutMap')
-      context = { label: 'callouts', count: '' }
+      context = { label: t.callouts, count: '' }
     return {
       context,
       hints: [
-        { key: hints.callouts, label: 'lineups' },
-        { key: hints.toggle, label: 'hide' }
+        { key: hints.callouts, label: t.hints.lineups },
+        { key: hints.toggle, label: t.hints.hide }
       ]
     }
   }
 
   if (body.kind === 'radar') {
     if (body.pageCount > 1) {
-      context = { label: '', count: `page ${body.page + 1} of ${body.pageCount}` }
+      context = { label: '', count: t.page(body.page + 1, body.pageCount) }
     }
-    list.push({ key: hints.pins, label: 'open' })
-    if (body.pageCount > 1) list.push({ key: hints.nextPage, label: 'more pins' })
-    list.push({ key: hints.callouts, label: 'callouts' })
+    list.push({ key: hints.pins, label: t.hints.open })
+    if (body.pageCount > 1) list.push({ key: hints.nextPage, label: t.hints.morePins })
+    list.push({ key: hints.callouts, label: t.hints.callouts })
   } else if (body.kind === 'throws') {
-    const page = body.pageCount > 1 ? ` \u00b7 page ${body.page + 1} of ${body.pageCount}` : ''
-    context = { label: body.spot.name, count: `${body.total} lineups${page}` }
+    const page = body.pageCount > 1 ? ` \u00b7 ${t.page(body.page + 1, body.pageCount)}` : ''
+    context = { label: body.spot.name, count: `${t.lineups(body.total)}${page}` }
     list.length = 0
-    list.push({ key: hints.pins, label: 'open' })
-    if (body.pageCount > 1) list.push({ key: hints.nextPage, label: 'more' })
-    list.push({ key: hints.back, label: 'back' })
-    list.push({ key: hints.callouts, label: 'callouts' })
+    list.push({ key: hints.pins, label: t.hints.open })
+    if (body.pageCount > 1) list.push({ key: hints.nextPage, label: t.hints.more })
+    list.push({ key: hints.back, label: t.hints.back })
+    list.push({ key: hints.callouts, label: t.hints.callouts })
   } else if (body.kind === 'lineup') {
-    context = { label: body.lineup.spotName, count: `${body.index + 1} of ${body.total}` }
+    context = { label: body.lineup.spotName, count: t.index(body.index + 1, body.total) }
     list.length = 0
     if (body.total > 1) {
       const key = [hints.nextLineup, hints.prevLineup].filter((k) => k !== '').join('/')
-      list.push({ key, label: 'other lineups' })
+      list.push({ key, label: t.hints.otherLineups })
     }
-    list.push({ key: hints.back, label: 'back' })
+    list.push({ key: hints.back, label: t.hints.back })
   }
   // With a map known, a message body (no radar, no lineups) still offers the callout map.
   if (body.kind === 'message' && model.mapName)
-    list.push({ key: hints.callouts, label: 'callouts' })
-  list.push({ key: hints.toggle, label: 'hide' })
+    list.push({ key: hints.callouts, label: t.hints.callouts })
+  list.push({ key: hints.toggle, label: t.hints.hide })
   return { context, hints: list }
 }

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { cleanIpcError } from '@shared/ipc-errors'
+import { errorText } from '@shared/i18n'
 import { KNOWN_MAP_IDS, mapDisplayName } from '@shared/maps'
 import type { Settings } from '@shared/settings'
 import type { AppStatus } from '@shared/status'
 import type { LibrarySnapshot, Side, UtilityType } from '@shared/types'
+import { useT } from '../../shared/i18n'
 import { CalloutMapPanel } from './CalloutMapPanel'
 import { LineupForm } from './LineupForm'
 import { LineupList } from './LineupList'
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export function LineupsPage({ library, status, settings }: Props): React.JSX.Element {
+  const t = useT()
   const [map, setMap] = useState(
     () => status.map ?? settings.fallback.map ?? Object.keys(library.maps)[0] ?? 'de_mirage'
   )
@@ -35,7 +37,7 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
   const reportFallback = (next: string, nextSide: Side): void => {
     window.api.setFallback(next, nextSide).then(
       () => setError(null),
-      (err) => setError(cleanIpcError(err))
+      (err) => setError(errorText(t, err))
     )
   }
   const initialFallback = useRef({
@@ -117,7 +119,7 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
   return (
     <section className="page">
       <header className="page-head">
-        <h1>Lineups</h1>
+        <h1>{t.lineups.title}</h1>
         <select value={map} onChange={(e) => changeMap(e.target.value)}>
           {mapIds.map((id) => (
             <option key={id} value={id}>
@@ -130,19 +132,21 @@ export function LineupsPage({ library, status, settings }: Props): React.JSX.Ele
             className={mode.kind === 'list' ? 'on' : ''}
             onClick={() => setMode({ kind: 'list' })}
           >
-            Lineups{data ? ` (${data.lineups.length})` : ''}
+            {t.lineups.title}
+            {data ? ` (${data.lineups.length})` : ''}
           </button>
           <button
             className={mode.kind === 'spots' ? 'on' : ''}
             onClick={() => setMode({ kind: 'spots' })}
           >
-            Landing spots{data ? ` (${data.spots.length})` : ''}
+            {t.lineups.landingSpots}
+            {data ? ` (${data.spots.length})` : ''}
           </button>
           <button
             className={mode.kind === 'callouts' ? 'on' : ''}
             onClick={() => setMode({ kind: 'callouts' })}
           >
-            Callout map
+            {t.calloutMap.tab}
           </button>
         </div>
       </header>

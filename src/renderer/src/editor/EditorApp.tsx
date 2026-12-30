@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { messages, resolveLanguage } from '@shared/i18n'
+import { browserLanguage, LanguageProvider, useT } from '../shared/i18n'
 import { StatusPill } from './components/StatusPill'
 import { useLibrary, useSettings, useStatus } from './hooks'
 import { LineupsPage } from './lineups/LineupsPage'
@@ -7,11 +9,14 @@ import { SetupPage } from './setup/SetupPage'
 
 type Page = 'lineups' | 'setup' | 'settings'
 const PAGES: readonly Page[] = ['lineups', 'setup', 'settings']
-const LABELS: Record<Page, string> = { lineups: 'Lineups', setup: 'Setup', settings: 'Settings' }
 
 function pageFromQuery(): Page | null {
   const p = new URLSearchParams(window.location.search).get('page')
   return PAGES.includes(p as Page) ? (p as Page) : null
+}
+
+function Loading(): React.JSX.Element {
+  return <div className="loading">{useT().common.loading}</div>
 }
 
 export function EditorApp(): React.JSX.Element {
@@ -33,38 +38,47 @@ export function EditorApp(): React.JSX.Element {
     if (setupNeeded) setPage('setup')
   }, [status, library, setupNeeded])
 
-  if (!status || !library || !settings) return <div className="loading">Loading...</div>
+  if (!status || !library || !settings)
+    return (
+      <LanguageProvider language={browserLanguage()}>
+        <Loading />
+      </LanguageProvider>
+    )
+  const language = resolveLanguage(settings.language, status.systemLanguage)
+  const t = messages(language)
 
   return (
-    <div className="app">
-      <nav className="sidebar">
-        <div className="brand">Line It Up</div>
-        {PAGES.map((p) => (
-          <button key={p} className={page === p ? 'on' : ''} onClick={() => setPage(p)}>
-            {LABELS[p]}
-            {p === 'setup' && setupNeeded && <span className="attention" />}
-          </button>
-        ))}
-        <div className="spacer" />
-        <StatusPill status={status} />
-      </nav>
-      <main className="main">
-        {page === 'lineups' && (
-          <LineupsPage library={library} status={status} settings={settings} />
-        )}
-        {page === 'setup' && (
-          <SetupPage
-            status={status}
-            settings={settings}
-            saveSettings={saveSettings}
-            library={library}
-            onOpenSettings={() => setPage('settings')}
-          />
-        )}
-        {page === 'settings' && (
-          <SettingsPage status={status} settings={settings} saveSettings={saveSettings} />
-        )}
-      </main>
-    </div>
+    <LanguageProvider language={language}>
+      <div className="app">
+        <nav className="sidebar">
+          <div className="brand">Line It Up</div>
+          {PAGES.map((p) => (
+            <button key={p} className={page === p ? 'on' : ''} onClick={() => setPage(p)}>
+              {t.nav[p]}
+              {p === 'setup' && setupNeeded && <span className="attention" />}
+            </button>
+          ))}
+          <div className="spacer" />
+          <StatusPill status={status} />
+        </nav>
+        <main className="main">
+          {page === 'lineups' && (
+            <LineupsPage library={library} status={status} settings={settings} />
+          )}
+          {page === 'setup' && (
+            <SetupPage
+              status={status}
+              settings={settings}
+              saveSettings={saveSettings}
+              library={library}
+              onOpenSettings={() => setPage('settings')}
+            />
+          )}
+          {page === 'settings' && (
+            <SettingsPage status={status} settings={settings} saveSettings={saveSettings} />
+          )}
+        </main>
+      </div>
+    </LanguageProvider>
   )
 }

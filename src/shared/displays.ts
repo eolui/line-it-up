@@ -1,3 +1,5 @@
+import type { Messages } from './i18n'
+
 export interface DisplayInfo {
   id: number
   label: string
@@ -13,20 +15,24 @@ export interface DisplayInfo {
   primary: boolean
 }
 
-const AXIS_NAMES: Record<number, string[]> = {
-  2: ['Left', 'Right'],
-  3: ['Left', 'Center', 'Right']
+type Position = keyof Messages['settings']['positions']
+const AXIS_NAMES: Record<number, Position[]> = {
+  2: ['left', 'right'],
+  3: ['left', 'center', 'right']
 }
-const STACK_NAMES: Record<number, string[]> = {
-  2: ['Top', 'Bottom'],
-  3: ['Top', 'Middle', 'Bottom']
+const STACK_NAMES: Record<number, Position[]> = {
+  2: ['top', 'bottom'],
+  3: ['top', 'middle', 'bottom']
 }
 
 /**
  * Position names ("Left", "Right", "Top", ...) by display id, for two or three displays. With
  * four or more, labels stand alone; only displays sharing a label get a number ("Display 2").
  */
-export function displayPositionNames(displays: readonly DisplayInfo[]): Map<number, string> {
+export function displayPositionNames(
+  t: Messages,
+  displays: readonly DisplayInfo[]
+): Map<number, string> {
   const names = new Map<number, string>()
   if (displays.length < 2) return names
   const spread = (key: 'x' | 'y'): number => {
@@ -41,8 +47,8 @@ export function displayPositionNames(displays: readonly DisplayInfo[]): Map<numb
   const shared = (d: DisplayInfo): boolean =>
     displays.some((o) => o.id !== d.id && o.label === d.label)
   sorted.forEach((d, i) => {
-    if (list) names.set(d.id, list[i])
-    else if (shared(d)) names.set(d.id, `Display ${i + 1}`)
+    if (list) names.set(d.id, t.settings.positions[list[i]])
+    else if (shared(d)) names.set(d.id, t.settings.displayNumber(i + 1))
   })
   return names
 }

@@ -1,10 +1,7 @@
 import { useState } from 'react'
-import { cleanIpcError } from '@shared/ipc-errors'
+import { errorText } from '@shared/i18n'
 import {
-  CLICK_LABELS,
-  MOVEMENT_LABELS,
   SIDES,
-  UTILITY_LABELS,
   UTILITY_TYPES,
   type LineupRecord,
   type MapData,
@@ -12,6 +9,7 @@ import {
   type UtilityType
 } from '@shared/types'
 import { lineupImageUrl } from '@shared/urls'
+import { useT } from '../../shared/i18n'
 import { needsThrowPoint } from './throw-point'
 
 interface Props {
@@ -26,6 +24,7 @@ interface Props {
 
 export function LineupList(props: Props): React.JSX.Element {
   const { data, side, type } = props
+  const t = useT()
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -40,7 +39,7 @@ export function LineupList(props: Props): React.JSX.Element {
     try {
       await window.api.deleteLineup(data.map, id)
     } catch (err) {
-      setError(cleanIpcError(err))
+      setError(errorText(t, err))
     } finally {
       setDeleting(false)
       setConfirmId(null)
@@ -53,37 +52,34 @@ export function LineupList(props: Props): React.JSX.Element {
         <div className="segmented">
           {(['all', ...SIDES] as const).map((s) => (
             <button key={s} className={side === s ? 'on' : ''} onClick={() => props.onSide(s)}>
-              {s === 'all' ? 'Both sides' : s}
+              {s === 'all' ? t.lineups.bothSides : s}
             </button>
           ))}
         </div>
         <div className="segmented">
-          {(['all', ...UTILITY_TYPES] as const).map((t) => (
-            <button key={t} className={type === t ? 'on' : ''} onClick={() => props.onType(t)}>
-              {t === 'all' ? 'All types' : UTILITY_LABELS[t]}
+          {(['all', ...UTILITY_TYPES] as const).map((u) => (
+            <button key={u} className={type === u ? 'on' : ''} onClick={() => props.onType(u)}>
+              {u === 'all' ? t.lineups.allTypes : t.utility[u]}
             </button>
           ))}
         </div>
         <button className="primary" onClick={props.onAdd}>
-          Add lineup
+          {t.lineups.add}
         </button>
       </div>
       {error && <p className="error">{error}</p>}
       {rows.length === 0 ? (
-        <p className="empty">
-          No lineups here yet. In a practice server, press F12 where you stand and again where you
-          aim, then click Add lineup.
-        </p>
+        <p className="empty">{t.lineups.empty}</p>
       ) : (
         <table className="lineups">
           <thead>
             <tr>
               <th />
-              <th>Title</th>
-              <th>Side</th>
-              <th>Type</th>
-              <th>Landing spot</th>
-              <th>Throw</th>
+              <th>{t.lineups.colTitle}</th>
+              <th>{t.lineups.colSide}</th>
+              <th>{t.lineups.colType}</th>
+              <th>{t.lineups.colSpot}</th>
+              <th>{t.lineups.colThrow}</th>
               <th />
             </tr>
           </thead>
@@ -101,34 +97,36 @@ export function LineupList(props: Props): React.JSX.Element {
                 </td>
                 <td>
                   {l.title}
-                  {needsThrowPoint(l, data) && <span className="tag">no throw position</span>}
+                  {needsThrowPoint(l, data) && (
+                    <span className="tag">{t.lineups.noThrowPosition}</span>
+                  )}
                 </td>
                 <td>{l.side}</td>
-                <td>{UTILITY_LABELS[l.type]}</td>
+                <td>{t.utility[l.type]}</td>
                 <td>{spotNames.get(l.spotId) ?? l.spotId}</td>
                 <td className="muted">
-                  {l.jump ? 'Jump, ' : ''}
-                  {MOVEMENT_LABELS[l.movement].toLowerCase()}, {CLICK_LABELS[l.click].toLowerCase()}
+                  {l.jump ? `${t.lineups.jump}, ` : ''}
+                  {t.movement[l.movement].toLowerCase()}, {t.click[l.click].toLowerCase()}
                 </td>
                 <td className="actions">
                   {confirmId === l.id ? (
                     <>
-                      <span>Delete?</span>
+                      <span>{t.lineups.confirmDelete}</span>
                       <button
                         className="danger"
                         disabled={deleting}
                         onClick={() => void remove(l.id)}
                       >
-                        Yes
+                        {t.common.yes}
                       </button>
                       <button autoFocus onClick={() => setConfirmId(null)}>
-                        No
+                        {t.common.no}
                       </button>
                     </>
                   ) : (
                     <>
-                      <button onClick={() => props.onEdit(l)}>Edit</button>
-                      <button onClick={() => setConfirmId(l.id)}>Delete</button>
+                      <button onClick={() => props.onEdit(l)}>{t.common.edit}</button>
+                      <button onClick={() => setConfirmId(l.id)}>{t.common.delete}</button>
                     </>
                   )}
                 </td>

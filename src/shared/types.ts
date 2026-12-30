@@ -10,26 +10,6 @@ export const MOVEMENTS: readonly Movement[] = ['stand', 'walk', 'run', 'crouch']
 export type Click = 'left' | 'right' | 'both'
 export const CLICKS: readonly Click[] = ['left', 'right', 'both']
 
-export const UTILITY_LABELS: Record<UtilityType, string> = {
-  smoke: 'Smoke',
-  flash: 'Flash',
-  molly: 'Molly',
-  he: 'HE'
-}
-
-export const MOVEMENT_LABELS: Record<Movement, string> = {
-  stand: 'Standing',
-  walk: 'Walking',
-  run: 'Running',
-  crouch: 'Crouching'
-}
-
-export const CLICK_LABELS: Record<Click, string> = {
-  left: 'Left click',
-  right: 'Right click',
-  both: 'Left + right click'
-}
-
 export interface Spot {
   id: string
   name: string

@@ -1,4 +1,5 @@
 import type { HotkeyAction } from './hotkeys'
+import type { Language } from './i18n'
 import type { Side } from './types'
 
 export type GameStatus = 'never' | 'live' | 'stale'
@@ -6,6 +7,8 @@ export type GameStatus = 'never' | 'live' | 'stale'
 export type GsiConfigStatus = 'no-cs2' | 'not-installed' | 'outdated' | 'installed'
 
 export interface AppStatus {
+  /** The language used when the setting follows Windows. */
+  systemLanguage: Language
   game: GameStatus
   map: string | null
   side: Side

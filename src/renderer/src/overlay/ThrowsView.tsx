@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ThrowsBody } from '@shared/overlay-model'
 import { throwChips, type ThrowChip } from '@shared/throws'
 import { CHIP_PX, clampChip, placeThrowLabels, type LabelPlacement } from './throw-labels'
+import { useT } from '../shared/i18n'
 import { textWidth, useSize } from '../shared/measure'
 import { throwEntries, throwsLayout, type ThrowEntry } from './throws-layout'
 
@@ -83,6 +84,7 @@ function EntryList(props: {
   more: number
   compact: boolean
 }): React.JSX.Element | null {
+  const t = useT()
   if (props.shown === 0 && props.more === 0) return null
   return (
     <ul
@@ -93,10 +95,14 @@ function EntryList(props: {
         <li key={e.n}>
           <span className="pin-dot inline">{e.n}</span>
           <span className="entry-label">{e.label}</span>
-          {!e.placed && <span className="muted no-position">{'·'} no position</span>}
+          {!e.placed && (
+            <span className="muted no-position">
+              {'·'} {t.overlay.noPosition}
+            </span>
+          )}
         </li>
       ))}
-      {props.more > 0 && <li className="muted">+{props.more} more</li>}
+      {props.more > 0 && <li className="muted">{t.overlay.more(props.more)}</li>}
     </ul>
   )
 }

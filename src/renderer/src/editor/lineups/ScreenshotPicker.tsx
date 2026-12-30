@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ScreenshotInfo } from '@shared/ipc'
-import { cleanIpcError } from '@shared/ipc-errors'
+import { errorText } from '@shared/i18n'
 import {
   assignShot,
   nextSlot,
@@ -9,6 +9,7 @@ import {
   type ShotSlot
 } from '@shared/screenshot-assign'
 import { timeAgo } from '@shared/time'
+import { useT } from '../../shared/i18n'
 import { AimView } from '../../shared/AimView'
 
 interface Props {
@@ -26,11 +27,6 @@ interface Props {
   aimMarker: boolean
 }
 
-const SLOT_TITLES: Record<ShotSlot, string> = {
-  position: 'Position (where to stand)',
-  aim: 'Aim (where to point the crosshair)'
-}
-
 export function ScreenshotPicker({
   shots,
   onChange,
@@ -40,6 +36,7 @@ export function ScreenshotPicker({
   aimZoom,
   aimMarker
 }: Props): React.JSX.Element {
+  const t = useT()
   const [recent, setRecent] = useState<ScreenshotInfo[]>([])
   /** Thumbnails of every path ever assigned, so a slot never loses its preview. */
   const [picked, setPicked] = useState<Record<string, string>>({})
@@ -81,7 +78,7 @@ export function ScreenshotPicker({
           }
         },
         (err) => {
-          if (!cancelled) setLoadError(cleanIpcError(err))
+          if (!cancelled) setLoadError(errorText(t, err))
         }
       )
     }
@@ -115,7 +112,7 @@ export function ScreenshotPicker({
       const thumb = await window.api.thumbnail(path)
       assign(shotsRef.current, slot, path, thumb)
     } catch (err) {
-      setAddError(cleanIpcError(err))
+      setAddError(errorText(t, err))
     }
   }
 
@@ -123,7 +120,7 @@ export function ScreenshotPicker({
     const slot = active
     window.api.pickImage().then(
       (path) => (path ? addFile(path, slot) : undefined),
-      (err) => setAddError(cleanIpcError(err))
+      (err) => setAddError(errorText(t, err))
     )
   }
 
@@ -136,7 +133,7 @@ export function ScreenshotPicker({
       path = ''
     }
     if (path === '') {
-      setAddError('Drag an image file from your computer.')
+      setAddError(t.common.dragFromComputer)
       return
     }
     void addFile(path, slot)
@@ -169,7 +166,9 @@ export function ScreenshotPicker({
               type="button"
               className={`slot${active === slot ? ' active' : ''}`}
               aria-pressed={active === slot}
-              aria-label={`${slot === 'position' ? 'Position' : 'Aim'} slot${src ? '' : ', empty'}`}
+              aria-label={
+                src ? t.shots.slotLabel(t.shots[slot]) : t.shots.slotEmptyLabel(t.shots[slot])
+              }
               onClick={() => setActive(slot)}
               onDrop={(e) => {
                 e.preventDefault()
@@ -179,24 +178,24 @@ export function ScreenshotPicker({
                 dropFile(e.dataTransfer.files[0], slot)
               }}
             >
-              <span className="slot-title">{SLOT_TITLES[slot]}</span>
+              <span className="slot-title">
+                {slot === 'position' ? t.shots.positionSlot : t.shots.aimSlot}
+              </span>
               {src && slot === 'aim' ? (
                 <AimView src={src} zoom={aimZoom} marker={aimMarker} />
               ) : src ? (
                 <img src={src} alt="" />
               ) : (
-                <span className="slot-empty">Pick a screenshot</span>
+                <span className="slot-empty">{t.shots.pick}</span>
               )}
             </button>
           )
         })}
       </div>
       <div className="shot-head">
-        <span className="muted">
-          Click a screenshot to put it in the highlighted slot. Drag in any image to use it.
-        </span>
+        <span className="muted">{t.shots.help}</span>
         <button type="button" onClick={browse}>
-          Browse...
+          {t.shots.browse}
         </button>
       </div>
       {errors.length > 0 && (
@@ -209,21 +208,23 @@ export function ScreenshotPicker({
         </div>
       )}
       {recent.length === 0 ? (
-        <p className="empty">
-          No CS2 screenshots found. Press F12 in CS2 (the Steam overlay must be on), or drag an
-          image here.
-        </p>
+        <p className="empty">{t.shots.none}</p>
       ) : (
         <div className="shot-grid">
           {recent.map((r) => {
-            const tag = shots.position === r.path ? 'Position' : shots.aim === r.path ? 'Aim' : null
-            const ago = timeAgo(r.mtimeMs, now)
+            const tag =
+              shots.position === r.path
+                ? t.shots.position
+                : shots.aim === r.path
+                  ? t.shots.aim
+                  : null
+            const ago = timeAgo(t, r.mtimeMs, now)
             return (
               <button
                 key={r.path}
                 type="button"
                 className={`shot${tag ? ' used' : ''}`}
-                aria-label={`Screenshot, ${ago}${tag ? `, used as ${tag.toLowerCase()}` : ''}`}
+                aria-label={tag ? t.shots.usedLabel(ago, tag) : t.shots.label(ago)}
                 aria-pressed={tag !== null}
                 onClick={() => assign(shots, active, r.path, r.thumbUrl)}
               >

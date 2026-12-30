@@ -15,6 +15,7 @@ const hints: KeyHints = {
 
 function model(body: OverlayBody, callouts = false): OverlayModel {
   return {
+    language: 'en',
     callouts,
     visible: true,
     mapName: 'Mirage',

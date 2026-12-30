@@ -1,5 +1,6 @@
 import { calloutLevels } from './callouts'
 import { acceleratorLabel, type HotkeyBindings } from './hotkeys'
+import { messages, type Language, type Messages } from './i18n'
 import { mapDisplayName } from './maps'
 import { reconcileOverlay, type OverlayState } from './overlay-state'
 import { pageCount, pinSpots, pinsOnPage } from './pins'
@@ -7,7 +8,6 @@ import type { AimZoom } from './settings'
 import type { GameStatus } from './status'
 import { spotLineups, type ThrowMarker } from './throws'
 import {
-  UTILITY_LABELS,
   type Click,
   type LibrarySnapshot,
   type Movement,
@@ -72,6 +72,7 @@ export interface KeyHints {
 }
 
 export interface OverlayModel {
+  language: Language
   /** The callout map is on (even when the body is a message). */
   callouts: boolean
   visible: boolean
@@ -87,6 +88,7 @@ export interface OverlayModel {
 }
 
 export interface OverlayDisplayPrefs {
+  language: Language
   opacity: number
   aimZoom: AimZoom
   aimMarker: boolean
@@ -123,9 +125,9 @@ function keyHints(h: HotkeyBindings): KeyHints {
   }
 }
 
-function buildBody(state: OverlayState, snapshot: LibrarySnapshot): OverlayBody {
+function buildBody(t: Messages, state: OverlayState, snapshot: LibrarySnapshot): OverlayBody {
   if (!state.map) {
-    return { kind: 'message', text: 'Waiting for CS2. You can also pick a map in the editor.' }
+    return { kind: 'message', text: t.overlay.waiting }
   }
   const name = mapDisplayName(state.map)
   const map = snapshot.maps[state.map]
@@ -134,10 +136,10 @@ function buildBody(state: OverlayState, snapshot: LibrarySnapshot): OverlayBody 
       return { kind: 'callouts', imageUrl: mapCalloutsUrl(map) }
     }
     if (calloutLevels(state.map)) return { kind: 'calloutMap', map: state.map }
-    return { kind: 'message', text: `No callout map for ${name}. Add one in the editor.` }
+    return { kind: 'message', text: t.overlay.noCalloutMap(name) }
   }
   if (!map || map.radarVersion === null) {
-    return { kind: 'message', text: `No radar for ${name}. Add one in the editor.` }
+    return { kind: 'message', text: t.overlay.noRadar(name) }
   }
 
   if (state.view === 'throws' && state.spotId) {
@@ -190,7 +192,7 @@ function buildBody(state: OverlayState, snapshot: LibrarySnapshot): OverlayBody 
   if (all.length === 0) {
     return {
       kind: 'message',
-      text: `No lineups for ${name} \u00b7 ${state.side} \u00b7 ${UTILITY_LABELS[state.type]}`
+      text: t.overlay.noLineups(name, state.side, t.utility[state.type])
     }
   }
   const pages = pageCount(all.length)
@@ -212,6 +214,7 @@ export function buildOverlayModel(
 ): OverlayModel {
   const s = reconcileOverlay(state, snapshot)
   return {
+    language: prefs.language,
     callouts: s.callouts,
     visible: s.visible,
     mapName: s.map ? mapDisplayName(s.map) : null,
@@ -222,6 +225,6 @@ export function buildOverlayModel(
     aimZoom: prefs.aimZoom,
     aimMarker: prefs.aimMarker,
     hints: keyHints(prefs.hotkeys),
-    body: buildBody(s, snapshot)
+    body: buildBody(messages(prefs.language), s, snapshot)
   }
 }

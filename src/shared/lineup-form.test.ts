@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { en } from './i18n/en'
 import { lineupFormErrors } from './lineup-form'
 
 const complete = {
@@ -10,11 +11,11 @@ const complete = {
 
 describe('lineupFormErrors', () => {
   it('accepts a complete new lineup', () => {
-    expect(lineupFormErrors(complete)).toEqual([])
+    expect(lineupFormErrors(en, complete)).toEqual([])
   })
   it('lists everything missing for a new lineup', () => {
     expect(
-      lineupFormErrors({
+      lineupFormErrors(en, {
         title: ' ',
         spot: null,
         shots: { position: null, aim: null },
@@ -28,23 +29,23 @@ describe('lineupFormErrors', () => {
     ])
   })
   it('requires a name for a new spot', () => {
-    expect(lineupFormErrors({ ...complete, spot: { kind: 'new', name: '', x: 0, y: 0 } })).toEqual([
-      'Name the new landing spot.'
-    ])
+    expect(
+      lineupFormErrors(en, { ...complete, spot: { kind: 'new', name: '', x: 0, y: 0 } })
+    ).toEqual(['Name the new landing spot.'])
   })
   it('does not require screenshots when editing', () => {
     expect(
-      lineupFormErrors({ ...complete, shots: { position: null, aim: null }, isNew: false })
+      lineupFormErrors(en, { ...complete, shots: { position: null, aim: null }, isNew: false })
     ).toEqual([])
   })
   it('rejects a whitespace-only new spot name', () => {
     expect(
-      lineupFormErrors({ ...complete, spot: { kind: 'new', name: '   ', x: 0, y: 0 } })
+      lineupFormErrors(en, { ...complete, spot: { kind: 'new', name: '   ', x: 0, y: 0 } })
     ).toEqual(['Name the new landing spot.'])
   })
   it('validates a new spot while editing', () => {
     expect(
-      lineupFormErrors({
+      lineupFormErrors(en, {
         ...complete,
         isNew: false,
         spot: { kind: 'new', name: '', x: 0.1, y: 0.2 }

@@ -6,18 +6,18 @@ describe('calloutPanelView', () => {
   it('offers only an import when the map has no callout map', () => {
     expect(calloutPanelView(undefined, false)).toEqual({
       kind: 'none',
-      credit: null,
+      credit: false,
       canRemove: false
     })
     expect(calloutPanelView(mirage({ calloutsVersion: null }), false)).toEqual({
       kind: 'none',
-      credit: null,
+      credit: false,
       canRemove: false
     })
   })
 
   it('shows the drawn callout map when there is no image', () => {
-    const drawn = { kind: 'drawn', credit: null, canRemove: false }
+    const drawn = { kind: 'drawn', credit: false, canRemove: false }
     expect(calloutPanelView(undefined, true)).toEqual(drawn)
     expect(calloutPanelView(mirage({ calloutsVersion: null }), true)).toEqual(drawn)
     expect(calloutPanelView(mirage({ calloutsVersion: 5 }), true).kind).toBe('own')
@@ -26,7 +26,7 @@ describe('calloutPanelView', () => {
   it('credits a built-in callout map and has no Remove for it', () => {
     expect(calloutPanelView(mirage({ calloutsVersion: 5, calloutsBuiltIn: true }), false)).toEqual({
       kind: 'builtin',
-      credit: 'Callout map by CSNADES.gg',
+      credit: true,
       canRemove: false
     })
   })
@@ -34,7 +34,7 @@ describe('calloutPanelView', () => {
   it('lets an own callout map be removed, with no credit', () => {
     expect(calloutPanelView(mirage({ calloutsVersion: 5 }), false)).toEqual({
       kind: 'own',
-      credit: null,
+      credit: false,
       canRemove: true
     })
   })

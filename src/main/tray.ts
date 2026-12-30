@@ -1,4 +1,5 @@
 import { Menu, nativeImage, Tray } from 'electron'
+import type { Messages } from '@shared/i18n'
 import pngIcon from '../../resources/icon.png?asset'
 import icoIcon from '../../build/icon.ico?asset'
 
@@ -16,17 +17,22 @@ function trayImage(): Electron.NativeImage {
   return nativeImage.createFromPath(pngIcon).resize({ width: 16, height: 16 })
 }
 
-export function createTray(actions: TrayActions): Tray {
-  const tray = new Tray(trayImage())
-  tray.setToolTip('Line It Up')
+/** Builds the menu; again after a language change. */
+export function setTrayMenu(tray: Tray, t: Messages, actions: TrayActions): void {
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Open editor', click: actions.onOpenEditor },
-      { label: 'Show / hide panel', click: actions.onTogglePanel },
+      { label: t.tray.openEditor, click: actions.onOpenEditor },
+      { label: t.tray.togglePanel, click: actions.onTogglePanel },
       { type: 'separator' },
-      { label: 'Quit Line It Up', click: actions.onQuit }
+      { label: t.tray.quit, click: actions.onQuit }
     ])
   )
+}
+
+export function createTray(t: Messages, actions: TrayActions): Tray {
+  const tray = new Tray(trayImage())
+  tray.setToolTip('Line It Up')
+  setTrayMenu(tray, t, actions)
   tray.on('click', actions.onOpenEditor)
   return tray
 }

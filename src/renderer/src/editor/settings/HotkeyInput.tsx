@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { acceleratorLabel, keyEventToAccelerator } from '@shared/hotkeys'
+import { useT } from '../../shared/i18n'
 
 interface Props {
   value: string
@@ -24,12 +25,13 @@ export function HotkeyInput({
   note = null,
   onChange
 }: Props): React.JSX.Element {
+  const t = useT()
   const [capturing, setCapturing] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
   const statusId = useId()
   const warningId = useId()
   const noteId = useId()
-  const status = hint ?? error ?? problem ?? (capturing ? 'Esc cancels' : null)
+  const status = hint ?? error ?? problem ?? (capturing ? t.hotkeys.escCancels : null)
 
   useEffect(() => {
     if (!capturing) return
@@ -47,7 +49,7 @@ export function HotkeyInput({
     setHint(null)
   }
 
-  const shown = value ? acceleratorLabel(value) : 'Not set'
+  const shown = value ? acceleratorLabel(value) : t.hotkeys.notSet
   const describedBy = [status ? statusId : null, warning ? warningId : null, note ? noteId : null]
     .filter((id): id is string => id !== null)
     .join(' ')
@@ -56,7 +58,7 @@ export function HotkeyInput({
       <button
         type="button"
         className={`key${capturing ? ' capturing' : ''}${problem || error ? ' bad' : ''}`}
-        aria-label={capturing ? `${label}: press a key, Escape to cancel` : `${label}: ${shown}`}
+        aria-label={capturing ? t.hotkeys.pressLabel(label) : `${label}: ${shown}`}
         aria-pressed={capturing}
         aria-describedby={describedBy || undefined}
         onClick={() => setCapturing(true)}
@@ -73,11 +75,11 @@ export function HotkeyInput({
             onChange(accelerator)
             stop()
           } else if (!/^(Shift|Control|Alt|Meta)/.test(e.code)) {
-            setHint("That key can't be used.")
+            setHint(t.hotkeys.cantUse)
           }
         }}
       >
-        {capturing ? 'Press a key...' : shown}
+        {capturing ? t.hotkeys.press : shown}
       </button>
       {/* Always rendered so screen readers announce changes to it. */}
       <span

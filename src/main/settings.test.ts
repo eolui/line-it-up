@@ -38,6 +38,8 @@ describe('defaultSettings', () => {
   it('has the spec defaults', () => {
     expect(defaults).toEqual({
       schemaVersion: 1,
+      theme: 'system',
+      language: 'system',
       libraryPath: join('/docs', 'Line It Up'),
       hotkeys: DEFAULT_HOTKEYS,
       panel: {
@@ -67,6 +69,15 @@ describe('defaultSettings library folder', () => {
 })
 
 describe('normalizeSettings', () => {
+  it('keeps a known theme and language, and follows Windows otherwise', () => {
+    const n = normalizeSettings({ theme: 'dark', language: 'pt-BR' }, defaults)
+    expect([n.theme, n.language]).toEqual(['dark', 'pt-BR'])
+    const bad = normalizeSettings({ theme: 'pink', language: 'xx' }, defaults)
+    expect([bad.theme, bad.language]).toEqual(['system', 'system'])
+    const back = normalizeSettings({ theme: 'system', language: 'system' }, n)
+    expect([back.theme, back.language]).toEqual(['system', 'system'])
+  })
+
   it('returns defaults for garbage', () => {
     expect(normalizeSettings('x', defaults)).toEqual(defaults)
   })
@@ -97,6 +108,8 @@ describe('normalizeSettings', () => {
     }
     expect(normalizeSettings(raw, defaults)).toEqual({
       schemaVersion: 1,
+      theme: 'system',
+      language: 'system',
       libraryPath: 'D:\\Lineups',
       hotkeys: { ...DEFAULT_HOTKEYS, toggle: 'F9' },
       panel: {

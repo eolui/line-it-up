@@ -3,8 +3,10 @@ import { randomBytes } from 'crypto'
 import { existsSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
+import { messages } from '@shared/i18n'
 import { AppController } from './controller'
 import { maybeRunDevCapture } from './dev-capture'
+import { systemLanguage } from './language'
 import { registerLineupScheme } from './protocol'
 import { defaultSettings, loadSettings, saveSettings } from './settings'
 import { HIDDEN_ARG } from './start-with-windows'
@@ -44,7 +46,7 @@ if (!app.requestSingleInstanceLock()) {
       maybeRunDevCapture(controller)
     })
     .catch((err) => {
-      dialog.showErrorBox('Line It Up could not start', String(err))
+      dialog.showErrorBox(messages(systemLanguage()).dialogs.startFailed, String(err))
       app.quit()
     })
 

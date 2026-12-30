@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { cleanIpcError } from '@shared/ipc-errors'
+import { errorText } from '@shared/i18n'
 import { mapDisplayName } from '@shared/maps'
+import { useT } from '../../shared/i18n'
 
 export function RadarImport({
   map,
@@ -9,13 +10,14 @@ export function RadarImport({
   map: string
   compact?: boolean
 }): React.JSX.Element {
+  const t = useT()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [over, setOver] = useState(false)
 
   const importPath = async (path: string): Promise<void> => {
     if (!path) {
-      setError('Drag an image file from your computer.')
+      setError(t.common.dragFromComputer)
       return
     }
     setBusy(true)
@@ -23,7 +25,7 @@ export function RadarImport({
     try {
       await window.api.importRadar(map, path)
     } catch (err) {
-      setError(cleanIpcError(err))
+      setError(errorText(t, err))
     } finally {
       setBusy(false)
     }
@@ -34,7 +36,7 @@ export function RadarImport({
       const path = await window.api.pickImage()
       if (path) await importPath(path)
     } catch (err) {
-      setError(cleanIpcError(err))
+      setError(errorText(t, err))
     }
   }
 
@@ -58,18 +60,15 @@ export function RadarImport({
       }}
     >
       {compact ? (
-        <span>Drop a new radar image here to replace it, or</span>
+        <span>{t.radar.dropReplace}</span>
       ) : (
         <>
-          <h2>No radar for {mapDisplayName(map)} yet</h2>
-          <p>
-            Drop the radar image for this map here, or choose the file. The Setup page explains how
-            to get radar images from your CS2 files.
-          </p>
+          <h2>{t.radar.noneTitle(mapDisplayName(map))}</h2>
+          <p>{t.radar.noneHelp}</p>
         </>
       )}
       <button type="button" disabled={busy} onClick={() => void choose()}>
-        {busy ? 'Importing...' : compact ? 'Choose image' : 'Choose radar image'}
+        {busy ? t.radar.importing : compact ? t.common.chooseImage : t.radar.choose}
       </button>
       {error && <p className="error">{error}</p>}
     </div>

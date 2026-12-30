@@ -3,6 +3,7 @@ import { useMemo, useRef } from 'react'
 import { calloutLevels, type CalloutArea, type CalloutLevel } from '@shared/callouts'
 import { fitLevels, layoutCallouts, LINE_HEIGHT } from '@shared/callouts/layout'
 import { radarUrl } from '@shared/urls'
+import { useT } from './i18n'
 import { textWidth, useSize } from './measure'
 
 /** Must match .callout-names in callout-map.css. */
@@ -54,6 +55,11 @@ export function CalloutMap({ map }: { map: string }): React.JSX.Element | null {
   const boxRef = useRef<HTMLDivElement>(null)
   const box = useSize(boxRef)
   const levels = calloutLevels(map)
+  const t = useT()
+  const levelNames: Record<string, string> = {
+    Upper: t.calloutMap.upper,
+    Lower: t.calloutMap.lower
+  }
   if (!levels) return null
   const fit = fitLevels(
     levels.map((l) => l.area),
@@ -87,7 +93,9 @@ export function CalloutMap({ map }: { map: string }): React.JSX.Element | null {
               }}
             />
             <CalloutNames level={level} area={level.area} pxPerUnit={px} />
-            {levels.length > 1 && <span className="callout-level-name">{level.label}</span>}
+            {levels.length > 1 && (
+              <span className="callout-level-name">{levelNames[level.label] ?? level.label}</span>
+            )}
           </div>
         ))}
     </div>

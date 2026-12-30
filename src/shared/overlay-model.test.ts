@@ -6,6 +6,7 @@ import { initialOverlayState, type OverlayState } from './overlay-state'
 import { makeLineup, mirage, snapshotOf, threeAtWindow } from './test-fixtures'
 
 const prefs: OverlayDisplayPrefs = {
+  language: 'en',
   opacity: 0.9,
   aimZoom: 3,
   aimMarker: true,
@@ -129,8 +130,20 @@ describe('buildOverlayModel', () => {
   })
 
   it('shows numpad hints for the numpad preset', () => {
-    const numpad = { opacity: 0.9, aimZoom: 3 as const, aimMarker: true, hotkeys: NUMPAD_HOTKEYS }
+    const numpad = { ...prefs, hotkeys: NUMPAD_HOTKEYS }
     expect(buildOverlayModel(onMirage(), snap, 'live', numpad).hints.pins).toBe('Num 1-9')
+  })
+
+  it('speaks the chosen language', () => {
+    const ru = { ...prefs, language: 'ru' as const }
+    const m = buildOverlayModel(
+      onMirage({ type: 'flash' }),
+      snapshotOf(mirage({ lineups: [] })),
+      'live',
+      ru
+    )
+    expect(m.language).toBe('ru')
+    expect(m.body).toEqual({ kind: 'message', text: 'Нет лайнапов: Mirage · T · Флешка' })
   })
 
   it('passes the aim zoom through', () => {
@@ -143,9 +156,7 @@ describe('buildOverlayModel', () => {
 
   it('uses the rebound keys in the pins hint', () => {
     const rebound = {
-      opacity: 0.9,
-      aimZoom: 3 as const,
-      aimMarker: true,
+      ...prefs,
       hotkeys: { ...DEFAULT_HOTKEYS, pin1: 'F1', pin9: 'F9' }
     }
     expect(buildOverlayModel(onMirage(), snap, 'live', rebound).hints.pins).toBe('F1-F9')
@@ -153,9 +164,7 @@ describe('buildOverlayModel', () => {
 
   it('falls back to full labels when a pin key is not a Num digit', () => {
     const odd = {
-      opacity: 0.9,
-      aimZoom: 3 as const,
-      aimMarker: true,
+      ...prefs,
       hotkeys: { ...DEFAULT_HOTKEYS, pin9: 'numadd' }
     }
     expect(buildOverlayModel(onMirage(), snap, 'live', odd).hints.pins).toBe('Alt+1-Num +')

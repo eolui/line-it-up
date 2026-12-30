@@ -184,13 +184,13 @@ export function registerEditorIpc(c: AppController): void {
 
   handle(IPC.pickImage, () =>
     showOpen({
-      title: 'Choose an image',
+      title: c.messages.dialogs.chooseImage,
       properties: ['openFile'],
-      filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg'] }]
+      filters: [{ name: c.messages.dialogs.images, extensions: ['png', 'jpg', 'jpeg'] }]
     })
   )
 
-  handle(IPC.displaysList, () => listDisplays())
+  handle(IPC.displaysList, () => listDisplays(c.messages))
   handle(IPC.fallbackSet, (_e, map: string, side: Side) => c.setFallback(map, side))
   handle(IPC.hotkeysSuspend, (_e, suspended: boolean) => c.setHotkeysSuspended(suspended === true))
   handle(IPC.startWithWindowsSet, (_e, on: boolean) => c.setStartWithWindows(on === true))

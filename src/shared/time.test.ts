@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { en } from './i18n/en'
 import { timeAgo } from './time'
 
 const now = 1_000_000_000
@@ -23,6 +24,6 @@ describe('timeAgo', () => {
     [now + 5 * M, 'just now'],
     [NaN, 'just now']
   ])('formats %d', (t, label) => {
-    expect(timeAgo(t, now)).toBe(label)
+    expect(timeAgo(en, t, now)).toBe(label)
   })
 })

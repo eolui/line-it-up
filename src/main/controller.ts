@@ -1,6 +1,7 @@
 import { join } from 'path'
-import { app, BrowserWindow, globalShortcut, ipcMain, type Tray } from 'electron'
+import { app, BrowserWindow, globalShortcut, ipcMain, nativeTheme, type Tray } from 'electron'
 import { hotkeyToEvent } from '@shared/hotkeys'
+import { messages, resolveLanguage, type Language, type Messages } from '@shared/i18n'
 import { IPC } from '@shared/ipc'
 import { isValidMapId, KNOWN_MAP_IDS } from '@shared/maps'
 import { buildOverlayModel } from '@shared/overlay-model'
@@ -20,6 +21,7 @@ import { GameTracker } from './gsi/tracker'
 import { AutoPanel } from './auto-panel'
 import { registerEditorIpc } from './editor-ipc'
 import { HotkeyManager, type ShortcutRegistrar } from './hotkeys'
+import { systemLanguage } from './language'
 import { findBuiltinImages, type BuiltinImage, type BuiltinImages } from './library/builtin-radars'
 import { loadLibrary } from './library/library'
 import { findCs2Path, findSteamPath, findSteamScreenshotDirs } from './locator/locate'
@@ -27,7 +29,7 @@ import { handleLineupProtocol } from './protocol'
 import { resourcesDir } from './resources-dir'
 import { saveSettings } from './settings'
 import { StartWithWindows } from './start-with-windows'
-import { createTray } from './tray'
+import { createTray, setTrayMenu, type TrayActions } from './tray'
 import { createEditorWindow } from './windows/editor-window'
 import {
   createOverlayWindow,
@@ -63,6 +65,12 @@ export class AppController {
   private overlay: BrowserWindow | null = null
   private editor: BrowserWindow | null = null
   private tray: Tray | null = null
+  private readonly trayActions: TrayActions = {
+    onOpenEditor: () => this.openEditor(),
+    onTogglePanel: () => this.dispatch({ kind: 'toggle' }),
+    onQuit: () => app.quit()
+  }
+  private readonly systemLanguage = systemLanguage()
   private gsi: GsiServer | null = null
   private gameStatus: GameStatus = 'never'
   private steamPath: string | null = null
@@ -111,6 +119,15 @@ export class AppController {
     return this.settings
   }
 
+  private get language(): Language {
+    return resolveLanguage(this.settings.language, this.systemLanguage)
+  }
+
+  /** The app's texts in the chosen language. */
+  get messages(): Messages {
+    return messages(this.language)
+  }
+
   get librarySnapshot(): LibrarySnapshot {
     return this.snapshot
   }
@@ -132,6 +149,7 @@ export class AppController {
     ipcMain.on(IPC.overlayReady, () => this.pushModel())
     registerEditorIpc(this)
 
+    nativeTheme.themeSource = this.settings.theme
     // Synchronous setup first, so the tray and editor exist even if a later step fails.
     this.overlay = createOverlayWindow('overlay')
     this.applyPlacement()
@@ -147,11 +165,7 @@ export class AppController {
     this.editor.on('blur', () => this.setHotkeysSuspended(false))
     this.editor.webContents.on('render-process-gone', () => this.setHotkeysSuspended(false))
     this.editor.webContents.on('did-start-loading', () => this.setHotkeysSuspended(false))
-    this.tray = createTray({
-      onOpenEditor: () => this.openEditor(),
-      onTogglePanel: () => this.dispatch({ kind: 'toggle' }),
-      onQuit: () => app.quit()
-    })
+    this.tray = createTray(this.messages, this.trayActions)
     app.on('will-quit', () => {
       if (this.refreshTimer) clearInterval(this.refreshTimer)
       this.cancelPreview()
@@ -264,6 +278,9 @@ export class AppController {
       // Commit only after the file is written, so a failed save leaves the old settings live.
       await saveSettings(this.settingsFile, next)
       this.settings = next
+      nativeTheme.themeSource = next.theme
+      if (prev.language !== next.language && this.tray)
+        setTrayMenu(this.tray, this.messages, this.trayActions)
       if (prev.libraryPath !== next.libraryPath) await this.reloadLibrary()
       if (prev.cs2Path !== next.cs2Path) await this.refreshGsiConfig()
       if (prev.panel.mode !== next.panel.mode) {
@@ -307,6 +324,7 @@ export class AppController {
 
   status(): AppStatus {
     return {
+      systemLanguage: this.systemLanguage,
       game: this.gameStatus,
       map: this.state.map,
       side: this.state.side,
@@ -426,6 +444,7 @@ export class AppController {
   pushModel(): void {
     if (!this.overlay || this.overlay.isDestroyed()) return
     const model = buildOverlayModel(this.state, this.snapshot, this.gameStatus, {
+      language: this.language,
       opacity: this.settings.panel.opacity,
       aimZoom: this.settings.panel.aimZoom,
       aimMarker: this.settings.panel.aimMarker,
